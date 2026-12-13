@@ -1,0 +1,128 @@
+# Shared scenario format
+
+Each live behaviour is described once, in a platform-neutral YAML file at `test-plan/scenarios/<ID>.yaml`. Each platform implements it as a test, and **plan-check** checks that every P0 scenario is implemented on every platform it lists.
+
+## Fields
+
+| field | required | type | meaning |
+|---|---|---|---|
+| `id` | yes | string | `<FEATURE>-<NNN>`: 2–6 capital letters, a hyphen and three digits, for example `VOTE-003`. Never reused, even if the scenario is deleted. Must match the file name. |
+| `title` | yes | string | One line, in plain words, saying what happens. |
+| `feature` | yes | string | Feature area: `vote`, `feed`, `score`, `overlay`, `flags`, `schedule`, `focus`, … |
+| `priority` | yes | `P0` \| `P1` \| `P2` | P0: a show-stopping live behaviour; must be implemented on every listed platform, or CI fails. P1: important; missing implementations are reported but do not fail CI. P2: nice to have; nightly only. |
+| `risks` | yes | list of strings | Risk ids from [docs/risk-register.md](../docs/risk-register.md), for example `[R-01]`. |
+| `platforms` | yes | list | Any of `tv-web`, `android`, `ios`. |
+| `live_sim_scenario` | yes | string | File name of the live-sim timeline that plays this scenario, under `live-sim/scenarios/`. |
+| `preconditions` | no | list of strings | State before t+0 (flags, member, poll config). |
+| `steps` | yes | list | Ordered steps; see below. |
+| `notes` | no | string | Anything an implementer must know: edge cases, known platform differences, why the scenario exists. |
+
+Each **step** has:
+
+| field | required | meaning |
+|---|---|---|
+| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
+| `event` | one of `event` / `action` | A live-sim event emitted at that time (`ad_break_start`, `ad_break_end`, `poll_open`, `poll_close`, `goal`, `flag_change`, …). |
+| `action` | one of `event` / `action` | Something the test does as the member (`press: DOWN`, `press: OK`, `vote: option-b`, `disconnect`, `reconnect`, `background`, `foreground`). |
+| `payload` | no | Data sent with the event, for example `{ poll_id: poll-1 }`. |
+| `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each order, and the expected result must hold in both. |
+| `expect` | yes | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform. |
+
+Tests advance the virtual clock to each step's `at`. They never sleep in real time.
+
+## Worked example: VOTE-003
+
+`test-plan/scenarios/VOTE-003.yaml`
+
+```yaml
+id: VOTE-003
+title: Poll opens exactly as the ad break ends
+feature: vote
+priority: P0
+risks: [R-01, R-04]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - Flag polls.enabled is on.
+  - Member "member-a" is signed in and has the match screen open.
+  - Poll "poll-1" is configured with options option-a, option-b, option-c.
+  - An ad break is already playing at scenario start (started at t-30000ms).
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+      - player-state shows "playing".
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    order: both          # run once with ad_break_end first, once with poll_open first
+    expect:
+      - poll-panel is visible within one frame of ad-overlay being hidden, and never while ad-overlay is visible.
+      - poll-option--option-a, poll-option--option-b and poll-option--option-c are visible.
+      - poll-option--option-a has focus (on tv-web, D-pad focus; on mobile, accessibility focus).
+      - poll-countdown shows the time left from the server clock.
+      - Exactly one poll-panel exists (no duplicate panel from a re-delivered poll_open).
+
+  - at: t+2000ms
+    action: { press: DOWN }      # tv-web; on mobile the test taps poll-option--option-b directly
+    expect:
+      - poll-option--option-b has focus.
+
+  - at: t+2100ms
+    action: { press: OK }        # mobile: tap
+    expect:
+      - poll-vote-status shows "Vote sent" and then "Voted".
+      - vote-service has exactly one vote from member-a for poll-1, for option-b.
+
+  - at: t+30000ms
+    event: poll_close
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel shows results; poll-option--* can no longer be selected.
+      - Focus moves to a visible element (it is never lost).
+
+notes: >
+  live-sim emits both events with the same virtual timestamp and consecutive
+  sequence numbers. The bug this guards against: a client that applies
+  poll_open before ad_break_end and then hides "everything overlaying the
+  player" when the ad ends, which hides the poll too. Clients must order by
+  sequence number, not by arrival. With order: both, each platform test runs
+  the case twice; the scenario id is the same for both runs (see the naming
+  rule below for the suffix).
+```
+
+## Element id naming rule
+
+The **same id** is used for an element on every platform:
+
+| platform | where the id goes |
+|---|---|
+| tv-web | `data-testid="poll-panel"` |
+| android (Compose) | `Modifier.testTag("poll-panel")` |
+| ios (SwiftUI) | `.accessibilityIdentifier("poll-panel")` |
+
+Rules:
+
+1. Lowercase kebab-case: `<area>-<element>`, for example `poll-panel`, `poll-countdown`, `ad-overlay`, `score-bar`, `feed-item`.
+2. Repeated elements add a stable key after a **double hyphen**: `poll-option--option-b`, `feed-item--evt-0042`. Use the domain key (option id, event id), never a list position.
+3. Ids describe **what the element is**, not how it looks or where it sits: `poll-submit`, not `blue-button` or `bottom-right-btn`.
+4. Ids are not translated and are not shown to the user; they are separate from accessibility labels, which are.
+5. A new id is added to `test-plan/element-ids.md` (created in phase 2) in the same PR that first uses it.
+
+## How platform tests reference a scenario id
+
+plan-check reads **JUnit XML** from every platform. It only sees the test case `name` (and `classname`), so the scenario id must be in the **test name**.
+
+| platform | how to write it | example | name in JUnit XML |
+|---|---|---|---|
+| tv-web (Jest, Puppeteer) | Test title starts with the id and a colon. Reports via `jest-junit`. | `test('VOTE-003: poll opens exactly as the ad break ends', …)` | `VOTE-003: poll opens exactly as the ad break ends` |
+| android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore. Optionally also annotate `@Scenario("VOTE-003")`; a lint check makes sure the annotation and the name agree. | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `VOTE_003_pollOpensExactlyAsAdBreakEnds` |
+| ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
+
+For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name; plan-check counts the scenario as implemented only when both variants are present.
+
+plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.

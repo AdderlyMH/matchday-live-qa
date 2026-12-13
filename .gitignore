@@ -1,0 +1,104 @@
+# ---------- OS / editors ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/*
+!.vscode/extensions.json
+# JetBrains (Android Studio, PyCharm, WebStorm): whole folder, nothing shared yet
+.idea/
+*.iml
+
+# ---------- Node / TypeScript ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.pnpm-store/
+*.tsbuildinfo
+dist/
+build/
+out/
+coverage/
+.nyc_output/
+.eslintcache
+
+# ---------- Vite ----------
+.vite/
+dist-ssr/
+*.local
+vite.config.*.timestamp-*
+
+# ---------- Gradle / Android ----------
+.gradle/
+**/build/
+!**/src/**/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+output-metadata.json
+# Signing material
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# ---------- Xcode / Swift ----------
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+*.xcresult
+*.ipa
+*.dSYM
+*.dSYM.zip
+.build/
+.swiftpm/
+Packages/
+Pods/
+Carthage/Build/
+fastlane/report.xml
+fastlane/test_output/
+fastlane/screenshots/
+*.mobileprovision
+*.p12
+*.cer
+
+# ---------- Docker ----------
+docker-data/
+.docker-volumes/
+**/volumes/
+docker-compose.override.yml
+
+# ---------- Env files and secrets ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- Test reports and screenshots ----------
+reports/
+test-results/
+junit*.xml
+allure-results/
+allure-report/
+playwright-report/
+screenshots/
+**/__screenshots__/diff/
+*.trace.zip
+*.log
+logs/
+
+# ---------- Claude Code ----------
+.claude/settings.local.json

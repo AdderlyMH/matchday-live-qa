@@ -1,0 +1,21 @@
+# CLAUDE.md: rules for this repo
+
+Matchday Live is an invented live-sports companion app, used as a senior SDET portfolio project. Read [docs/test-strategy.md](docs/test-strategy.md) before changing tests.
+
+## Rules
+
+1. **Invented brands only.** No real streaming services, sports bodies, tournaments, teams, players or logos, in code, fixtures, screenshots or docs.
+2. **The tests are the product.** Application code exists to be tested. Test code gets the same review, naming and structure standards as production code.
+3. **Every test that implements a shared scenario carries its scenario id** in its name, following [test-plan/FORMAT.md](test-plan/FORMAT.md) (`VOTE-003: …` on web, `VOTE_003_…` on Android, `test_VOTE_003_…` on iOS). UI elements use the shared ids (`data-testid` / `testTag` / `accessibilityIdentifier`).
+4. **No fixed sleeps in tests.** No `sleep`, `setTimeout` waits, `Thread.sleep` or `waitForTimeout`. Use live-sim's virtual clock, proper waits on conditions, Espresso idling resources or XCTest expectations.
+5. **No fix without a repro.** Before fixing a bug, write a test that fails because of it. The fix makes it pass.
+6. **Label every failure** as `product`, `test`, `environment` or `infra`, with the evidence.
+7. **Never skip, disable or loosen a test to get green.** No `.skip`, `@Ignore`, `XCTSkip`, wider timeouts or weaker assertions to make CI pass. If a test must be quarantined, it needs an issue, an owner and an expiry date.
+8. **Windows and PowerShell are the dev environment.** Write commands and scripts that work in PowerShell; use cross-platform npm scripts. iOS is built and tested only on GitHub's macOS runners.
+9. **Never commit secrets.** No tokens, keys or `.env` files. `.claude/settings.local.json` stays local.
+10. **Use `git push --set-upstream`**, not `-u`.
+11. **Free services only.**
+
+## Layout
+
+`live-sim/`, `vote-service/` (Node 24 + TypeScript) · `tv-web/` (React + Vite) · `android/` (Kotlin + Compose) · `ios/` (Swift + SwiftUI) · `test-plan/` (shared scenarios, plan-check) · `contracts/` · `chaos/` · `metrics/` · `agents/` · `docs/`.
