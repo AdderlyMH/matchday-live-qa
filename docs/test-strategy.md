@@ -1,0 +1,79 @@
+# Test strategy: Matchday Live
+
+Matchday Live is an invented live-sports companion app. A match is played by **live-sim**, votes are counted by **vote-service**, and members follow along on three clients: **tv-web** (10-foot UI with D-pad), **android** and **ios**. Each part is owned by a separate team.
+
+## Goals
+
+1. Find live-timing bugs **before** a show: races between events, reconnects, duplicates, clock skew, kill switches.
+2. Make each live behaviour testable **in the same way on every platform**, through one shared test plan.
+3. Keep CI **trustworthy**: a green build means something, and a flaky test is treated as a defect, not as noise.
+4. Make test results **readable by people outside QA**: every failure is labelled, and every P0 scenario shows its coverage per platform.
+5. Use AI agents where they save time, and **measure them** before trusting them.
+
+## Quality bar
+
+> **A live moment happens once: no second airing, no patch mid-show.**
+
+A goal, a poll or an ad break cannot be repeated for members who missed it, and a fix cannot ship in the middle of a match. So:
+
+- Every live behaviour must be proven **before** the show, against a simulated show (live-sim with a virtual clock).
+- Anything that can go wrong during a show must have a safe way out that needs no release: a **kill switch** that every client honours, tested like any other feature.
+- A P0 scenario that is not tested on every platform it targets **blocks the merge**.
+
+## Test layers per part
+
+| Layer | live-sim | vote-service | tv-web | android | ios |
+|---|---|---|---|---|---|
+| **Unit** | Jest: scenario parser, virtual clock, flag store | Jest: tally, dedupe, poll state machine | Jest: reducers, focus model, formatters | JUnit: view models, reducers | XCTest: view models, reducers |
+| **Component** | Jest + real HTTP/WebSocket server in-process | Jest + real HTTP server, in-memory store | Jest + React Testing Library | Compose UI tests | XCTest with SwiftUI previews/hosts |
+| **End to end** | — (it is the driver) | via clients | Puppeteer against live-sim + vote-service in Docker | Espresso/Compose on emulator against live-sim | XCUITest on simulator (GitHub macOS runner) |
+| **Contract** (phase 5) | provider verification | provider verification | consumer contracts | consumer contracts | consumer contracts |
+| **Chaos** (phase 6) | fault proxy, skew, flags | burst, partitions, retries | reconnect, kill switch | reconnect, kill switch | reconnect, kill switch |
+| **Migration parity** (phase 7) | replay the same scenario | — | old vs new player overlay: same events, same visible states | same | same |
+
+End-to-end tests drive time with live-sim's **virtual clock** and its test control API. They never wait on wall-clock time.
+
+**Migration parity** means: when a part is rewritten (first case: the player overlay rewrite), the same scenarios run against the old and the new version, and the recorded visible states and outgoing requests must match. The differences that are allowed are listed in the PR.
+
+## What runs when
+
+| Trigger | What runs | Target time |
+|---|---|---|
+| **Every PR** | Lint and type checks for changed parts; unit and component tests for changed parts; contract checks; tv-web Puppeteer P0 scenarios; Android P0 scenarios on one emulator; iOS P0 scenarios on the macOS runner when `ios/` or shared contracts change; **plan-check** | under 20 min |
+| **Nightly** (`main`) | All unit, component and end-to-end tests on every platform (P0–P2); chaos experiments; migration parity; burst-of-votes load; extra Android API levels; flake report and metrics | under 2 h |
+| **By hand or by PR label** | AI agent workflows (phase 9); the full iOS suite on a PR | — |
+
+The iOS suite runs only on GitHub's macOS runners, which cost more minutes, so it is limited on PRs to changes that can affect it.
+
+## Flake policy
+
+- **Retries are visible.** A test may be retried at most once, in CI only, and every retry is written to the report and counted in metrics. A retry is never hidden inside a helper.
+- **A flaky pass is a failure signal.** A test that failed and then passed on retry marks the job **yellow**: the PR may merge, but a flake issue is opened automatically with both runs attached.
+- **Every failure is labelled** `product`, `test`, `environment` or `infra` once it has been triaged.
+- **Quarantine needs an owner and an expiry date.** A quarantined test keeps running and reporting, but it does not block merges. A quarantine entry without an owner or with a past expiry date fails CI. A P0 scenario cannot be quarantined on every platform at once.
+- **No fixed sleeps.** Tests wait on conditions: the virtual clock, explicit waits, Espresso idling resources, XCUITest expectations.
+- **Never loosen to get green.** Skipping, disabling, widening timeouts without a reason or weakening an assertion needs a linked issue and a reviewer's approval.
+
+## The shared test plan
+
+Live behaviour is described **once**, in a platform-neutral YAML scenario under `test-plan/scenarios/`. See [test-plan/FORMAT.md](../test-plan/FORMAT.md).
+
+1. Each scenario has an id (for example `VOTE-003`), a priority (P0–P2), the risks it covers, the platforms it targets, and the live-sim scenario file that plays it.
+2. Each platform implements the scenario as a test that **carries the scenario id** in its name (Jest/Puppeteer title prefix, Android test name prefix or annotation, iOS test method prefix).
+3. UI elements use **one shared id** across platforms: `data-testid` on web, `testTag` in Compose, `accessibilityIdentifier` on iOS.
+4. **plan-check** reads all scenario files and all JUnit XML reports and builds a scenario × platform matrix (implemented, passed, failed, quarantined, missing). It **fails CI when a P0 scenario is missing on any platform it lists**, and it publishes the matrix as a job summary.
+
+## How AI agents are checked
+
+Agents (phase 9) do things like triage failures, draft tests for bugs and fill in missing platform tests. They are treated as untrusted contributors:
+
+- **Labelled evaluation sets.** Each agent is scored against a fixed set of past cases with known answers (for example, past CI failures already labelled product/test/environment/infra). Its score is tracked over time, and a drop blocks changes to its prompt.
+- **Generated tests must prove themselves.** A test written for a bug must **fail on the buggy commit and pass on the fix**. CI checks both. A test that passes on both commits is rejected.
+- **Human review through PRs.** Agents never push to `main`. All agent output arrives as a PR, labelled as agent-made, and is reviewed like any other change.
+- **Limited triggers.** Agents run only when triggered by hand or by a PR label, on a subscription token, because of plan limits.
+
+## Related documents
+
+- [risk-register.md](risk-register.md)
+- [not-tested.md](not-tested.md)
+- [adr/0001-monorepo-and-native-clients.md](adr/0001-monorepo-and-native-clients.md)
