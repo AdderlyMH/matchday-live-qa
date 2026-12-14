@@ -43,6 +43,35 @@ describe('public HTTP API', () => {
     expect(await server.get('/flags')).toEqual({ status: 200, body: { 'polls.enabled': true } });
   });
 
+  test('GET /polls/:id returns the poll configuration even with the control API off', async () => {
+    expect(await server.get('/polls/poll-1')).toEqual({
+      status: 200,
+      body: {
+        id: 'poll-1',
+        question: 'Who will score next?',
+        options: [
+          { id: 'option-a', label: 'Lumen Bay Lanterns' },
+          { id: 'option-b', label: 'Ironvale Foxes' },
+          { id: 'option-c', label: 'No more goals' },
+        ],
+        duration_ms: 30000,
+        run: 1,
+        state: 'not_open',
+        opened_at_ms: null,
+        closed_at_ms: null,
+        opened_seq: null,
+        closed_seq: null,
+      },
+    });
+  });
+
+  test('GET /polls/:id for a poll the scenario does not declare is 404', async () => {
+    expect(await server.get('/polls/poll-9')).toEqual({
+      status: 404,
+      body: { error: 'unknown poll poll-9' },
+    });
+  });
+
   test('an unknown route is a JSON 404', async () => {
     expect(await server.get('/nope')).toEqual({
       status: 404,
@@ -84,6 +113,13 @@ describe('control API', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  test('GET /polls/:id follows the loaded scenario when the control API is on', async () => {
+    await server.post('/control/load', { scenario: FULL_MATCH });
+    // The temp scenarios here all declare poll-1 only.
+    expect((await server.get('/polls/poll-1')).status).toBe(200);
+    expect((await server.get('/polls/poll-half-time')).status).toBe(404);
+  });
+
   test('start runs the show from t+0 and pause stops it', async () => {
     const started = await server.post<{ running: boolean; emitted: unknown[] }>('/control/start');
     expect(started.body).toMatchObject({ running: true, virtual_ms: 0 });
@@ -102,10 +138,43 @@ describe('control API', () => {
     });
   });
 
-  test('GET /control/log returns the full event log', async () => {
+  test('GET /control/log returns the run and its full event log', async () => {
     await server.post('/control/advance', { ms: 30_000 });
-    const log = await server.get<{ events: { id: string }[] }>('/control/log');
+    const log = await server.get<{ run: number; events: { id: string }[] }>('/control/log');
+    expect(log.body.run).toBe(1);
     expect(log.body.events.map((e) => e.id)).toEqual(['evt-0001', 'evt-0002', 'evt-0003']);
+  });
+
+  test('R-02: GET /polls/:id state follows the current run: not_open, open, closed, then not_open after a reset', async () => {
+    type PollStatus = {
+      run: number;
+      state: string;
+      opened_at_ms: number | null;
+      closed_at_ms: number | null;
+      opened_seq: number | null;
+      closed_seq: number | null;
+    };
+    const status = async () => (await server.get<PollStatus>('/polls/poll-1')).body;
+
+    expect(await status()).toMatchObject({ run: 1, state: 'not_open', opened_seq: null });
+    await server.post('/control/advance', { ms: 0 });
+    expect(await status()).toMatchObject({
+      state: 'open',
+      opened_at_ms: 0,
+      opened_seq: 2,
+      closed_at_ms: null,
+      closed_seq: null,
+    });
+    await server.post('/control/advance', { ms: 30_000 });
+    expect(await status()).toMatchObject({
+      state: 'closed',
+      opened_at_ms: 0,
+      closed_at_ms: 30_000,
+      opened_seq: 2,
+      closed_seq: 3,
+    });
+    await server.post('/control/reset');
+    expect(await status()).toMatchObject({ run: 2, state: 'not_open', closed_at_ms: null });
   });
 
   test('load switches scenario and starts just before t+0', async () => {
@@ -121,7 +190,7 @@ describe('control API', () => {
   test('reset rewinds the current scenario', async () => {
     await server.post('/control/advance', { ms: 30_000 });
     const response = await server.post<{ snapshot: Snapshot }>('/control/reset');
-    expect(response.body.snapshot).toMatchObject({ virtual_ms: 0, last_seq: 0 });
+    expect(response.body.snapshot).toMatchObject({ run: 2, virtual_ms: 0, last_seq: 0 });
     expect((await server.get<{ events: unknown[] }>('/control/log')).body.events).toEqual([]);
   });
 

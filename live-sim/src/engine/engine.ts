@@ -4,7 +4,7 @@ import type { LiveEvent, TimelineEntry } from '../domain/events';
 import { createReducer, initialState, project } from '../domain/state';
 import type { Reducer, Snapshot } from '../domain/state';
 import { FlagStore } from '../flags/flag-store';
-import type { Scenario } from '../scenario/schema';
+import type { PollConfig, Scenario } from '../scenario/schema';
 
 /**
  * How events emitted in one call reach sockets.
@@ -18,6 +18,21 @@ export type Arrival = (typeof ARRIVALS)[number];
 
 export type DeliveryKind = 'live' | 'duplicate';
 export type DeliveryListener = (events: readonly LiveEvent[], kind: DeliveryKind) => void;
+
+/** The snapshot as served: the folded state plus the run it belongs to. */
+export type LiveSnapshot = { run: number } & Snapshot;
+
+export type PollLifecycle = 'not_open' | 'open' | 'closed';
+
+/** A poll's configuration plus its state in the current run (`GET /polls/:id`). */
+export type PollStatus = PollConfig & {
+  run: number;
+  state: PollLifecycle;
+  opened_at_ms: number | null;
+  closed_at_ms: number | null;
+  opened_seq: number | null;
+  closed_seq: number | null;
+};
 
 /** Orders a batch of emitted events for delivery. Never changes the events themselves. */
 export function arrange(events: readonly LiveEvent[], arrival: Arrival): LiveEvent[] {
@@ -49,6 +64,12 @@ export class MatchEngine {
   private flags!: FlagStore;
   private state!: Snapshot;
   private log: LiveEvent[] = [];
+  /**
+   * Identifies one play-through: 1 for the first scenario loaded, plus one on
+   * every load and reset. Seq numbers restart in each run, so a client needs
+   * the run to tell a resume from a new run. Not part of the event envelope.
+   */
+  private currentRun = 0;
   private cursor = 0;
   private readonly listeners = new Set<DeliveryListener>();
 
@@ -61,6 +82,11 @@ export class MatchEngine {
 
   get scenarioName(): string {
     return this.scenario.name;
+  }
+
+  /** A poll's configuration from the loaded scenario, or undefined if it declares no such poll. */
+  pollConfig(id: string): PollConfig | undefined {
+    return this.scenario.polls.find((p) => p.id === id);
   }
 
   get mode(): Clock['mode'] {
@@ -82,6 +108,7 @@ export class MatchEngine {
     });
     this.log = [];
     this.cursor = 0;
+    this.currentRun += 1;
   }
 
   /** Rewinds the current scenario to just before t+0. */
@@ -150,9 +177,41 @@ export class MatchEngine {
     return event;
   }
 
-  snapshot(): Snapshot {
+  get run(): number {
+    return this.currentRun;
+  }
+
+  /**
+   * The poll's configuration and its state in the current run, derived from
+   * the event log, so it is right for every poll, not only the current one.
+   * Moves only forward: not_open -> open -> closed (a later poll_open does not
+   * reopen a closed poll). Undefined if the scenario declares no such poll.
+   */
+  pollStatus(id: string): PollStatus | undefined {
+    const config = this.pollConfig(id);
+    if (!config) return undefined;
     this.tick();
-    return project(this.state, this.clock.now());
+    let opened: LiveEvent | undefined;
+    let closed: LiveEvent | undefined;
+    for (const event of this.log) {
+      if (closed || !('poll_id' in event.payload) || event.payload.poll_id !== id) continue;
+      if (event.type === 'poll_open' && !opened) opened = event;
+      if (event.type === 'poll_close' && opened) closed = event;
+    }
+    return {
+      ...config,
+      run: this.currentRun,
+      state: closed ? 'closed' : opened ? 'open' : 'not_open',
+      opened_at_ms: opened?.at ?? null,
+      closed_at_ms: closed?.at ?? null,
+      opened_seq: opened?.seq ?? null,
+      closed_seq: closed?.seq ?? null,
+    };
+  }
+
+  snapshot(): LiveSnapshot {
+    this.tick();
+    return { run: this.currentRun, ...project(this.state, this.clock.now()) };
   }
 
   time(): { virtual_ms: number; running: boolean; mode: Clock['mode'] } {

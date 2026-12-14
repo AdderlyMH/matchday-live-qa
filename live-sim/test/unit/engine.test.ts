@@ -2,7 +2,8 @@ import { ManualClock, RealtimeClock } from '../../src/clock/clock';
 import type { LiveEvent } from '../../src/domain/events';
 import { arrange, MatchEngine } from '../../src/engine/engine';
 import type { DeliveryKind } from '../../src/engine/engine';
-import { events, shippedScenario } from '../helpers/fixtures';
+import { parseScenario } from '../../src/scenario/loader';
+import { events, shippedScenario, toYaml, validScenarioData } from '../helpers/fixtures';
 import { FULL_MATCH, VOTE_003 } from '../helpers/server';
 
 function recorder(engine: MatchEngine) {
@@ -34,6 +35,65 @@ describe('arrange', () => {
 });
 
 describe('MatchEngine', () => {
+  test('pollConfig returns a declared poll and undefined for any other id', () => {
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(FULL_MATCH));
+    expect(engine.pollConfig('poll-half-time')).toMatchObject({
+      id: 'poll-half-time',
+      duration_ms: 30000,
+    });
+    expect(engine.pollConfig('poll-1')).toBeUndefined();
+  });
+
+  test('R-02: run starts at 1 and goes up by one on every load and reset; the snapshot carries it', () => {
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003));
+    expect(engine.run).toBe(1);
+    expect(engine.snapshot().run).toBe(1);
+    engine.load(shippedScenario(FULL_MATCH));
+    expect(engine.run).toBe(2);
+    engine.reset();
+    expect(engine.run).toBe(3);
+    expect(engine.snapshot().run).toBe(3);
+  });
+
+  test('R-02: pollStatus is derived from the current run log, for every poll', () => {
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(FULL_MATCH));
+    expect(engine.pollStatus('poll-1')).toBeUndefined();
+    expect(engine.pollStatus('poll-half-time')).toMatchObject({
+      run: 1,
+      state: 'not_open',
+      opened_at_ms: null,
+      closed_at_ms: null,
+    });
+    engine.advance(2_760_000);
+    expect(engine.pollStatus('poll-half-time')).toMatchObject({
+      state: 'open',
+      opened_at_ms: 2_760_000,
+      opened_seq: 6,
+    });
+    engine.advance(5_000_000); // long after the poll, while another part of the match plays
+    expect(engine.pollStatus('poll-half-time')).toMatchObject({
+      state: 'closed',
+      opened_at_ms: 2_760_000,
+      closed_at_ms: 2_790_000,
+      opened_seq: 6,
+      closed_seq: 7,
+      question: 'Who had the better first half?',
+      duration_ms: 30000,
+    });
+  });
+
+  test('R-04: pollStatus moves only forward: a poll_open after poll_close does not reopen it', () => {
+    const data = validScenarioData() as { timeline: unknown[] };
+    data.timeline = [
+      { at: 0, type: 'poll_open', payload: { poll_id: 'poll-1' } },
+      { at: 10, type: 'poll_close', payload: { poll_id: 'poll-1' } },
+      { at: 20, type: 'poll_open', payload: { poll_id: 'poll-1' } },
+    ];
+    const engine = new MatchEngine(new ManualClock(), parseScenario(toYaml(data), 'reopen.yaml'));
+    engine.advance(20);
+    expect(engine.pollStatus('poll-1')).toMatchObject({ state: 'closed', closed_seq: 2 });
+  });
+
   test('R-02: after load it sits just before t+0 and reading state does not start the show', () => {
     const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003));
     expect(engine.snapshot().last_seq).toBe(0);

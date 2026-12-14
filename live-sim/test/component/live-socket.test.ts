@@ -91,44 +91,45 @@ describe('GET /live', () => {
     await server.post('/control/advance', { ms: 0 }); // seq 1, 2
     await server.put('/control/flags/polls.enabled', { enabled: false }); // seq 3
 
-    const resumed = await server.connect('?since=1');
+    const resumed = await server.connect('?since=1&run=1');
     await resumed.waitForEvents(2);
     await server.post('/control/advance', { ms: 30_000 }); // seq 4
     await resumed.waitForEvents(3);
 
-    expect(resumed.messages[0]).toEqual({ type: 'resumed', from_seq: 1 });
+    expect(resumed.messages[0]).toEqual({ type: 'resumed', from_seq: 1, run: 1 });
     expect(resumed.snapshots()).toEqual([]);
     expect(resumed.events().map((e) => e.seq)).toEqual([2, 3, 4]);
   });
 
   test('R-03: since equal to the last seq resumes with nothing to replay', async () => {
     await server.post('/control/advance', { ms: 0 });
-    const resumed = await server.connect('?since=2');
+    const resumed = await server.connect('?since=2&run=1');
     await server.post('/control/advance', { ms: 30_000 });
     await resumed.waitForEvents(1);
     expect(resumed.messages).toEqual([
-      { type: 'resumed', from_seq: 2 },
+      { type: 'resumed', from_seq: 2, run: 1 },
       { type: 'event', event: expect.objectContaining({ seq: 3, type: 'poll_close' }) },
     ]);
   });
 
   test('R-03: since=0 before anything is emitted is a valid resume', async () => {
-    const resumed = await server.connect('?since=0');
+    const resumed = await server.connect('?since=0&run=1');
     await server.post('/control/advance', { ms: 0 });
     await resumed.waitForEvents(2);
-    expect(resumed.messages[0]).toEqual({ type: 'resumed', from_seq: 0 });
+    expect(resumed.messages[0]).toEqual({ type: 'resumed', from_seq: 0, run: 1 });
     expect(resumed.snapshots()).toEqual([]);
     expect(resumed.events().map((e) => e.seq)).toEqual([1, 2]);
   });
 
-  test('R-02: since beyond the last seq (a client from an older run) gets a reset snapshot and no replay', async () => {
+  test('R-02: since beyond the last seq in the same run gets a reset snapshot and no replay', async () => {
     await server.post('/control/advance', { ms: 0 }); // last_seq 2
-    const stale = await server.connect('?since=99');
+    const stale = await server.connect('?since=99&run=1');
     await stale.waitForMessages(1);
     expect(stale.messages[0]).toEqual({
       type: 'snapshot',
       reset: true,
       snapshot: expect.objectContaining({
+        run: 1,
         last_seq: 2,
         poll: expect.objectContaining({ state: 'open' }),
       }),
@@ -139,6 +140,43 @@ describe('GET /live', () => {
     expect(stale.events().map((e) => e.seq)).toEqual([3]);
   });
 
+  test('R-02: a client from run 1 reconnecting with a seq lower than the new last_seq gets a reset snapshot', async () => {
+    await server.post('/control/advance', { ms: 30_000 }); // run 1: seq 1, 2, 3
+    const reset = await server.post<{ snapshot: { run: number } }>('/control/reset');
+    expect(reset.body.snapshot.run).toBe(2);
+    await server.post('/control/advance', { ms: 30_000 }); // run 2: seq 1, 2, 3
+
+    // seq 1 is below run 2's last_seq (3): without the run id this would look like a resume.
+    const stale = await server.connect('?since=1&run=1');
+    await stale.waitForMessages(1);
+    expect(stale.messages[0]).toEqual({
+      type: 'snapshot',
+      reset: true,
+      snapshot: expect.objectContaining({ run: 2, last_seq: 3 }),
+    });
+    expect(stale.events()).toEqual([]);
+  });
+
+  test('R-02: a run id from the future (another live-sim process) also gets a reset snapshot', async () => {
+    const other = await server.connect('?since=0&run=7');
+    await other.waitForMessages(1);
+    expect(other.messages[0]).toMatchObject({
+      type: 'snapshot',
+      reset: true,
+      snapshot: { run: 1 },
+    });
+  });
+
+  test('R-02: the snapshot carries the run, which counts loads and resets', async () => {
+    const first = await server.connect();
+    expect((await first.waitForSnapshot()).run).toBe(1);
+    await server.post('/control/load', { scenario: FULL_MATCH });
+    await server.post('/control/reset');
+    const third = await server.connect();
+    expect((await third.waitForSnapshot()).run).toBe(3);
+    expect((await server.get<{ run: number }>('/snapshot')).body.run).toBe(3);
+  });
+
   test('R-02: without since the first message is a snapshot with no reset flag', async () => {
     const client = await server.connect();
     await client.waitForMessages(1);
@@ -146,7 +184,10 @@ describe('GET /live', () => {
   });
 
   test('R-03, R-04: resume is gap-free and duplicate-free while events keep arriving', async () => {
-    await server.post('/control/load', { scenario: FULL_MATCH });
+    const loaded = await server.post<{ snapshot: { run: number } }>('/control/load', {
+      scenario: FULL_MATCH,
+    });
+    const run = loaded.body.snapshot.run;
     const seen: number[] = [];
     const lastSeen = () => seen.at(-1) ?? 0;
     const logLength = async () =>
@@ -172,12 +213,12 @@ describe('GET /live', () => {
 
       const since = lastSeen();
       const [next] = await Promise.all([
-        server.connect(`?since=${since}`),
+        server.connect(`?since=${since}&run=${run}`),
         server.post('/control/advance', { ms: 300_000 }),
       ]);
       client = next;
       await client.waitForMessages(1);
-      expect(client.messages[0]).toEqual({ type: 'resumed', from_seq: since });
+      expect(client.messages[0]).toEqual({ type: 'resumed', from_seq: since, run });
     }
 
     const total = await logLength();
@@ -266,7 +307,7 @@ describe('GET /live', () => {
     expect((await b.closed).code).toBe(1006);
 
     await server.post('/control/advance', { ms: 30_000 });
-    const back = await server.connect(`?since=${a.events().at(-1)!.seq}`);
+    const back = await server.connect(`?since=${a.events().at(-1)!.seq}&run=1`);
     await back.waitForEvents(1);
     expect(back.events().map((e) => e.type)).toEqual(['poll_close']);
   });
@@ -278,10 +319,16 @@ describe('GET /live', () => {
     expect(await client.closed).toEqual({ code: 4001, reason: 'scenario reset' });
   });
 
-  test.each(['?since=-1', '?since=abc', '?since=1.5', '?other=1'])(
-    'rejects the upgrade with 400 for a bad query (%s)',
-    async (query) => {
-      await expect(server.connect(query)).rejects.toEqual(new UpgradeRejectedError(400));
-    },
-  );
+  test.each([
+    '?since=-1&run=1',
+    '?since=abc&run=1',
+    '?since=1.5&run=1',
+    '?since=1',
+    '?run=1',
+    '?since=1&run=0',
+    '?since=1&run=x',
+    '?other=1',
+  ])('rejects the upgrade with 400 for a bad query (%s)', async (query) => {
+    await expect(server.connect(query)).rejects.toEqual(new UpgradeRejectedError(400));
+  });
 });
