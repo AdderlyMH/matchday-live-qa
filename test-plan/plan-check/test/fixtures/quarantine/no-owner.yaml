@@ -1,0 +1,4 @@
+- scenario: VOTE-001
+  platform: tv-web
+  expires: 2027-01-31
+  issue: https://example.invalid/issues/12

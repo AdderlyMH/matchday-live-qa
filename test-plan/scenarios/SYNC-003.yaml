@@ -1,0 +1,39 @@
+id: SYNC-003
+title: A duplicated event appears once in the feed and changes the score once
+feature: sync
+priority: P1
+risks: [R-04]
+platforms: [tv-web, android, ios]
+live_sim_scenario: full-match-demo.yaml
+
+preconditions:
+  - live-sim has full-match-demo loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Member "member-a" has the match screen open before t+0ms.
+
+steps:
+  - at: t+0ms
+    event: match_start
+    expect:
+      - feed-item--evt-0001 exists exactly once.
+
+  - at: t+754000ms
+    event: goal
+    payload: { team: home, scorer: A. Brightwater }
+    expect:
+      - score-home shows 1 and score-away shows 0.
+      - feed-item--evt-0002 exists exactly once and announcer announces the goal.
+
+  - at: t+760000ms
+    action: { control: inject_duplicate } # live-sim POST /control/inject/duplicate: the same id and seq again
+    payload: { event_id: evt-0002 }
+    expect:
+      - score-home still shows 1.
+      - feed-item--evt-0002 still exists exactly once.
+      - announcer does not announce the goal a second time.
+
+notes: >
+  R-04: redelivery (a second socket, a retry, a replay that overlaps) sends
+  the same event again with the same id and seq. Guards against a client that
+  dedupes by nothing and counts a goal twice, adds a second feed item for it
+  or replays the goal announcement. Clients drop any event at or below the
+  seq they have applied.

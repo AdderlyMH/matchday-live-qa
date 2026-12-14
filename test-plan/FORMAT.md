@@ -1,12 +1,12 @@
 # Shared scenario format
 
-Each live behaviour is described once, in a platform-neutral YAML file at `test-plan/scenarios/<ID>.yaml`. Each platform implements it as a test, and **plan-check** checks that every P0 scenario is implemented on every platform it lists.
+Each live behaviour is described once, in a platform-neutral YAML file at `test-plan/scenarios/<ID>.yaml`. Each platform implements it as a test, and **plan-check** ([plan-check/README.md](plan-check/README.md)) validates every file against this page and checks that every P0 scenario is implemented on every active platform it lists.
 
 ## Fields
 
 | field | required | type | meaning |
 |---|---|---|---|
-| `id` | yes | string | `<FEATURE>-<NNN>`: 2–6 capital letters, a hyphen and three digits, for example `VOTE-003`. Never reused, even if the scenario is deleted. Must match the file name. |
+| `id` | yes | string | `<FEATURE>-<NNN>`: 2–6 capital letters (no digits: `A11Y` is not allowed, so accessibility scenarios use `AXE`), a hyphen and three digits, for example `VOTE-003`. Never reused, even if the scenario is deleted. Must match the file name. |
 | `title` | yes | string | One line, in plain words, saying what happens. |
 | `feature` | yes | string | Feature area: `vote`, `feed`, `score`, `overlay`, `flags`, `schedule`, `focus`, … |
 | `priority` | yes | `P0` \| `P1` \| `P2` | P0: a show-stopping live behaviour; must be implemented on every listed platform, or CI fails. P1: important; missing implementations are reported but do not fail CI. P2: nice to have; nightly only. |
@@ -21,12 +21,30 @@ Each **step** has:
 
 | field | required | meaning |
 |---|---|---|
-| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). In live-sim scenario YAML the same time is a whole number of ms from scenario start: `t+0ms` is `at: 0`, `t+1500ms` is `at: 1500`. Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
+| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). `t-<n>ms` is allowed only for leading steps that happen before the show starts (for example opening the app on the pre-match state); steps are in time order. In live-sim scenario YAML the same time is a whole number of ms from scenario start: `t+0ms` is `at: 0`, `t+1500ms` is `at: 1500`. Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
 | `event` | one of `event` / `action` | A live-sim event emitted at that time (`ad_break_start`, `ad_break_end`, `poll_open`, `poll_close`, `goal`, `flag_change`, …). |
-| `action` | one of `event` / `action` | Something the test does as the member (`press: DOWN`, `press: OK`, `vote: option-b`, `disconnect`, `reconnect`, `background`, `foreground`). |
+| `action` | one of `event` / `action` | Something the test does, from the list in [Actions](#actions). |
 | `payload` | no | Data sent with the event, for example `{ poll_id: poll-1 }`. |
 | `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each **arrival** order, and the expected result must hold in both. live-sim changes only the order in which clients receive the events (`POST /control/advance` with `arrival: reversed_within_tick`); seq numbers never change, so clients must apply events in seq order, not arrival order. |
 | `expect` | yes | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform. |
+
+### Actions
+
+plan-check accepts only these actions, so a typo is caught:
+
+| action | what the test does |
+| --- | --- |
+| `launch` | Opens the app on the match screen (for a scenario where the member arrives late). |
+| `{ press: <key> }`, key one of `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK` | A remote key on tv-web. On mobile the test does the equivalent: taps the element the step names, or the system Back. |
+| `{ vote: <option id> }` | The member votes for that option the platform's normal way (tv-web: D-pad to `poll-option--<option id>`, then OK; mobile: tap it). |
+| `disconnect` / `reconnect` | The member's network goes down / comes back (tv-web: browser offline mode; mobile: the test's network hook). |
+| `background` / `foreground` | Mobile only: the app is sent to the background / brought back. |
+| `hold_vote_requests` / `release_vote_requests` | The test holds the member's next vote requests on the client side before they reach vote-service, then lets them go (tv-web: Puppeteer request interception; Android: an OkHttp test interceptor; iOS: a URLProtocol stub). Used to order "close, then vote" exactly (R-13). |
+| `{ control: fail_next }` | vote-service `POST /control/fail-next`; `payload` is its body, for example `{ count: 1, mode: drop_response_after_commit }`. |
+| `{ control: inject_disconnect }` | live-sim `POST /control/inject/disconnect`: every `/live` socket drops at once. |
+| `{ control: inject_duplicate }` | live-sim `POST /control/inject/duplicate`; `payload` is `{ event_id }`. |
+
+A new action is added here and to plan-check (`src/validate.ts`) in the same PR.
 
 Tests advance the virtual clock to each step's `at`. They never sleep in real time and never wait on time: end-to-end steps wait with vote-service `POST /control/wait-for-seq { seq }` until vote-service has applied the step's live-sim events, and after a scenario load or reset they also pass `min_run` (the run id from live-sim's load or reset response), so a wait cannot be satisfied by the previous run's seq numbers.
 
@@ -105,7 +123,7 @@ notes: >
 
 ## Element id naming rule
 
-The **same id** is used for an element on every platform:
+The **same id** is used for an element on every platform. [element-ids.md](element-ids.md) is the source of truth: every id, what it means and which platforms have it. plan-check warns when an expected result names a word that looks like an element id (it starts with `poll-`, `feed-`, `ad-`, `score-`, `match-`, `player-`, `connection-`, `app-` or is `announcer`) but is not in that list.
 
 | platform | where the id goes |
 |---|---|
@@ -119,7 +137,9 @@ Rules:
 2. Repeated elements add a stable key after a **double hyphen**: `poll-option--option-b`, `feed-item--evt-0042`. Use the domain key (option id, event id), never a list position.
 3. Ids describe **what the element is**, not how it looks or where it sits: `poll-submit`, not `blue-button` or `bottom-right-btn`.
 4. Ids are not translated and are not shown to the user; they are separate from accessibility labels, which are.
-5. A new id is added to `test-plan/element-ids.md` (created in phase 2) in the same PR that first uses it.
+5. A new id is added to [element-ids.md](element-ids.md) in the same PR that first uses it.
+6. **Focus** is checked by id: a test names the focused element by its shared id ("`poll-option--option-b` has focus"). On tv-web that is the element with D-pad focus (`document.activeElement`); on mobile, accessibility focus.
+7. **`announcer`** is a polite live region on tv-web. On Android and iOS the platform announcement API may stand in for it; the id then marks where the announced text is exposed to tests.
 
 ## How platform tests reference a scenario id
 
@@ -131,6 +151,27 @@ plan-check reads **JUnit XML** from every platform. It only sees the test case `
 | android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore. Optionally also annotate `@Scenario("VOTE-003")`; a lint check makes sure the annotation and the name agree. | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `VOTE_003_pollOpensExactlyAsAdBreakEnds` |
 | ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
 
-For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name; plan-check counts the scenario as implemented only when both variants are present.
+For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name. **`a` is arrival `as_emitted`** (the events reach the client in seq order) and **`b` is arrival `reversed_within_tick`** (same-tick events arrive in reverse; seq unchanged). plan-check counts the scenario as implemented only when both variants are present, and as passed only when both passed. A test for such a scenario without a suffix is not counted, and plan-check warns about it.
 
 plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). plan-check reads only `reports/junit/tv-web/`, `reports/junit/android/` and `reports/junit/ios/`; other folders, such as `reports/junit/live-sim/`, `reports/junit/vote-service/` and `reports/junit/smoke/`, are ignored. A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.
+
+## Active platforms and the matrix
+
+`test-plan/plan-check.config.yaml` lists the **active platforms**: the ones whose reports must exist and are checked now (phase 2: `tv-web`; Android joins in phase 3, iOS in phase 4). For each scenario and platform plan-check shows one status:
+
+| status | meaning |
+| --- | --- |
+| passed | Every test for it passed (for `order: both`: [a] and [b] both passed). |
+| failed | A test for it failed or errored. |
+| skipped-only | Its tests were all skipped. Counts as **missing**: a skipped test proves nothing. |
+| quarantined | A valid quarantine entry covers it (below). Shown, but does not block. |
+| missing | No test (or only one of [a]/[b]) on an active platform the scenario lists. **A P0 missing fails CI**; P1 and P2 are warnings. |
+| planned | The scenario lists the platform, but it is not active yet. Not required. |
+| pending | `--validate-only`: reports were not read. |
+| not-applicable | The scenario does not list the platform. A test for it there is a warning. |
+
+plan-check also fails when an active platform has no report files at all, so a platform that did not run cannot look green.
+
+## Quarantine
+
+`test-plan/quarantine.yaml` lists quarantined scenario tests (docs/test-strategy.md, "Flake policy"): `{ scenario, platform, owner, expires: YYYY-MM-DD, issue }`. A quarantined test keeps running and reporting, but does not block a merge. plan-check fails CI when an entry has no owner, no issue or no valid date, has expired (it is valid through its expiry day, UTC), names an unknown scenario, or when a P0 scenario is quarantined on every platform it lists. How to quarantine: [plan-check/README.md](plan-check/README.md#quarantine-a-test).

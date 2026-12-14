@@ -1,0 +1,55 @@
+id: SYNC-001
+title: A member who opens the app mid-match sees the right score, period and feed, with nothing replayed
+feature: sync
+priority: P0
+risks: [R-02]
+platforms: [tv-web, android, ios]
+live_sim_scenario: full-match-demo.yaml
+
+preconditions:
+  - live-sim has full-match-demo loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - The app is NOT open at t+0ms. Before the first step the test advances live-sim to t+2730000ms, so these events are already emitted - evt-0001 match_start, evt-0002 the home goal (A. Brightwater), evt-0003 half_time and evt-0004 ad_break_start.
+  - Flag polls.enabled is on.
+
+steps:
+  - at: t+2730000ms
+    action: launch # the member opens the app on the match screen for the first time
+    expect:
+      - app-root is visible and connection-banner goes away once both connections are up.
+      - score-home shows 1 and score-away shows 0.
+      - match-period shows "Half time" and match-clock shows "45:00".
+      - ad-overlay is visible and player-state shows "ad".
+      - feed-list has no feed item for events emitted before the app opened (feed-item--evt-0001 to feed-item--evt-0004 do not exist); the snapshot carries state, not history, and nothing is replayed.
+      - announcer does not announce the goal scored before the app opened.
+
+  - at: t+2760000ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+      - feed-item--evt-0005 exists exactly once.
+
+  - at: t+2760000ms
+    event: poll_open
+    payload: { poll_id: poll-half-time }
+    expect:
+      - poll-panel is visible and poll-question shows "Who had the better first half?".
+      - feed-item--evt-0006 exists exactly once.
+
+  - at: t+4980000ms
+    event: goal
+    payload: { team: away, scorer: K. Ostrander }
+    expect:
+      - score-home shows 1 and score-away shows 1.
+      - match-period shows "Second half".
+      - feed-item--evt-0009 exists exactly once, and announcer announces this goal once.
+      - Every feed item in feed-list has a different event id.
+
+notes: >
+  R-02, joining mid-event: the client must build its state from live-sim's
+  snapshot (score, period, match clock, ad break, flags) and then apply only
+  new events. Guards against a client that starts from an empty match (0-0,
+  pre-match), one that replays the goal animation or announcement for a goal
+  scored before the member arrived, and one that shows a feed item twice when
+  the first live event repeats state the snapshot already had. The feed shows
+  only events seen live: live-sim's snapshot has no event history, so feed
+  items before the join cannot be shown and must not be invented.

@@ -1,0 +1,61 @@
+id: AXE-001
+title: No accessibility violations in pre-match, ad break, poll open, results and reconnecting
+feature: axe
+priority: P1
+risks: [R-11]
+platforms: [tv-web]
+live_sim_scenario: full-match-demo.yaml
+
+preconditions:
+  - live-sim has full-match-demo loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - The page runs in a real browser at 1920x1080 (axe needs layout to check colour contrast and scrolling).
+
+steps:
+  - at: t-1000ms
+    action: launch # before the show starts - the state live-sim serves right after the load
+    expect:
+      - match-period shows "Pre-match".
+      - axe reports no violations on the whole page, colour contrast included.
+
+  - at: t+2700000ms
+    event: ad_break_start
+    expect:
+      - ad-overlay is visible.
+      - axe reports no violations.
+
+  - at: t+2760000ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+
+  - at: t+2760000ms
+    event: poll_open
+    payload: { poll_id: poll-half-time }
+    expect:
+      - poll-panel is visible with its options.
+      - axe reports no violations.
+
+  - at: t+2790000ms
+    event: poll_close
+    payload: { poll_id: poll-half-time }
+    expect:
+      - poll-results-label shows "Results".
+      - axe reports no violations.
+
+  - at: t+2800000ms
+    action: disconnect # the member's network goes down; live-sim POST /control/inject/disconnect drops the socket at once
+    expect:
+      - connection-banner is visible.
+      - axe reports no violations.
+
+  - at: t+2810000ms
+    action: reconnect
+    expect:
+      - connection-banner is not visible.
+
+notes: >
+  R-11 in a real browser. tv-web's unit tests run axe in jsdom, which has no
+  layout, so they cannot check colour contrast or scrolling; this end-to-end
+  scenario does (phase 2C). It covers the five states a member sees. Web only
+  - Android and iOS use their platform accessibility checks (Compose and
+  XCUITest accessibility audits) in phases 3 and 4.

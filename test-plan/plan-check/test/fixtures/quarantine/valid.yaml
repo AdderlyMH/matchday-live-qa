@@ -1,0 +1,5 @@
+- scenario: VOTE-001
+  platform: tv-web
+  owner: tv-web-team
+  expires: 2027-01-31
+  issue: https://example.invalid/issues/12

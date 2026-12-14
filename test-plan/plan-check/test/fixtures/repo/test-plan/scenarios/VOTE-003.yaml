@@ -1,0 +1,18 @@
+id: VOTE-003
+title: Poll opens exactly as the ad break ends
+feature: vote
+priority: P0
+risks: [R-01, R-04]
+platforms: [tv-web, android, ios]
+live_sim_scenario: fixture-match.yaml
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    order: both
+    expect:
+      - poll-panel is visible; poll-option--option-a has focus.

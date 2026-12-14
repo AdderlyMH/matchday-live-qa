@@ -1,0 +1,61 @@
+id: VOTE-004
+title: A vote that reaches vote-service after poll_close is not counted, and the member is told
+feature: vote
+priority: P1
+risks: [R-13]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - live-sim has vote-003-poll-on-ad-break-end loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" is signed in and has the match screen open; vote-service has no vote for poll-1.
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible (after vote-service POST /control/wait-for-seq { seq 2, min_run }).
+
+  - at: t+2000ms
+    action: hold_vote_requests # the test holds the member's next vote request on the client side, before it reaches vote-service
+    expect:
+      - Nothing changes on screen.
+
+  - at: t+2100ms
+    action: { vote: option-b }
+    expect:
+      - poll-vote-status shows "Vote sent".
+      - vote-service GET /control/votes has no vote from member-a (the request is held).
+
+  - at: t+30000ms
+    event: poll_close
+    payload: { poll_id: poll-1 }
+    expect:
+      - vote-service has applied poll_close (POST /control/wait-for-seq { seq 3, min_run }).
+      - poll-results-label shows "Results"; poll-option--* can no longer be selected.
+
+  - at: t+30100ms
+    action: release_vote_requests # the held request now reaches vote-service, after the close
+    expect:
+      - vote-service answers 409 poll_closed.
+      - 'poll-vote-status shows "Poll closed: vote not counted"; it never shows "Voted".'
+      - vote-service GET /control/votes has no vote from member-a, and GET /polls/poll-1 has total 0.
+      - poll-count--option-a, poll-count--option-b and poll-count--option-c all show 0; the results are final and do not change.
+
+notes: >
+  R-13: a vote sent just before the close that arrives just after it. The
+  server's answer is the only truth: a vote is counted only if vote-service
+  has not applied poll_close when it commits it. Guards against a client that
+  shows "Voted" because the countdown had time left when the member pressed
+  OK, one that hides the outcome once the results are on screen, and
+  platforms that disagree about the same late vote. The request is held on the
+  client side (tv-web Puppeteer request interception; Android an OkHttp test
+  interceptor; iOS a URLProtocol stub), so the order "close, then vote" is
+  exact and needs no timing. Network-level delay comes with chaos in phase 6.

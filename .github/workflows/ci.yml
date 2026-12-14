@@ -41,6 +41,12 @@ jobs:
       - name: Test with coverage (JUnit to reports/junit/)
         run: npm run test:ci
 
+      # Validates scenario files, quarantine.yaml and the config; writes the
+      # matrix to the job summary. The full check (with end-to-end reports)
+      # joins CI with the tv-web Puppeteer job in phase 2C.
+      - name: Plan check (validate only)
+        run: npm run plan-check -- --validate-only
+
       - name: Upload reports
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
@@ -50,9 +56,12 @@ jobs:
             reports/junit/live-sim/
             reports/junit/vote-service/
             reports/junit/tv-web/
+            reports/junit/plan-check/
             reports/coverage/live-sim/
             reports/coverage/vote-service/
             reports/coverage/tv-web/
+            reports/coverage/plan-check/
+            reports/plan-check/
           if-no-files-found: warn
           retention-days: 14
 

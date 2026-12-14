@@ -10,7 +10,8 @@
   "workspaces": [
     "live-sim",
     "vote-service",
-    "tv-web"
+    "tv-web",
+    "test-plan/plan-check"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -22,7 +23,8 @@
     "test:smoke": "npm run test:smoke --workspace vote-service",
     "compose:up": "docker compose up --build --wait",
     "compose:down": "docker compose down -v",
-    "compose:logs": "docker compose logs --no-color --timestamps"
+    "compose:logs": "docker compose logs --no-color --timestamps",
+    "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

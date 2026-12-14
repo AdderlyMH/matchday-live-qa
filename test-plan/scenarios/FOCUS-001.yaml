@@ -1,0 +1,67 @@
+id: FOCUS-001
+title: Focus follows the poll through open, navigation, Back, close and dismiss, and is never lost
+feature: focus
+priority: P0
+risks: [R-11]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - live-sim has vote-003-poll-on-ad-break-end loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" has the match screen open; the ad break is playing and focus is on feed-list.
+  - On tv-web focus is D-pad focus (the focused element is document.activeElement); on mobile it is accessibility focus. Every focus check names the focused element by its shared id.
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - Focus is on a visible element.
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-option--option-a has focus.
+
+  - at: t+2000ms
+    action: { press: DOWN }
+    expect:
+      - poll-option--option-b has focus.
+
+  - at: t+2100ms
+    action: { press: DOWN }
+    expect:
+      - poll-option--option-c has focus.
+
+  - at: t+2200ms
+    action: { press: UP }
+    expect:
+      - poll-option--option-b has focus.
+
+  - at: t+2300ms
+    action: { press: BACK }
+    expect:
+      - The app is still on the match screen - app-root is visible and nothing navigated away.
+      - Focus is on a visible element (tv-web - feed-list).
+
+  - at: t+30000ms
+    event: poll_close
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-results-label shows "Results".
+      - poll-dismiss has focus.
+
+  - at: t+30100ms
+    action: { press: OK } # on poll-dismiss; mobile - activate poll-dismiss
+    expect:
+      - poll-panel is not visible.
+      - feed-list has focus.
+
+notes: >
+  R-11: on a TV the remote is the only input, so a lost or trapped focus makes
+  the app unusable. Guards against focus staying on an element that was
+  removed (nothing focused), focus not moving into a poll that appears, Back
+  leaving the match screen (or the app) during a show, and the poll results
+  trapping focus. Each step checks the focused element by its shared id, so
+  the same expectations hold on every platform.

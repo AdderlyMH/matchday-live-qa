@@ -1,0 +1,52 @@
+id: FLAG-001
+title: The polls kill switch hides an open poll at once and blocks voting
+feature: flag
+priority: P0
+risks: [R-06]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - live-sim has vote-003-poll-on-ad-break-end loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" is signed in and has the match screen open; vote-service has no vote for poll-1.
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible and poll-option--option-a has focus.
+
+  - at: t+5000ms
+    event: flag_change # the test calls live-sim PUT /control/flags/polls.enabled { enabled - false }
+    payload: { name: polls.enabled, enabled: false }
+    expect:
+      - poll-panel is not visible, in the same render that applies flag_change (no restart, no reload).
+      - No poll-option--* exists.
+      - Focus is on a visible element (tv-web - feed-list); it is never lost.
+
+  - at: t+6000ms
+    action: { press: OK } # tv-web; on mobile there is no option left to tap, which the step above checks
+    expect:
+      - vote-service GET /control/votes has no vote from member-a.
+      - poll-vote-status does not exist.
+
+  - at: t+30000ms
+    event: poll_close
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is still not visible and poll-results-label does not exist (the kill switch is still off).
+
+notes: >
+  R-06: a kill switch is the safe way out during a show, so it must work
+  without a release, a restart or a reload. Guards against a client that reads
+  polls.enabled only at startup or caches it, one that hides the panel but
+  still sends a vote that was already focused, and one that loses focus when
+  the focused option disappears (focus must land on a visible element). The
+  same scenario while reconnecting is part of chaos in phase 6.

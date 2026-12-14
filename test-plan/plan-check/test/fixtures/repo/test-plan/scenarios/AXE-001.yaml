@@ -1,0 +1,16 @@
+id: AXE-001
+title: No accessibility violations
+feature: axe
+priority: P1
+risks: [R-11]
+platforms: [tv-web]
+live_sim_scenario: fixture-match.yaml
+steps:
+  - at: t-1000ms
+    action: launch
+    expect:
+      - axe reports no violations.
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - axe reports no violations; announcer is quiet.

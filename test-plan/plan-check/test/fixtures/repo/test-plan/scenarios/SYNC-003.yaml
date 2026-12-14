@@ -1,0 +1,13 @@
+id: SYNC-003
+title: A duplicated event shows once
+feature: sync
+priority: P1
+risks: [R-04]
+platforms: [tv-web, android]
+live_sim_scenario: fixture-match.yaml
+steps:
+  - at: t+0ms
+    action: { control: inject_duplicate }
+    payload: { event_id: evt-0001 }
+    expect:
+      - feed-item--evt-0001 appears once in feed-list.

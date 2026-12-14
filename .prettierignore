@@ -7,7 +7,7 @@ coverage/
 dist/
 /*.md
 docs/
-test-plan/
+test-plan/*.md
 agents/
 android/
 chaos/

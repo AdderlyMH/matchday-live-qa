@@ -1,0 +1,50 @@
+id: VOTE-001
+title: A member votes once on the open poll and the vote is counted once
+feature: vote
+priority: P0
+risks: [R-03]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - live-sim has vote-003-poll-on-ad-break-end loaded (POST /control/load; the test keeps the run id from the response) and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" is signed in and has the match screen open; vote-service has no vote for poll-1.
+  - An ad break is already playing at scenario start (started at t-30000ms).
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible (after vote-service POST /control/wait-for-seq { seq 2, min_run }).
+      - poll-count--option-b shows 0.
+      - poll-vote-status is empty.
+
+  - at: t+2000ms
+    action: { vote: option-b } # tv-web: D-pad to poll-option--option-b, then OK; mobile: tap it
+    expect:
+      - poll-vote-status shows "Vote sent" and then "Voted".
+      - poll-count--option-b shows 1 (the tally pushed by vote-service).
+      - vote-service GET /control/votes has exactly one vote, from member-a, for poll-1, option-b.
+
+  - at: t+2500ms
+    action: { vote: option-c } # the member tries another option
+    expect:
+      - poll-vote-status still shows "Voted".
+      - poll-count--option-c shows 0 and poll-count--option-b shows 1.
+      - vote-service GET /control/votes still has exactly one vote from member-a (no second request was counted).
+
+notes: >
+  The basic vote path, end to end: one press, one request, one counted vote,
+  and the status the member sees follows the server's answer ("Vote sent"
+  while the request is in flight, "Voted" only on 201). Guards against a
+  client that counts a vote twice (double submit on a repeated press), shows
+  "Voted" before the server answered, or sends a second vote for another
+  option once the first is counted (R-03). The count shown is vote-service's
+  pushed tally, never a local increment.
