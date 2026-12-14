@@ -170,6 +170,8 @@ export class AppStore {
   // ------------------------------------------------------------ state changes
 
   private applyBatch(batch: LiveBatch): void {
+    // Connected from the batch that paints the first snapshot: one state change, one commit.
+    if (batch.connected) this.liveStatus = 'connected';
     let game = this.game;
     if (batch.snapshot) {
       const { snapshot, reset } = batch.snapshot;

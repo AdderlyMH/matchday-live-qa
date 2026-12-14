@@ -1,6 +1,6 @@
 # test-plan
 
-**Phase 2B: done.** The shared, platform-neutral test plan: every live behaviour is described once and implemented as a test on each platform it targets.
+**Phase 2C: tv-web implements every scenario that lists it** ([e2e suite](../tv-web/e2e/README.md)); the full plan-check runs in CI on its reports. The shared, platform-neutral test plan: every live behaviour is described once and implemented as a test on each platform it targets.
 
 - [FORMAT.md](FORMAT.md): the scenario file format, the actions, the element id rule, how tests carry scenario ids, active platforms and quarantine.
 - [element-ids.md](element-ids.md): the shared element ids, the source of truth for every platform.
@@ -17,6 +17,7 @@
 | [VOTE-002](scenarios/VOTE-002.yaml) | P0 | tv-web, android, ios | R-03 | The answer is lost; the retry with the same key ends on "Voted", counted once. |
 | [VOTE-003](scenarios/VOTE-003.yaml) | P0 | tv-web, android, ios | R-01, R-04 | The poll opens in the tick the ad break ends, in both arrival orders. |
 | [VOTE-004](scenarios/VOTE-004.yaml) | P1 | tv-web, android, ios | R-13 | A vote that arrives after the close is not counted and the member is told. |
+| [VOTE-005](scenarios/VOTE-005.yaml) | P0 | tv-web, android, ios | R-01 | A poll that opens during an ad break stays hidden until the ad ends. |
 | [SYNC-001](scenarios/SYNC-001.yaml) | P0 | tv-web, android, ios | R-02 | Opening the app mid-match: right score, period and feed; nothing replayed. |
 | [SYNC-002](scenarios/SYNC-002.yaml) | P0 | tv-web, android, ios | R-03, R-04 | A dropped connection: the banner, then the missed events once and in order. |
 | [SYNC-003](scenarios/SYNC-003.yaml) | P1 | tv-web, android, ios | R-04 | A duplicated event shows once and scores once. |
@@ -24,7 +25,7 @@
 | [FOCUS-001](scenarios/FOCUS-001.yaml) | P0 | tv-web, android, ios | R-11 | Focus through poll open, Up/Down, Back, close and dismiss; never lost. |
 | [AXE-001](scenarios/AXE-001.yaml) | P1 | tv-web | R-11 | No accessibility violations (contrast included) in five states. |
 
-The tv-web tests for these scenarios (Puppeteer, against live-sim and vote-service in Docker) come in phase 2C; Android in phase 3, iOS in phase 4.
+The tv-web tests for these scenarios (Puppeteer, against live-sim and vote-service in Docker) are in [tv-web/e2e](../tv-web/e2e/README.md) (phase 2C); Android comes in phase 3, iOS in phase 4.
 
 ```powershell
 npm run plan-check -- --validate-only   # check the plan (no reports needed)

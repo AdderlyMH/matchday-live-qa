@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // e2e code runs in Node (Jest) and, inside page.evaluate callbacks, in the browser.
+    "types": ["node", "jest"]
+  },
+  "include": ["e2e"]
+}

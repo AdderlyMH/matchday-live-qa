@@ -18,7 +18,7 @@ steps:
       - feed-item--evt-0001 exists exactly once.
 
   - at: t+1000ms
-    action: disconnect # the member's network goes down (tv-web - browser offline; mobile - the test network hook)
+    action: disconnect # the test's network switch cuts the member's network (tv-web - switchable proxies; mobile - the platform's test network hook)
     expect:
       - Nothing is checked yet; the next step drops the open socket.
 
@@ -46,7 +46,7 @@ steps:
       - ad-overlay is not visible yet.
 
   - at: t+2700000ms
-    action: reconnect # the member's network comes back; the client reconnects on its own backoff
+    action: reconnect # the test's network switch restores the member's network; the client reconnects on its own backoff
     expect:
       - connection-banner disappears (the test waits for it; no sleep).
       - The client resumed with since and run - no snapshot reset and no event applied twice.

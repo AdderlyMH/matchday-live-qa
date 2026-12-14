@@ -1,0 +1,40 @@
+# A poll that opens while an ad break is still playing (risk R-01). Clients
+# must keep the poll hidden behind the ad and show it when the ad ends. Added
+# in phase 2C: the other scenarios always end the ad in the same tick the poll
+# opens, so a client that ignored the ad break when deciding to show a poll
+# could not be caught end to end.
+name: poll-during-ad-break
+description: >
+  Lumen Bay Lanterns v Ironvale Foxes at half time. An ad break has been
+  playing since t-30000ms. poll-1 opens at t+0ms while the ad is still on;
+  the ad break ends at t+5000ms; poll-1 closes at t+30000ms.
+
+teams:
+  home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+  away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+
+polls:
+  - id: poll-1
+    question: Who will score next?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+      - { id: option-c, label: No more goals }
+    duration_ms: 30000
+
+flags:
+  polls.enabled: true
+
+initial:
+  match: { period: half_time, score: { home: 1, away: 0 }, match_clock_ms: 2700000 }
+  ad_break: { active: true, started_at_ms: -30000 }
+
+timeline:
+  - at: 0 # seq 1: the poll opens behind the ad
+    type: poll_open
+    payload: { poll_id: poll-1 }
+  - at: 5000 # seq 2
+    type: ad_break_end
+  - at: 30000 # seq 3
+    type: poll_close
+    payload: { poll_id: poll-1 }

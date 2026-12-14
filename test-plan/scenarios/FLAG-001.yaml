@@ -27,7 +27,7 @@ steps:
     event: flag_change # the test calls live-sim PUT /control/flags/polls.enabled { enabled - false }
     payload: { name: polls.enabled, enabled: false }
     expect:
-      - poll-panel is not visible, in the same render that applies flag_change (no restart, no reload).
+      - poll-panel is not visible by the next painted frame after the client receives flag_change (no restart, no reload).
       - No poll-option--* exists.
       - Focus is on a visible element (tv-web - feed-list); it is never lost.
 

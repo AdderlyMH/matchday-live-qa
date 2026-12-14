@@ -68,6 +68,19 @@ export default defineConfig(
     },
   },
   {
+    // The e2e suite runs in Node (Jest + Puppeteer); its page.evaluate callbacks
+    // run in the browser. It is type-checked with tv-web/tsconfig.e2e.json.
+    files: ['tv-web/e2e/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+      parserOptions: {
+        projectService: false,
+        project: './tv-web/tsconfig.e2e.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
     // The app's own code: no Node APIs (they do not exist in the browser).
     files: ['tv-web/src/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser, process: 'off', Buffer: 'off' } },
@@ -79,7 +92,8 @@ export default defineConfig(
     },
   },
   {
-    files: ['**/test/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    // Tests and the e2e suite (harness included): the sleep and skip bans apply.
+    files: ['**/test/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', 'tv-web/e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.jest } },
     rules: {
       // Jest's asymmetric matchers (expect.any, expect.objectContaining) are typed `any`.

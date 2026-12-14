@@ -37,7 +37,7 @@ plan-check accepts only these actions, so a typo is caught:
 | `launch` | Opens the app on the match screen (for a scenario where the member arrives late). |
 | `{ press: <key> }`, key one of `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK` | A remote key on tv-web. On mobile the test does the equivalent: taps the element the step names, or the system Back. |
 | `{ vote: <option id> }` | The member votes for that option the platform's normal way (tv-web: D-pad to `poll-option--<option id>`, then OK; mobile: tap it). |
-| `disconnect` / `reconnect` | The member's network goes down / comes back (tv-web: browser offline mode; mobile: the test's network hook). |
+| `disconnect` / `reconnect` | The test's network switch cuts / restores the member's network (tv-web: switchable proxies in front of live-sim and vote-service, see [tv-web/e2e/README.md](../tv-web/e2e/README.md#the-network-switch); mobile: the platform's test network hook). |
 | `background` / `foreground` | Mobile only: the app is sent to the background / brought back. |
 | `hold_vote_requests` / `release_vote_requests` | The test holds the member's next vote requests on the client side before they reach vote-service, then lets them go (tv-web: Puppeteer request interception; Android: an OkHttp test interceptor; iOS: a URLProtocol stub). Used to order "close, then vote" exactly (R-13). |
 | `{ control: fail_next }` | vote-service `POST /control/fail-next`; `payload` is its body, for example `{ count: 1, mode: drop_response_after_commit }`. |
