@@ -1,0 +1,17 @@
+id: VOTE-001
+title: A member votes once
+feature: vote
+priority: P0
+risks: [R-03]
+platforms: [tv-web, android, ios]
+live_sim_scenario: fixture-match.yaml
+steps:
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible.
+  - at: t+2000ms
+    action: { vote: option-b }
+    expect:
+      - poll-vote-status shows "Voted"; vote-service has one vote for poll-1.

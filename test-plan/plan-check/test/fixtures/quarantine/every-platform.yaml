@@ -1,0 +1,21 @@
+- {
+    scenario: VOTE-001,
+    platform: tv-web,
+    owner: tv-web-team,
+    expires: 2027-01-31,
+    issue: https://example.invalid/issues/12,
+  }
+- {
+    scenario: VOTE-001,
+    platform: android,
+    owner: android-team,
+    expires: 2027-01-31,
+    issue: https://example.invalid/issues/13,
+  }
+- {
+    scenario: VOTE-001,
+    platform: ios,
+    owner: ios-team,
+    expires: 2027-01-31,
+    issue: https://example.invalid/issues/14,
+  }

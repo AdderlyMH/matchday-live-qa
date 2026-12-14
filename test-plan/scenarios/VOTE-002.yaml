@@ -1,0 +1,48 @@
+id: VOTE-002
+title: The answer to a vote is lost; the retry with the same key ends on Voted, counted once
+feature: vote
+priority: P0
+risks: [R-03]
+platforms: [tv-web, android, ios]
+live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+
+preconditions:
+  - live-sim has vote-003-poll-on-ad-break-end loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" is signed in and has the match screen open; vote-service has no vote for poll-1.
+
+steps:
+  - at: t+0ms
+    event: ad_break_end
+    expect:
+      - ad-overlay is not visible.
+
+  - at: t+0ms
+    event: poll_open
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible (after vote-service POST /control/wait-for-seq { seq 2, min_run }).
+
+  - at: t+1000ms
+    action: { control: fail_next } # vote-service POST /control/fail-next
+    payload: { count: 1, mode: drop_response_after_commit }
+    expect:
+      - vote-service accepts the injection; nothing changes on screen and poll-vote-status is empty.
+
+  - at: t+2000ms
+    action: { vote: option-b }
+    expect:
+      - poll-vote-status shows "Vote sent" while the first attempt has no answer (vote-service committed it, then dropped the connection).
+      - The client retries with the same Idempotency-Key and vote-service answers 200 with Idempotent-Replay true.
+      - poll-vote-status then shows "Voted"; it never shows "Could not send vote".
+      - vote-service GET /control/votes has exactly one vote from member-a for poll-1, option-b, and its idempotency_key is the key of every attempt.
+      - poll-count--option-b shows 1.
+
+notes: >
+  The classic lost acknowledgement: the vote is committed but the answer never
+  reaches the member. Guards against a client that retries with a NEW key
+  (vote-service then answers 409 already_voted, or worse, a client that treats
+  that as an error), one that gives up and shows "Could not send vote" for a
+  vote that was counted, and one that shows "Voted" without any answer
+  (R-03). The retry happens on the client's own backoff: the test waits for
+  poll-vote-status to read "Voted" (a condition, never a sleep).

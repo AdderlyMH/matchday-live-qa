@@ -1,0 +1,67 @@
+id: SYNC-002
+title: The connection drops while events keep coming; after reconnecting the missed events appear once, in order
+feature: sync
+priority: P0
+risks: [R-03, R-04]
+platforms: [tv-web, android, ios]
+live_sim_scenario: full-match-demo.yaml
+
+preconditions:
+  - live-sim has full-match-demo loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Member "member-a" has the match screen open before t+0ms and connection-banner is not visible.
+
+steps:
+  - at: t+0ms
+    event: match_start
+    expect:
+      - match-period shows "First half".
+      - feed-item--evt-0001 exists exactly once.
+
+  - at: t+1000ms
+    action: disconnect # the member's network goes down (tv-web - browser offline; mobile - the test network hook)
+    expect:
+      - Nothing is checked yet; the next step drops the open socket.
+
+  - at: t+1000ms
+    action: { control: inject_disconnect } # live-sim POST /control/inject/disconnect: the socket drops at once (close 1006)
+    expect:
+      - connection-banner is visible and reads "Reconnecting...".
+      - score-home shows 0 and match-period shows "First half".
+
+  - at: t+754000ms
+    event: goal
+    payload: { team: home, scorer: A. Brightwater }
+    expect:
+      - The client is offline - score-home still shows 0 and feed-item--evt-0002 does not exist.
+      - connection-banner still reads "Reconnecting...".
+
+  - at: t+2700000ms
+    event: half_time
+    expect:
+      - match-period still shows "First half" (the client has not seen it).
+
+  - at: t+2700000ms
+    event: ad_break_start
+    expect:
+      - ad-overlay is not visible yet.
+
+  - at: t+2700000ms
+    action: reconnect # the member's network comes back; the client reconnects on its own backoff
+    expect:
+      - connection-banner disappears (the test waits for it; no sleep).
+      - The client resumed with since and run - no snapshot reset and no event applied twice.
+      - score-home shows 1, match-period shows "Half time", ad-overlay is visible and player-state shows "ad".
+      - feed-item--evt-0002, feed-item--evt-0003 and feed-item--evt-0004 each exist exactly once.
+      - feed-list lists evt-0004, evt-0003, evt-0002, evt-0001 in that order (newest first, by seq).
+
+notes: >
+  R-03 and R-04: a dropped connection must lose nothing and double nothing.
+  live-sim keeps emitting while the client is away; on reconnect the client
+  sends since=<last applied seq>&run=<run> and live-sim replays exactly the
+  missed events. Guards against a client that reconnects without since (and
+  so starts from a snapshot and loses the feed items it missed), one that
+  applies a replayed event it already had (a double goal), one that applies
+  the replay out of seq order, and one whose banner never clears. The
+  member's network is held down until the reconnect step, so the events are
+  certainly missed and not delivered live: inject/disconnect alone would let
+  the client reconnect within its 250 ms backoff.

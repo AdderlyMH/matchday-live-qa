@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture">
+  <testsuite name="fixture" tests="5">
+    <testcase classname="e2e" name="VOTE-001: a member votes once" time="0.5"/>
+    <testcase classname="e2e" name="VOTE-003: poll opens as the ad ends [a]" time="0.5"/>
+    <testcase classname="e2e" name="VOTE-003: poll opens as the ad ends [b]"><failure message="expected Voted, got Vote sent">at step 2</failure></testcase>
+    <testcase classname="e2e" name="SYNC-003: a duplicate shows once" time="0.5"/>
+    <testcase classname="e2e" name="AXE-001: no violations" time="0.5"/>
+  </testsuite>
+</testsuites>

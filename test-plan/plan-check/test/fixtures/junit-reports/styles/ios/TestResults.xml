@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture">
+  <testsuite name="fixture" tests="4">
+    <testcase classname="MatchdayUITests" name="test_VOTE_001_aMemberVotesOnce" time="0.5"/>
+    <testcase classname="MatchdayUITests" name="test_VOTE_003_pollOpensAsAdEnds__a" time="0.5"/>
+    <testcase classname="MatchdayUITests" name="test_VOTE_003_pollOpensAsAdEnds__b" time="0.5"/>
+    <testcase classname="MatchdayUITests" name="testVOTE_030_noUnderscoreSoNoId" time="0.5"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture">
+  <testsuite name="fixture" tests="4">
+    <testcase classname="e2e" name="VOTE_001_aMemberVotesOnce" time="0.5"/>
+    <testcase classname="e2e" name="VOTE_003_pollOpensAsAdEnds__a" time="0.5"/>
+    <testcase classname="e2e" name="VOTE_003_pollOpensAsAdEnds__b" time="0.5"/>
+    <testcase classname="e2e" name="SYNC_003_duplicateShowsOnce" time="0.5"/>
+  </testsuite>
+</testsuites>

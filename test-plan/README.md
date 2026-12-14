@@ -1,12 +1,34 @@
 # test-plan
 
-**Phase 2.** The shared, platform-neutral test plan.
+**Phase 2B: done.** The shared, platform-neutral test plan: every live behaviour is described once and implemented as a test on each platform it targets.
 
-- [element-ids.md](element-ids.md): the shared element ids (phase 2A).
+- [FORMAT.md](FORMAT.md): the scenario file format, the actions, the element id rule, how tests carry scenario ids, active platforms and quarantine.
+- [element-ids.md](element-ids.md): the shared element ids, the source of truth for every platform.
+- [scenarios/](scenarios/): one YAML file per scenario.
+- [plan-check/](plan-check/README.md): validates the scenarios and builds the scenario × platform matrix from JUnit reports; fails CI when the plan is broken.
+- [plan-check.config.yaml](plan-check.config.yaml): the active platforms (now tv-web) and the reports folder.
+- [quarantine.yaml](quarantine.yaml): quarantined scenario tests, each with an owner, an issue and an expiry date (empty).
 
-What will live here:
+## Scenarios
 
-- One YAML file per scenario (for example `scenarios/VOTE-003.yaml`), in the format described in [FORMAT.md](FORMAT.md).
-- **plan-check**: a CI step that reads every scenario and the JUnit XML reports from tv-web, android and ios, builds a scenario × platform matrix, and fails the build when a P0 scenario has no test on any platform it lists.
+| id | priority | platforms | risks | what it checks |
+| --- | --- | --- | --- | --- |
+| [VOTE-001](scenarios/VOTE-001.yaml) | P0 | tv-web, android, ios | R-03 | A member votes once; counted once; "Vote sent" then "Voted"; no second option. |
+| [VOTE-002](scenarios/VOTE-002.yaml) | P0 | tv-web, android, ios | R-03 | The answer is lost; the retry with the same key ends on "Voted", counted once. |
+| [VOTE-003](scenarios/VOTE-003.yaml) | P0 | tv-web, android, ios | R-01, R-04 | The poll opens in the tick the ad break ends, in both arrival orders. |
+| [VOTE-004](scenarios/VOTE-004.yaml) | P1 | tv-web, android, ios | R-13 | A vote that arrives after the close is not counted and the member is told. |
+| [SYNC-001](scenarios/SYNC-001.yaml) | P0 | tv-web, android, ios | R-02 | Opening the app mid-match: right score, period and feed; nothing replayed. |
+| [SYNC-002](scenarios/SYNC-002.yaml) | P0 | tv-web, android, ios | R-03, R-04 | A dropped connection: the banner, then the missed events once and in order. |
+| [SYNC-003](scenarios/SYNC-003.yaml) | P1 | tv-web, android, ios | R-04 | A duplicated event shows once and scores once. |
+| [FLAG-001](scenarios/FLAG-001.yaml) | P0 | tv-web, android, ios | R-06 | The polls kill switch hides an open poll at once and blocks voting. |
+| [FOCUS-001](scenarios/FOCUS-001.yaml) | P0 | tv-web, android, ios | R-11 | Focus through poll open, Up/Down, Back, close and dismiss; never lost. |
+| [AXE-001](scenarios/AXE-001.yaml) | P1 | tv-web | R-11 | No accessibility violations (contrast included) in five states. |
+
+The tv-web tests for these scenarios (Puppeteer, against live-sim and vote-service in Docker) come in phase 2C; Android in phase 3, iOS in phase 4.
+
+```powershell
+npm run plan-check -- --validate-only   # check the plan (no reports needed)
+npm run plan-check                      # full check against reports/junit/<platform>/
+```
 
 Owned jointly by all client teams; the QA lead approves changes.

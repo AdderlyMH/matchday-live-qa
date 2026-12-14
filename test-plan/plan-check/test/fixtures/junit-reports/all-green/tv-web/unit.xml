@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture">
+  <testsuite name="fixture" tests="2">
+    <testcase classname="unit" name="R-04: duplicates are dropped" time="0.5"/>
+    <testcase classname="unit" name="R-01: one commit per batch" time="0.5"/>
+  </testsuite>
+</testsuites>

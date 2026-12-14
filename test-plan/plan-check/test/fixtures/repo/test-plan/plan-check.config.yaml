@@ -1,0 +1,2 @@
+active_platforms: [tv-web, android]
+reports_dir: reports/junit

@@ -1,0 +1,16 @@
+# Quarantined scenario tests (docs/test-strategy.md, "Flake policy").
+#
+# A quarantined test keeps running and reporting, but its result does not
+# block a merge. Each entry quarantines ONE scenario on ONE platform:
+#
+#   - scenario: VOTE-002          # an id from test-plan/scenarios
+#     platform: tv-web            # tv-web, android or ios
+#     owner: tv-web-team          # who fixes it (required)
+#     expires: 2027-01-31         # YYYY-MM-DD, UTC; valid through that day (required)
+#     issue: https://github.com/<org>/<repo>/issues/123   # the tracking issue (required)
+#
+# plan-check fails CI when an entry has no owner, no issue or no valid
+# expiry date, when it has expired, when it names an unknown scenario, or
+# when a P0 scenario is quarantined on every platform it lists. Remove the
+# entry in the PR that fixes the test.
+[]
