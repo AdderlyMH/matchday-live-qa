@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug only: the local test stack (live-sim :4000, vote-service :4100).
+         Android 17 (API 37) blocks private addresses such as 10.0.2.2 unless
+         the app holds ACCESS_LOCAL_NETWORK, a runtime permission: tests grant
+         it (adb shell pm grant, or GrantPermissionRule in phase 3B). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

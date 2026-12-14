@@ -1,11 +1,68 @@
 # android
 
-**Phase 3.** Native Android client in Kotlin + Jetpack Compose.
+**Phase 3A: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md). Instrumented tests and the emulator CI job come in phase 3B.
 
-What will live here:
+Owned by the Android team. A standalone Gradle project (not an npm workspace).
 
-- The Matchday Live member app: event feed, score bar, live polls.
-- Unit tests (JUnit), Compose UI tests and Espresso tests, with idling resources tied to live-sim's virtual clock instead of fixed sleeps.
-- Every element a test touches has a `testTag` that follows the shared id rule in `../test-plan/FORMAT.md`.
+![Android with a poll open](../docs/img/android-poll.png)
 
-Runs locally on the Windows dev machine (Android emulator with WHPX) and in CI on GitHub-hosted runners. Owned by the Android team.
+## Modules
+
+| module  | what it is |
+| ------- | ---------- |
+| `:core` | Plain Kotlin (JVM), no Android classes: `Messages` (kotlinx.serialization, loose parsing, R-08), `LiveClient` (resume with `since`/`run`, 4001, dedupe, ordering, 2000 ms gap timeout, one batch per frame), `VoteClient`, `GameState` (pure reducer), `ServerClock` (server time, never the device clock, R-05), `VoteFlow` (one Idempotency-Key per poll, retries, 409 cases), `UiState` (what is visible), `FocusPlan` (focus target after each change), `ElementIds`, `MatchApi`, `MatchStore` (wires it all). I/O behind `LiveTransport`, `HttpTransport`, `Scheduler`, `FrameClock`, `MonotonicClock`. |
+| `:app`  | Package `org.matchday.live`: `MainActivity`, `MatchViewModel`, OkHttp transports, `AppGraph` (manual DI), `AppConfig` (defaults and intent extras), `ScreenModel` (texts and ids) and the Compose screen `MatchScreen`. |
+
+## Build and test on Windows
+
+From `android/` in PowerShell (JDK 17 or newer as `JAVA_HOME`; tested with JDK 25 locally and Temurin 21 in CI). Create `local.properties` once (git-ignored): `sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk`.
+
+```powershell
+.\gradlew.bat spotlessCheck lint test jacocoTestCoverageVerification assembleDebug   # what CI runs
+.\gradlew.bat :core:test          # the core suites only
+.\gradlew.bat spotlessApply       # fix formatting (ktlint)
+```
+
+From the repo root: `npm run android:test` and `npm run android:build` (they pick `gradlew.bat` or `./gradlew`).
+
+Reports: `core/build/reports/jacoco/test/html/` (coverage, gate 85 % lines and branches), `*/build/reports/lint-results*.html`, `*/build/test-results/`. CI copies the JUnit XML to `reports/junit/android-unit/` (plan-check does not read it: scenario tests arrive with 3B in `reports/junit/android/`).
+
+## Run on the emulator
+
+```powershell
+npm run compose:up                                              # live-sim :4000, vote-service :4100
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_10_Pro
+adb wait-for-device; adb shell getprop sys.boot_completed       # repeat until 1
+.\gradlew.bat installDebug
+adb shell pm grant org.matchday.live android.permission.ACCESS_LOCAL_NETWORK   # Android 17: needed to reach 10.0.2.2
+adb shell am start -n org.matchday.live/.MainActivity
+```
+
+Then drive the show from PowerShell with the control API, as in [tv-web's README](../tv-web/README.md#run-it) (load `vote-003-poll-on-ad-break-end`, advance 0, tap an option, advance 30000).
+
+## Configuration
+
+| setting | default | intent extra |
+| ------- | ------- | ------------ |
+| live-sim base URL | `http://10.0.2.2:4000` | `live_url` |
+| vote-service base URL | `http://10.0.2.2:4100` | `vote_url` |
+| member | `member-a` | `member` (1–64 letters, digits or `. _ : -`) |
+
+An invalid value falls back to its default. Example: `adb shell am start -n org.matchday.live/.MainActivity --es member member-b`. `10.0.2.2` is the emulator's address for the host. Cleartext http is allowed **only in the debug build** and only to `10.0.2.2`, `localhost` and `127.0.0.1`; the release build allows none. The debug build also requests `ACCESS_LOCAL_NETWORK`: Android 17 (API 37) blocks private addresses such as 10.0.2.2 without it. It is a runtime permission, so grant it with `adb shell pm grant` (3B tests use a grant rule). In the debug build an instrumented test can replace the `AppGraph` (OkHttp client builder, base URLs, scheduler) through `AppGraphs.override` before the activity starts.
+
+## Element ids
+
+Every id in [test-plan/element-ids.md](../test-plan/element-ids.md) is a `Modifier.testTag` with the same text, and the root sets `testTagsAsResourceId`, so UI Automator sees them as resource ids. `ElementIdsTest` parses the table and fails if `ElementIds` and the table drift. Poll options are buttons (tap to vote); after close they are result rows. Back closes the results if they show and otherwise does nothing: it never leaves the match screen (FOCUS-001).
+
+## Versions
+
+AGP 9.5.3 (built-in Kotlin), Gradle 9.9.4, Kotlin 2.5.0 with the Compose compiler plugin, Compose BOM 2026.12.00 (Material 3), activity-compose 1.13.0, lifecycle 2.11.1, core-ktx 1.19.1, kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0, OkHttp 5.5.1, JUnit 4.13.2 + kotlin.test, Spotless 8.12.0 with ktlint 1.8.0, JaCoCo 0.8.16. compileSdk 37.2, targetSdk 37, minSdk 26. All pinned in [gradle/libs.versions.toml](gradle/libs.versions.toml).
+
+## Tests
+
+JVM only in 3A. Test names carry risk ids (`R-04 duplicates at or below the applied seq are dropped…`), not scenario ids. Tests never sleep: they run on `runTest` virtual time and paint frames by hand.
+
+| suite | covers |
+| ----- | ------ |
+| `:core` | Messages (R-08), LiveClient (resume, reset, 4001, duplicates, out of order, gap timeout, burst batching, connected with the snapshot), VoteClient, GameState (every event type), ServerClock (and a scan proving no main source reads the wall clock, R-05), VoteFlow (same-key retries, 409 cases, no second option, kill switch), UiState visibility, FocusPlan, MatchApi, MatchStore (both arrival orders, focus, Back, kill switch, announcer, countdown), ElementIds against the shared table. |
+| `:app` | `AppConfig` (defaults, extras, invalid values), `ScreenModel` (texts, ids, label-in-name), `CleartextConfigTest` (debug-only cleartext). |

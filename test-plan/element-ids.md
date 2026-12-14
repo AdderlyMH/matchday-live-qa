@@ -29,3 +29,5 @@ Platforms: **web** = tv-web (phase 2A, implemented), **and** = android (phase 3)
 | `announcer` | Screen-reader live region (polite): goals and a poll opening. On mobile the platform announcement API may stand in; the id marks where the text is exposed. | web (and, ios: see note) |
 
 Focus ids on tv-web are the same strings: the D-pad focus model and the end-to-end tests name the focused element by its shared id.
+
+**Android notes (phase 3A).** Every id above is a `Modifier.testTag` with the same text, and the root sets `testTagsAsResourceId`, so UI Automator sees the ids as resource ids; `android/core` has a test that fails if the app's `ElementIds` and this table drift. `announcer` is a visually hidden (1 dp) polite live region with the `announcer` tag, so tests read the announced text by id. `poll-count--<option id>` sits next to its option button, not inside it, so the count is its own node. Back on the match screen closes the results if they show and otherwise does nothing (it never leaves the screen); the focused element is the Compose input focus (D-pad or keyboard focus); accessibility focus comes with the phase 3B tests.
