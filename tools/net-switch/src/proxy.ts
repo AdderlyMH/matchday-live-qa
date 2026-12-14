@@ -1,6 +1,7 @@
 /**
  * A TCP proxy that can be switched off, to cut the member's network without
- * touching the browser (see docs/adr/0006-e2e-harness.md).
+ * touching the client (see docs/adr/0006-e2e-harness.md and
+ * docs/adr/0008-android-instrumented-harness.md).
  *
  * - UP: every connection is piped to the target.
  * - DOWN: every open connection is destroyed at once (no close handshake, so a
@@ -33,13 +34,16 @@ export class SwitchableProxy {
     private readonly target: { host: string; port: number },
   ) {}
 
-  /** Listens on 127.0.0.1 on a free port; returns the port. */
-  async start(): Promise<number> {
+  /**
+   * Listens on `host` (127.0.0.1 by default) on `port` (0: a free port);
+   * returns the port. Rejects if the port is taken.
+   */
+  async start(port = 0, host = '127.0.0.1'): Promise<number> {
     const server = net.createServer((client) => this.handle(client));
     this.server = server;
     await new Promise<void>((resolve, reject) => {
       server.once('error', reject);
-      server.listen(0, '127.0.0.1', () => resolve());
+      server.listen(port, host, () => resolve());
     });
     return (server.address() as AddressInfo).port;
   }

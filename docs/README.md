@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 3A (Android client).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 3B (Android instrumented tests).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -13,13 +13,15 @@
   - [0005](adr/0005-plan-check.md): plan-check (scenario validation, the id rule, active platforms and the planned status, statuses and exit rules, quarantine, outputs, validate-only in CI).
   - [0006](adr/0006-e2e-harness.md): tv-web end-to-end harness (shared stack and serial run, switchable proxy instead of browser offline mode, recorder invariants, failure artifacts, no retries yet).
   - [0007](adr/0007-android-client.md): Android client (port of tv-web, `:core` and `:app` modules, one thread, manual DI with a debug-only hook, debug-only cleartext, Back handling, accessibility naming rule).
+  - [0008](adr/0008-android-instrumented-harness.md): Android instrumented test harness (the emulator reaches the host at 10.0.2.2, the shared net-switch tool, OkHttp interceptors for held and recorded votes, the frame recorder, the name rule and the two verify tasks, ACCESS_LOCAL_NETWORK, failure artifacts).
 
 Per-part docs live next to the code:
 
 - [live-sim/README.md](../live-sim/README.md): endpoints, env vars, scenario format, how a test recreates a live moment.
 - [vote-service/README.md](../vote-service/README.md): endpoints, voting rules, tally messages, file store, running with and without Docker.
 - [tv-web/README.md](../tv-web/README.md): running the TV client, query settings, D-pad keys, element ids, architecture, tests.
-- [android/README.md](../android/README.md): building and testing the Android client on Windows, running it on the emulator, intent extras, element ids, versions.
+- [android/README.md](../android/README.md): building and testing the Android client on Windows, running it on the emulator, the instrumented tests (stack, net-switch, permissions, failure artifacts), intent extras, element ids, versions.
+- [tools/net-switch/README.md](../tools/net-switch/README.md): the network switch: switchable proxies in front of live-sim and vote-service, its CLI and control API.
 - [tv-web/e2e/README.md](../tv-web/e2e/README.md): the end-to-end suite: running it (headless or visible), the harness, recorder invariants, the network switch, adding a scenario test, reading failure artifacts.
 - [test-plan/README.md](../test-plan/README.md): the shared scenarios (VOTE, SYNC, FLAG, FOCUS, AXE) and how they are checked.
 - [test-plan/FORMAT.md](../test-plan/FORMAT.md): the scenario format, actions, id rules, active platforms and quarantine.

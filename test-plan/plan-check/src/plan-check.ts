@@ -25,6 +25,8 @@ export interface PlanCheckOptions {
   reportsDir?: string;
   /** YYYY-MM-DD (UTC): quarantine expiry is compared with it. */
   today: string;
+  /** The config file. Default: test-plan/plan-check.config.yaml under root. */
+  configFile?: string;
   /** Defaults: test-plan/quarantine.yaml, test-plan/scenarios, the config's active_platforms. */
   quarantineFile?: string;
   scenariosDir?: string;
@@ -71,7 +73,7 @@ export function runPlanCheck(options: PlanCheckOptions): PlanCheckResult {
   const problems: Problem[] = [];
 
   // ---- config and repo context
-  const configFile = path.join(root, 'test-plan', 'plan-check.config.yaml');
+  const configFile = options.configFile ?? path.join(root, 'test-plan', 'plan-check.config.yaml');
   const configText = readText(configFile, problems);
   const parsedConfig = configText === null ? null : parseConfig(configText, configFile);
   problems.push(...(parsedConfig?.problems ?? []));

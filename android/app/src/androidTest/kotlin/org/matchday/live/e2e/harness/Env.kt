@@ -1,0 +1,25 @@
+package org.matchday.live.e2e.harness
+
+/**
+ * Where the instrumented tests find the stack. The emulator reaches the host's
+ * 127.0.0.1 as 10.0.2.2, so nothing on the host binds anything else:
+ * - live-sim :4000 and vote-service :4100 (npm run compose:up): the test's own
+ *   control calls go here directly, so the network switch never cuts them;
+ * - the net-switch proxies :5000 (live-sim) and :5100 (vote-service) and its
+ *   control :5900 (npm run net-switch): the app talks through the proxies.
+ */
+object Env {
+    const val HOST = "10.0.2.2"
+    const val LIVE_SIM_URL = "http://$HOST:4000"
+    const val VOTE_URL = "http://$HOST:4100"
+    const val APP_LIVE_URL = "http://$HOST:5000"
+    const val APP_VOTE_URL = "http://$HOST:5100"
+    const val NET_SWITCH_URL = "http://$HOST:5900"
+
+    /** Bounds a hang only: every wait is on a condition and ends as soon as it holds. */
+    const val WAIT_MS = 20_000L
+
+    const val VOTE_003 = "vote-003-poll-on-ad-break-end"
+    const val FULL_MATCH = "full-match-demo"
+    const val POLL_DURING_AD = "poll-during-ad-break"
+}

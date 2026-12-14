@@ -37,6 +37,10 @@ android {
                 .toInt()
         versionCode = 1
         versionName = "0.3.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Failure artifacts go through TestStorage and are pulled by AGP to
+        // build/outputs/connected_android_test_additional_output (docs/adr/0008).
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
     }
 
     buildTypes {
@@ -108,4 +112,25 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+
+    // Instrumented tests (phase 3B): one per shared scenario that lists android.
+    androidTestImplementation(project(":testkit"))
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.compose.ui.test.junit4.accessibility)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.rules)
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.espresso)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.androidx.test.services.storage)
+    androidTestImplementation(libs.kotlin.test.junit)
+    androidTestUtil(libs.androidx.test.services)
+    debugImplementation(libs.compose.ui.test.manifest)
+}
+
+// The name and sleep rules for androidTest sources run with :app's checks too.
+tasks.named("check") {
+    dependsOn(":testkit:verifyScenarioNames", ":testkit:verifyNoFixedSleeps")
 }

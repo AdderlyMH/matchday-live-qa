@@ -1,14 +1,18 @@
 /**
- * The network switch: a small HTTP server (in the Jest main process, next to
- * the proxies) and the client tests use to put both proxies DOWN and UP.
- * HTTP keeps it working whether Jest runs tests in band or in a worker.
+ * The network switch: a small HTTP server next to the proxies, and the client
+ * tests use to put every proxy DOWN and UP. HTTP keeps it reachable from a Jest
+ * worker (tv-web) and from an Android emulator (through 10.0.2.2).
+ *
+ * GET /state, POST /down, POST /up: each answers the state of every proxy.
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { ProxyState, SwitchableProxy } from './tcp-proxy';
+import type { ProxyState, SwitchableProxy } from './proxy';
 
 export async function startNetControl(
   proxies: readonly SwitchableProxy[],
+  port = 0,
+  host = '127.0.0.1',
 ): Promise<{ url: string; close: () => Promise<void> }> {
   const server = http.createServer((req, res) => {
     const send = (status: number, body: unknown) => {
@@ -24,10 +28,13 @@ export async function startNetControl(
       proxies.map((p) => p.state()),
     );
   });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
-  const { port } = server.address() as AddressInfo;
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, host, () => resolve());
+  });
+  const bound = (server.address() as AddressInfo).port;
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://${host}:${bound}`,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

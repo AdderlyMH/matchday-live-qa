@@ -30,7 +30,7 @@ class MatchViewModel(
     private val store =
         MatchStore(
             settings = config.toSettings(),
-            liveTransport = OkHttpLiveTransport(client, scope),
+            liveTransport = OkHttpLiveTransport(client, scope, graph.liveMessageTap),
             http = OkHttpHttpTransport(client),
             scheduler = graph.schedulerFactory(scope),
             monotonic = graph.monotonic,
