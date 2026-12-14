@@ -1,0 +1,42 @@
+# Plays test-plan scenario VOTE-003 (see test-plan/FORMAT.md).
+# Times are virtual ms relative to scenario start (t+0).
+name: vote-003-poll-on-ad-break-end
+description: >
+  Meridian Shield, group stage: Lumen Bay Lanterns v Ironvale Foxes, at half
+  time. An ad break has been playing since t-30000ms. At t+0ms the ad break
+  ends and poll-1 opens in the same tick: ad_break_end first, then poll_open,
+  with consecutive seq numbers. poll-1 closes at t+30000ms.
+
+teams:
+  home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+  away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+
+polls:
+  - id: poll-1
+    question: Who will score next?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+      - { id: option-c, label: No more goals }
+    duration_ms: 30000
+
+flags:
+  polls.enabled: true
+
+# State that already holds before t+0.
+initial:
+  match:
+    period: half_time
+    score: { home: 1, away: 0 }
+    match_clock_ms: 2700000
+  ad_break: { active: true, started_at_ms: -30000 }
+
+timeline:
+  - at: 0
+    type: ad_break_end
+  - at: 0
+    type: poll_open
+    payload: { poll_id: poll-1 }
+  - at: 30000
+    type: poll_close
+    payload: { poll_id: poll-1 }

@@ -1,0 +1,19 @@
+# Prettier checks live-sim, CI and root config. Phase 0 docs and other parts
+# are not formatted by it yet (their Markdown tables are hand-aligned).
+node_modules/
+package-lock.json
+reports/
+coverage/
+dist/
+/*.md
+docs/
+test-plan/
+agents/
+android/
+chaos/
+contracts/
+ios/
+metrics/
+tv-web/
+vote-service/
+.idea/
