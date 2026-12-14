@@ -9,7 +9,8 @@
   },
   "workspaces": [
     "live-sim",
-    "vote-service"
+    "vote-service",
+    "tv-web"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -28,9 +29,16 @@
     "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

@@ -96,6 +96,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get('/snapshot', () => engine.snapshot());
   app.get('/flags', () => engine.snapshot().flags);
 
+  // Every declared poll's configuration (not a control): clients read it before
+  // poll_open arrives, so a poll can render in the frame the ad overlay closes (R-01).
+  app.get('/polls', () => ({ polls: engine.pollConfigs() }));
+
   // Poll configuration and its state in this run (not a control): vote-service reads it.
   app.get('/polls/:id', (request, reply) => {
     const params = parseInput(PollParams, request.params, reply, 'poll id');

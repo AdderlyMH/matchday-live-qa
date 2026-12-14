@@ -44,6 +44,23 @@ describe('MatchEngine', () => {
     expect(engine.pollConfig('poll-1')).toBeUndefined();
   });
 
+  test('R-01: pollConfigs lists every declared poll, as copies, in scenario order', () => {
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(FULL_MATCH));
+    const configs = engine.pollConfigs();
+    expect(configs.map((p) => p.id)).toEqual(['poll-half-time']);
+    configs[0]!.options.pop();
+    expect(engine.pollConfigs()[0]!.options).toHaveLength(3);
+    const noPolls = validScenarioData();
+    delete noPolls.polls;
+    engine.load(
+      parseScenario(
+        toYaml({ ...noPolls, timeline: [{ at: 0, type: 'match_start' }] }),
+        'no-polls.yaml',
+      ),
+    );
+    expect(engine.pollConfigs()).toEqual([]);
+  });
+
   test('R-02: run starts at 1 and goes up by one on every load and reset; the snapshot carries it', () => {
     const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003));
     expect(engine.run).toBe(1);

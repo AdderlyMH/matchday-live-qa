@@ -65,6 +65,26 @@ describe('public HTTP API', () => {
     });
   });
 
+  test('R-01: GET /polls lists every declared poll configuration with the control API off', async () => {
+    expect(await server.get('/polls')).toEqual({
+      status: 200,
+      body: {
+        polls: [
+          {
+            id: 'poll-1',
+            question: 'Who will score next?',
+            options: [
+              { id: 'option-a', label: 'Lumen Bay Lanterns' },
+              { id: 'option-b', label: 'Ironvale Foxes' },
+              { id: 'option-c', label: 'No more goals' },
+            ],
+            duration_ms: 30000,
+          },
+        ],
+      },
+    });
+  });
+
   test('GET /polls/:id for a poll the scenario does not declare is 404', async () => {
     expect(await server.get('/polls/poll-9')).toEqual({
       status: 404,
@@ -118,6 +138,21 @@ describe('control API', () => {
     // The temp scenarios here all declare poll-1 only.
     expect((await server.get('/polls/poll-1')).status).toBe(200);
     expect((await server.get('/polls/poll-half-time')).status).toBe(404);
+  });
+
+  test('R-01: GET /polls follows the loaded scenario', async () => {
+    const noPolls = validScenarioData();
+    delete noPolls.polls;
+    writeFileSync(
+      path.join(dir, 'no-polls.yaml'),
+      toYaml({ ...noPolls, name: 'no-polls', timeline: [{ at: 0, type: 'match_start' }] }),
+    );
+    expect((await server.post('/control/load', { scenario: 'no-polls' })).status).toBe(200);
+    expect(await server.get('/polls')).toEqual({ status: 200, body: { polls: [] } });
+    await server.post('/control/load', { scenario: VOTE_003 });
+    expect((await server.get<{ polls: { id: string }[] }>('/polls')).body.polls).toEqual([
+      expect.objectContaining({ id: 'poll-1' }),
+    ]);
   });
 
   test('start runs the show from t+0 and pause stops it', async () => {

@@ -89,6 +89,15 @@ export class MatchEngine {
     return this.scenario.polls.find((p) => p.id === id);
   }
 
+  /**
+   * Every poll the loaded scenario declares, as copies, in scenario order.
+   * Clients read it (`GET /polls`) to know a poll's configuration before its
+   * poll_open arrives, so the poll can render in the same frame (R-01).
+   */
+  pollConfigs(): PollConfig[] {
+    return this.scenario.polls.map((p) => ({ ...p, options: p.options.map((o) => ({ ...o })) }));
+  }
+
   get mode(): Clock['mode'] {
     return this.clock.mode;
   }

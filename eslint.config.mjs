@@ -3,6 +3,8 @@ import eslint from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import globals from 'globals';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const RULE_4 =
@@ -45,7 +47,39 @@ export default defineConfig(
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    files: ['**/test/**/*.ts', '**/*.test.ts'],
+    // tv-web runs in the browser: browser globals, React hook rules and JSX
+    // accessibility rules (risk R-11).
+    files: ['tv-web/**/*.{ts,tsx}'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    files: ['tv-web/**/*.tsx'],
+    extends: [reactHooks.configs.flat['recommended-latest'], jsxA11y.flatConfigs.strict],
+    rules: {
+      // Exhaustive deps is a correctness rule here, not a hint.
+      'react-hooks/exhaustive-deps': 'error',
+      // A scrollable region (the match feed) must be reachable by keyboard
+      // (WCAG 2.1.1, axe scrollable-region-focusable), so role="region" may
+      // take tabIndex. Every other non-interactive element still may not.
+      'jsx-a11y/no-noninteractive-tabindex': [
+        'error',
+        { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+      ],
+    },
+  },
+  {
+    // The app's own code: no Node APIs (they do not exist in the browser).
+    files: ['tv-web/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: { ...globals.browser, process: 'off', Buffer: 'off' } },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['node:*'], message: 'tv-web/src runs in the browser.' }] },
+      ],
+    },
+  },
+  {
+    files: ['**/test/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
     languageOptions: { globals: { ...globals.jest } },
     rules: {
       // Jest's asymmetric matchers (expect.any, expect.objectContaining) are typed `any`.

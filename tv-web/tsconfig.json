@@ -1,0 +1,15 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    // Node and Jest types serve vite.config.mts and the tests. ESLint keeps
+    // Node APIs out of src/ (see eslint.config.mjs), because the browser has none.
+    "types": ["node", "jest"]
+  },
+  "include": ["src", "test", "vite.config.mts"]
+}
