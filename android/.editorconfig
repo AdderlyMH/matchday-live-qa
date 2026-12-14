@@ -1,0 +1,12 @@
+root = true
+
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
+ktlint_code_style = ktlint_official
+# Compose functions are PascalCase (Kotlin coding conventions for @Composable).
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Test names carry risk ids and read as sentences, in backticks.
+[**/src/test/**/*.kt]
+ktlint_standard_function-naming = disabled
+max_line_length = off

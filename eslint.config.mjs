@@ -14,7 +14,16 @@ const RULE_7 =
 
 export default defineConfig(
   {
-    ignores: ['**/node_modules/', '**/dist/', '**/coverage/', 'reports/', '.idea/'],
+    ignores: [
+      '**/node_modules/',
+      '**/dist/',
+      '**/coverage/',
+      'reports/',
+      '.idea/',
+      'android/**/build/',
+      'android/.gradle/',
+      'android/.kotlin/',
+    ],
   },
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,

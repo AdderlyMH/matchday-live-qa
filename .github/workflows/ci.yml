@@ -173,3 +173,46 @@ jobs:
       - name: Stop the stack
         if: ${{ always() }}
         run: docker compose down -v
+
+  android-unit:
+    name: Android unit tests, lint and debug build (no emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # Caches the Gradle distribution, dependencies and build cache; also
+      # validates the wrapper jar against Gradle's published checksums.
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Spotless, Lint, JVM tests, coverage gate, debug APK
+        run: ./gradlew spotlessCheck lint test jacocoTestCoverageVerification assembleDebug --console=plain
+
+      # JUnit XML goes to reports/junit/android-unit/: plan-check reads only
+      # reports/junit/android/ (the instrumented tests of phase 3B).
+      - name: Collect reports
+        if: ${{ always() }}
+        run: |
+          mkdir -p ../reports/junit/android-unit ../reports/android
+          find . -path '*/build/test-results/*' -name '*.xml' -exec cp {} ../reports/junit/android-unit/ \;
+          cp -r app/build/reports ../reports/android/app 2>/dev/null || true
+          cp -r core/build/reports ../reports/android/core 2>/dev/null || true
+
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-unit-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/junit/android-unit/
+            reports/android/
+          if-no-files-found: warn
+          retention-days: 14

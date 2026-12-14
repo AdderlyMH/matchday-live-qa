@@ -25,7 +25,9 @@
     "compose:down": "docker compose down -v",
     "compose:logs": "docker compose logs --no-color --timestamps",
     "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js",
-    "e2e": "npm run e2e --workspace @matchday/tv-web"
+    "e2e": "npm run e2e --workspace @matchday/tv-web",
+    "android:test": "node android/run-gradle.mjs test",
+    "android:build": "node android/run-gradle.mjs assembleDebug"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
