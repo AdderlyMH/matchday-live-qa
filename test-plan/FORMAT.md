@@ -21,11 +21,11 @@ Each **step** has:
 
 | field | required | meaning |
 |---|---|---|
-| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
+| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). In live-sim scenario YAML the same time is a whole number of ms from scenario start: `t+0ms` is `at: 0`, `t+1500ms` is `at: 1500`. Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
 | `event` | one of `event` / `action` | A live-sim event emitted at that time (`ad_break_start`, `ad_break_end`, `poll_open`, `poll_close`, `goal`, `flag_change`, …). |
 | `action` | one of `event` / `action` | Something the test does as the member (`press: DOWN`, `press: OK`, `vote: option-b`, `disconnect`, `reconnect`, `background`, `foreground`). |
 | `payload` | no | Data sent with the event, for example `{ poll_id: poll-1 }`. |
-| `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each order, and the expected result must hold in both. |
+| `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each **arrival** order, and the expected result must hold in both. live-sim changes only the order in which clients receive the events (`POST /control/advance` with `arrival: reversed_within_tick`); seq numbers never change, so clients must apply events in seq order, not arrival order. |
 | `expect` | yes | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform. |
 
 Tests advance the virtual clock to each step's `at`. They never sleep in real time.
@@ -59,7 +59,7 @@ steps:
   - at: t+0ms
     event: poll_open
     payload: { poll_id: poll-1 }
-    order: both          # run once with ad_break_end first, once with poll_open first
+    order: both          # run once with ad_break_end arriving first, once with poll_open arriving first (seq unchanged)
     expect:
       - poll-panel is visible within one frame of ad-overlay being hidden, and never while ad-overlay is visible.
       - poll-option--option-a, poll-option--option-b and poll-option--option-c are visible.
@@ -91,8 +91,10 @@ notes: >
   poll_open before ad_break_end and then hides "everything overlaying the
   player" when the ad ends, which hides the poll too. Clients must order by
   sequence number, not by arrival. With order: both, each platform test runs
-  the case twice; the scenario id is the same for both runs (see the naming
-  rule below for the suffix).
+  the case twice, the second time with arrival: reversed_within_tick so that
+  poll_open (seq 2) arrives before ad_break_end (seq 1); the seq numbers never
+  change. The scenario id is the same for both runs (see the naming rule below
+  for the suffix).
 ```
 
 ## Element id naming rule
@@ -125,4 +127,4 @@ plan-check reads **JUnit XML** from every platform. It only sees the test case `
 
 For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name; plan-check counts the scenario as implemented only when both variants are present.
 
-plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.
+plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). plan-check reads only `reports/junit/tv-web/`, `reports/junit/android/` and `reports/junit/ios/`; other folders, such as `reports/junit/live-sim/`, are ignored. A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.

@@ -1,0 +1,55 @@
+# A whole match for manual demos. Times are virtual ms from kick-off, so the
+# match takes 105 virtual minutes; run it with LIVE_SIM_RATE=30 for a
+# 3.5-minute demo.
+name: full-match-demo
+description: >
+  Meridian Shield final: Lumen Bay Lanterns v Ironvale Foxes. Kick-off, a home
+  goal, half time with an ad break, a poll that opens as the ad break ends, the
+  second half, an away goal and full time. polls.enabled is switched off after
+  the final whistle.
+
+teams:
+  home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+  away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+
+polls:
+  - id: poll-half-time
+    question: Who had the better first half?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+      - { id: option-c, label: Even }
+    duration_ms: 30000
+
+flags:
+  polls.enabled: true
+  overlay.v2: false
+
+timeline:
+  - at: 0 # 00:00 kick-off
+    type: match_start
+  - at: 754000 # 12:34
+    type: goal
+    payload: { team: home, scorer: A. Brightwater }
+  - at: 2700000 # 45:00 half time; the match clock stops
+    type: half_time
+  - at: 2700000
+    type: ad_break_start
+  - at: 2760000 # one-minute ad break ends and the poll opens in the same tick
+    type: ad_break_end
+  - at: 2760000
+    type: poll_open
+    payload: { poll_id: poll-half-time }
+  - at: 2790000
+    type: poll_close
+    payload: { poll_id: poll-half-time }
+  - at: 3600000 # second half kicks off after 15 minutes; match clock resumes at 45:00
+    type: match_resume
+  - at: 4980000 # 68:00
+    type: goal
+    payload: { team: away, scorer: K. Ostrander }
+  - at: 6300000 # 90:00 full time
+    type: match_end
+  - at: 6300000
+    type: flag_change
+    payload: { name: polls.enabled, enabled: false }
