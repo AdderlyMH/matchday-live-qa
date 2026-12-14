@@ -1,0 +1,52 @@
+# Test scenario for vote-service: three polls in one run, so a restart can
+# happen while a different poll is current. Times are virtual ms from t+0.
+name: three-polls
+description: >
+  Meridian Shield group stage: Lumen Bay Lanterns v Ironvale Foxes, first
+  half. poll-1 runs 0-10s, poll-2 runs 20-30s, poll-3 opens at 40s.
+
+teams:
+  home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+  away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+
+polls:
+  - id: poll-1
+    question: Who will score next?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+    duration_ms: 10000
+  - id: poll-2
+    question: Who has the better midfield?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+    duration_ms: 10000
+  - id: poll-3
+    question: Will there be a second-half goal?
+    options:
+      - { id: option-a, label: 'Yes' }
+      - { id: option-b, label: 'No' }
+    duration_ms: 10000
+
+flags:
+  polls.enabled: true
+
+timeline:
+  - at: 0
+    type: match_start
+  - at: 0
+    type: poll_open
+    payload: { poll_id: poll-1 }
+  - at: 10000
+    type: poll_close
+    payload: { poll_id: poll-1 }
+  - at: 20000
+    type: poll_open
+    payload: { poll_id: poll-2 }
+  - at: 30000
+    type: poll_close
+    payload: { poll_id: poll-2 }
+  - at: 40000
+    type: poll_open
+    payload: { poll_id: poll-3 }

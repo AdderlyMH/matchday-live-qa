@@ -1,15 +1,14 @@
 import type { WebSocket } from 'ws';
 import type { LiveEvent } from '../domain/events';
-import type { Snapshot } from '../domain/state';
-import type { MatchEngine } from '../engine/engine';
+import type { LiveSnapshot, MatchEngine } from '../engine/engine';
 
 /** Messages sent on `GET /live`. */
 export type LiveMessage =
-  | { type: 'snapshot'; snapshot: Snapshot; reset?: true }
-  | { type: 'resumed'; from_seq: number }
+  | { type: 'snapshot'; snapshot: LiveSnapshot; reset?: true }
+  | { type: 'resumed'; from_seq: number; run: number }
   | { type: 'event'; event: LiveEvent };
 
-/** Close code sent when a scenario is loaded or reset: clients must reconnect without `since`. */
+/** Close code sent when a scenario is loaded or reset (a new run): clients start again from a snapshot. */
 export const CLOSE_SCENARIO_RESET = 4001;
 
 const OPEN = 1;
@@ -32,20 +31,25 @@ export class LiveHub {
   /**
    * Starts a client off, then adds the socket for live events:
    * - no `since`: a snapshot;
-   * - `0 <= since <= last_seq`: `resumed`, then every logged event with seq > since
-   *   (no snapshot, nothing at or below since);
-   * - `since > last_seq` (a client from an older run): a snapshot with `reset: true`.
+   * - `run` is not the current run (a client from another run, whatever its
+   *   since): a snapshot with `reset: true`;
+   * - same run and `since <= last_seq`: `resumed` (with the run), then every
+   *   logged event with seq > since (no snapshot, nothing at or below since);
+   * - same run and `since > last_seq` (cannot happen with a correct client):
+   *   a snapshot with `reset: true`.
    * All of it happens in one synchronous step, so no event can fall between the
    * first message and the subscription, or arrive twice (risks R-02, R-03, R-04).
    */
-  join(socket: WebSocket, since: number | undefined): void {
+  join(socket: WebSocket, resume: { since: number; run: number } | undefined): void {
     this.engine.tick(); // catch a running clock up, so last_seq is current
     const lastSeq = this.engine.events().length;
+    const run = this.engine.run;
 
-    if (since === undefined) {
+    if (resume === undefined) {
       send(socket, { type: 'snapshot', snapshot: this.engine.snapshot() });
-    } else if (since <= lastSeq) {
-      send(socket, { type: 'resumed', from_seq: since });
+    } else if (resume.run === run && resume.since <= lastSeq) {
+      const { since } = resume;
+      send(socket, { type: 'resumed', from_seq: since, run });
       for (const event of this.engine.eventsAfter(since)) send(socket, { type: 'event', event });
     } else {
       send(socket, { type: 'snapshot', reset: true, snapshot: this.engine.snapshot() });

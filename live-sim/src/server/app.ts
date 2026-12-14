@@ -2,6 +2,7 @@ import websocket from '@fastify/websocket';
 import Fastify from 'fastify';
 import type { FastifyInstance, FastifyServerOptions } from 'fastify';
 import { z } from 'zod';
+import { KeySchema } from '../domain/events';
 import type { MatchEngine } from '../engine/engine';
 import { registerControlRoutes } from './control-routes';
 import { parseInput, sendError } from './errors';
@@ -21,13 +22,30 @@ export interface AppOptions {
   logger?: FastifyServerOptions['logger'];
 }
 
-const LiveQuerySchema = z.strictObject({
-  since: z.string().regex(/^\d+$/, 'must be a whole number >= 0').transform(Number).optional(),
-});
+const LiveQuerySchema = z
+  .strictObject({
+    since: z.string().regex(/^\d+$/, 'must be a whole number >= 0').transform(Number).optional(),
+    run: z
+      .string()
+      .regex(/^[1-9]\d*$/, 'must be a whole number >= 1')
+      .transform(Number)
+      .optional(),
+  })
+  .superRefine((query, ctx) => {
+    if ((query.since === undefined) !== (query.run === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [query.since === undefined ? 'since' : 'run'],
+        message: 'since and run go together: send both to resume, or neither for a snapshot',
+      });
+    }
+  });
 
 function httpError(statusCode: number, message: string): Error {
   return Object.assign(new Error(message), { statusCode });
 }
+
+const PollParams = z.strictObject({ id: KeySchema });
 
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { engine } = options;
@@ -78,6 +96,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get('/snapshot', () => engine.snapshot());
   app.get('/flags', () => engine.snapshot().flags);
 
+  // Poll configuration and its state in this run (not a control): vote-service reads it.
+  app.get('/polls/:id', (request, reply) => {
+    const params = parseInput(PollParams, request.params, reply, 'poll id');
+    if (!params) return reply;
+    const poll = engine.pollStatus(params.id);
+    if (!poll) return sendError(reply, 404, `unknown poll ${params.id}`);
+    return poll;
+  });
+
   app.get(
     '/live',
     {
@@ -88,7 +115,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     (socket, request) => {
       const query = LiveQuerySchema.parse(request.query);
-      hub.join(socket, query.since);
+      hub.join(
+        socket,
+        query.since !== undefined && query.run !== undefined
+          ? { since: query.since, run: query.run }
+          : undefined,
+      );
     },
   );
 

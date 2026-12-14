@@ -1,0 +1,13 @@
+# Check out text files with LF on every machine, whatever core.autocrlf says.
+# Prettier (and the Linux CI and Docker builds) expect LF; with Git for
+# Windows' default autocrlf=true, a fresh clone otherwise gets CRLF and
+# `npm run lint` fails.
+* text=auto eol=lf
+
+# PowerShell scripts keep CRLF for Windows PowerShell 5.1.
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.jar binary

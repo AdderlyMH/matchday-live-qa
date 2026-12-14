@@ -129,5 +129,5 @@ export function registerControlRoutes(app: FastifyInstance, deps: ControlDeps): 
     return { closed: hub.dropAll() };
   });
 
-  app.get('/control/log', () => ({ events: engine.events() }));
+  app.get('/control/log', () => ({ run: engine.run, events: engine.events() }));
 }

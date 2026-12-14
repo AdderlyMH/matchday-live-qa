@@ -1,0 +1,15 @@
+# Allow-list: only what the images need goes into the build context
+# (no node_modules, reports, .git, .env files or other parts of the repo).
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!live-sim/package.json
+!live-sim/tsconfig.json
+!live-sim/tsconfig.build.json
+!live-sim/src/
+!live-sim/scenarios/
+!vote-service/package.json
+!vote-service/tsconfig.json
+!vote-service/tsconfig.build.json
+!vote-service/src/

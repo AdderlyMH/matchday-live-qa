@@ -1,6 +1,6 @@
 import WebSocket from 'ws';
 import type { LiveEvent } from '../../src/domain/events';
-import type { Snapshot } from '../../src/domain/state';
+import type { LiveSnapshot } from '../../src/engine/engine';
 import type { LiveMessage } from '../../src/server/live-hub';
 
 export interface CloseInfo {
@@ -94,12 +94,12 @@ export class LiveClient {
     return this.events().slice(0, count);
   }
 
-  async waitForSnapshot(): Promise<Snapshot> {
+  async waitForSnapshot(): Promise<LiveSnapshot> {
     await this.until(() => this.snapshots().length > 0, 'a snapshot');
     return this.snapshots()[0]!;
   }
 
-  snapshots(): Snapshot[] {
+  snapshots(): LiveSnapshot[] {
     return this.messages.flatMap((m) => (m.type === 'snapshot' ? [m.snapshot] : []));
   }
 

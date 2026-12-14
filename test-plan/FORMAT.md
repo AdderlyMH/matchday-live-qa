@@ -28,7 +28,7 @@ Each **step** has:
 | `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each **arrival** order, and the expected result must hold in both. live-sim changes only the order in which clients receive the events (`POST /control/advance` with `arrival: reversed_within_tick`); seq numbers never change, so clients must apply events in seq order, not arrival order. |
 | `expect` | yes | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform. |
 
-Tests advance the virtual clock to each step's `at`. They never sleep in real time.
+Tests advance the virtual clock to each step's `at`. They never sleep in real time and never wait on time: end-to-end steps wait with vote-service `POST /control/wait-for-seq { seq }` until vote-service has applied the step's live-sim events, and after a scenario load or reset they also pass `min_run` (the run id from live-sim's load or reset response), so a wait cannot be satisfied by the previous run's seq numbers.
 
 ## Worked example: VOTE-003
 
@@ -75,8 +75,8 @@ steps:
   - at: t+2100ms
     action: { press: OK }        # mobile: tap
     expect:
-      - poll-vote-status shows "Vote sent" and then "Voted".
-      - vote-service has exactly one vote from member-a for poll-1, for option-b.
+      - poll-vote-status shows "Vote sent" and then "Voted".   # "Voted" = vote-service answered 201, or 200 Idempotent-Replay after a retry
+      - vote-service has exactly one vote from member-a for poll-1, for option-b.   # checked with GET /control/votes
 
   - at: t+30000ms
     event: poll_close
@@ -96,6 +96,12 @@ notes: >
   change. The scenario id is the same for both runs (see the naming rule below
   for the suffix).
 ```
+
+### Checking server-side expectations
+
+- **"Vote sent" / "Voted"**: "Vote sent" is shown while the request is in flight; "Voted" only after vote-service answered **201**, or **200 with `Idempotent-Replay: true`** after a retry with the same `Idempotency-Key`. Any other answer is not "Voted"; the server's response is authoritative (R-13).
+- **"exactly one vote from member-a"**: checked with vote-service `GET /control/votes` (every accepted vote, with its idempotency key and `accepted_at_seq`), not by reading the UI.
+- **Waiting**: with `wait-for-seq` (and `min_run` after a load), never with a timer.
 
 ## Element id naming rule
 
@@ -127,4 +133,4 @@ plan-check reads **JUnit XML** from every platform. It only sees the test case `
 
 For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name; plan-check counts the scenario as implemented only when both variants are present.
 
-plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). plan-check reads only `reports/junit/tv-web/`, `reports/junit/android/` and `reports/junit/ios/`; other folders, such as `reports/junit/live-sim/`, are ignored. A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.
+plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). plan-check reads only `reports/junit/tv-web/`, `reports/junit/android/` and `reports/junit/ios/`; other folders, such as `reports/junit/live-sim/`, `reports/junit/vote-service/` and `reports/junit/smoke/`, are ignored. A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.
