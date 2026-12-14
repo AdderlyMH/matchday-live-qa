@@ -5,6 +5,7 @@ import { shippedScenario } from '../helpers/fixtures';
 import { FULL_MATCH, VOTE_003 } from '../helpers/server';
 
 const REPLAYS = 100;
+const POLL_DURING_AD = 'poll-during-ad-break';
 
 /** Step sizes (virtual ms per advance) cycled across replays. Fixed list: no randomness. */
 const STEP_SIZES = [101, 997, 1_000, 30_000, 60_000, 754_000, 86_400_000];
@@ -21,7 +22,7 @@ function replayHash(scenarioName: string, step: number): string {
 }
 
 describe('determinism', () => {
-  test.each([FULL_MATCH, VOTE_003])(
+  test.each([FULL_MATCH, VOTE_003, POLL_DURING_AD])(
     'R-04: %s replayed 100 times gives the same event log hash every time, whatever the step size',
     (scenarioName) => {
       const hashes = Array.from({ length: REPLAYS }, (_, i) =>

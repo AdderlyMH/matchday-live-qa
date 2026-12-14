@@ -28,6 +28,12 @@ export interface LiveBatch {
   snapshot: { snapshot: Snapshot; reset: boolean } | null;
   /** Then these, in seq order, with no gaps and no duplicates. */
   events: LiveEvent[];
+  /**
+   * Only on a batch with a snapshot: true if the socket that sent it is still
+   * open. The client counts as connected from this batch on, so the
+   * connection banner goes in the same state change that paints the snapshot.
+   */
+  connected?: boolean;
 }
 
 export interface LiveClientOptions {
@@ -57,6 +63,8 @@ export class LiveClient {
   /** Next connection goes without since. */
   private fresh = true;
   private failures = 0;
+  /** A snapshot arrived on the open socket: report "connected" with its batch. */
+  private connectOnFlush = false;
   private readonly buffer = new Map<number, LiveEvent>();
   private pending: LiveBatch = { snapshot: null, events: [] };
   private cancelFrame: Cancel | null = null;
@@ -148,7 +156,8 @@ export class LiveClient {
         this.runId = message.snapshot.run;
         this.buffer.clear();
         this.clearGap();
-        this.connected();
+        this.firstMessage();
+        this.connectOnFlush = true;
         this.requestFrame();
         return;
       case 'resumed':
@@ -159,7 +168,8 @@ export class LiveClient {
           this.cancelReconnect = this.options.scheduler.schedule(0, () => this.connect());
           return;
         }
-        this.connected();
+        this.firstMessage();
+        this.setStatus('connected'); // state is kept and already on screen
         return;
       case 'event':
         if (this.awaitingFirst) return;
@@ -168,11 +178,10 @@ export class LiveClient {
     }
   }
 
-  private connected(): void {
+  private firstMessage(): void {
     this.awaitingFirst = false;
     this.fresh = false;
     this.failures = 0;
-    this.setStatus('connected');
   }
 
   private accept(event: LiveEvent): void {
@@ -215,11 +224,19 @@ export class LiveClient {
     this.cancelFrame = null;
     const batch = this.pending;
     this.pending = { snapshot: null, events: [] };
-    if (batch.snapshot || batch.events.length > 0) this.options.onBatch(batch);
+    const connected = this.connectOnFlush;
+    this.connectOnFlush = false;
+    if (batch.snapshot) {
+      this.options.onBatch({ ...batch, connected });
+      if (connected) this.setStatus('connected');
+    } else if (batch.events.length > 0) {
+      this.options.onBatch(batch);
+    }
   }
 
   private closed(code: number): void {
     this.socket = null;
+    this.connectOnFlush = false;
     this.clearGap();
     this.buffer.clear();
     if (this.stopped) return;

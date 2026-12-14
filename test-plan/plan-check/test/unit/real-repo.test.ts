@@ -31,6 +31,7 @@ describe('the real repo', () => {
       ['VOTE-002', 'P0', 'tv-web android ios', 'R-03'],
       ['VOTE-003', 'P0', 'tv-web android ios', 'R-01 R-04'],
       ['VOTE-004', 'P1', 'tv-web android ios', 'R-13'],
+      ['VOTE-005', 'P0', 'tv-web android ios', 'R-01'],
     ]);
     expect(result.rows.filter((r) => r.orderBoth).map((r) => r.id)).toEqual(['VOTE-003']);
   });

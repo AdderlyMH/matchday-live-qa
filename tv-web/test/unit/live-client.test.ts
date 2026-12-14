@@ -44,6 +44,30 @@ async function flushPromises(): Promise<void> {
 const seqs = (batch: LiveBatch | undefined) => batch?.events.map((e) => e.seq);
 
 describe('live-client: first connection', () => {
+  test('R-02: "connected" is reported with the snapshot batch, not when the message arrives', async () => {
+    const { client, sockets, scheduler, batches, statuses } = setup();
+    client.start();
+    const socket = await sockets.whenCount(1);
+    socket.send(msg.snapshot());
+    expect(statuses).toEqual(['connecting']);
+    scheduler.flushFrames();
+    expect(batches).toEqual([
+      { snapshot: { snapshot: snapshot(), reset: false }, events: [], connected: true },
+    ]);
+    expect(statuses).toEqual(['connecting', 'connected']);
+  });
+
+  test('R-03: a drop before the snapshot batch is delivered does not report connected', async () => {
+    const { client, sockets, scheduler, batches, statuses } = setup();
+    client.start();
+    const socket = await sockets.whenCount(1);
+    socket.send(msg.snapshot());
+    socket.drop(1006);
+    scheduler.flushFrames();
+    expect(batches[0]?.connected).toBe(false);
+    expect(statuses).toEqual(['connecting']);
+  });
+
   test('R-02: connects without since, after prepare (poll configs), and applies the snapshot', async () => {
     const { client, sockets, scheduler, batches, statuses, prepare } = setup();
     client.start();
@@ -56,7 +80,11 @@ describe('live-client: first connection', () => {
     expect(batches).toEqual([]); // nothing until the next frame
     scheduler.flushFrames();
     expect(batches).toEqual([
-      { snapshot: { snapshot: snapshot({ last_seq: 4 }), reset: false }, events: [] },
+      {
+        snapshot: { snapshot: snapshot({ last_seq: 4 }), reset: false },
+        events: [],
+        connected: true,
+      },
     ]);
     expect(client.appliedSeq).toBe(4);
     expect(client.run).toBe(1);

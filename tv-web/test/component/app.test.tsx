@@ -1,4 +1,4 @@
-import { act, fireEvent } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { accepted } from '../helpers/fake-http';
 import {
@@ -17,9 +17,9 @@ const user = () => userEvent.setup({ delay: null });
 
 /** The distinct DOM states in order, without repeats. */
 function distinct(frames: { ad: boolean; poll: boolean }[]) {
-  return frames.filter(
-    (f, i) => i === 0 || f.ad !== frames[i - 1]!.ad || f.poll !== frames[i - 1]!.poll,
-  );
+  return frames
+    .filter((f, i) => i === 0 || f.ad !== frames[i - 1]!.ad || f.poll !== frames[i - 1]!.poll)
+    .map(({ ad, poll }) => ({ ad, poll }));
 }
 
 describe('tv-web: ad break and poll (R-01)', () => {
@@ -77,6 +77,18 @@ describe('tv-web: poll focus and voting (R-03, R-11)', () => {
     app.live(msg.event(AD_BREAK_END), msg.event(POLL_OPEN));
     return app;
   }
+
+  test("R-11: an option button's accessible name contains its visible text (WCAG 2.5.3, found by AXE-001)", async () => {
+    const app = await openPoll();
+    const button = app.byId('poll-option--option-b');
+    const visible = Array.from(button.querySelectorAll('*'))
+      .filter((el) => !el.closest('.visually-hidden') && el.children.length === 0)
+      .map((el) => el.textContent ?? '')
+      .filter((text) => text.trim() !== '')
+      .join(' ');
+    expect(visible).toBe('Ironvale Foxes 0');
+    expect(screen.getByRole('button', { name: /Ironvale Foxes 0 votes/ })).toBe(button);
+  });
 
   test('R-11: the first option gets real DOM focus when the poll appears', async () => {
     const app = await openPoll();
@@ -167,6 +179,42 @@ describe('tv-web: poll focus and voting (R-03, R-11)', () => {
 });
 
 describe('tv-web: score, feed, banner, announcer', () => {
+  test('R-02: the connection banner goes in the same commit that paints the first snapshot, never before', async () => {
+    const app = renderApp();
+    const h = app.harness;
+    await app.step(async () => {
+      h.store.start();
+      await h.live.whenCount(1);
+    });
+    await app.step(() => h.vote.last().send(voteMsg.tallySnapshot()));
+    // The live snapshot message has arrived but is not painted yet: the banner stays.
+    await app.step(() => h.live.last().send(msg.snapshot()));
+    expect(app.byId('connection-banner').textContent).toBe('Reconnecting...');
+    expect(app.byId('match-period').textContent).toBe('Waiting for the match');
+    // The next frame paints the snapshot and drops the banner, in one commit.
+    await app.step(() => h.paint());
+    expect(app.maybe('connection-banner')).toBeNull();
+    expect(app.byId('match-period').textContent).toBe('Half time');
+    expect(app.frames.filter((f) => !f.banner && f.period === 'Waiting for the match')).toEqual([]);
+  });
+
+  test('R-03: a socket that drops before its snapshot is painted never reports connected', async () => {
+    const app = renderApp();
+    const h = app.harness;
+    await app.step(async () => {
+      h.store.start();
+      await h.live.whenCount(1);
+    });
+    await app.step(() => {
+      h.vote.last().send(voteMsg.tallySnapshot());
+      h.live.last().send(msg.snapshot());
+      h.live.last().drop(1006);
+    });
+    await app.step(() => h.paint());
+    expect(app.byId('connection-banner').textContent).toBe('Reconnecting...');
+    expect(app.frames.every((f) => f.banner)).toBe(true);
+  });
+
   test('score bar, clock, period and feed items keyed by event id', async () => {
     const app = renderApp();
     await app.connect();

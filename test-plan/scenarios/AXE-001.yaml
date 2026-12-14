@@ -43,13 +43,13 @@ steps:
       - axe reports no violations.
 
   - at: t+2800000ms
-    action: disconnect # the member's network goes down; live-sim POST /control/inject/disconnect drops the socket at once
+    action: disconnect # the test's network switch cuts the member's network (tv-web - switchable proxies; mobile - the platform's test network hook); live-sim POST /control/inject/disconnect drops the socket at once
     expect:
       - connection-banner is visible.
       - axe reports no violations.
 
   - at: t+2810000ms
-    action: reconnect
+    action: reconnect # the test's network switch restores the member's network
     expect:
       - connection-banner is not visible.
 

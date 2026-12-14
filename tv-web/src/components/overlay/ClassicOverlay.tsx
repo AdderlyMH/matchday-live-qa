@@ -69,12 +69,13 @@ function PollPanel({ poll, onActivate }: { poll: PollView; onActivate: (id: stri
                   className={`poll-option${option.chosen ? ' poll-option-chosen' : ''}`}
                   data-testid={`poll-option--${option.id}`}
                   data-focus-id={optionFocusId(option.id)}
-                  aria-label={`Vote for ${option.label}, ${option.count} ${option.count === 1 ? 'vote' : 'votes'}`}
                   aria-pressed={option.chosen}
                   onClick={() => onActivate(optionFocusId(option.id))}
                 >
-                  <span className="poll-label">{option.label}</span>
-                  {count}
+                  {/* The name comes from the content, so it contains the visible text
+                      ("Ironvale Foxes 0" -> "Ironvale Foxes 0 votes"; WCAG 2.5.3, AXE-001). */}
+                  <span className="poll-label">{option.label}</span> {count}
+                  <span className="visually-hidden">{option.count === 1 ? ' vote' : ' votes'}</span>
                   {bar}
                 </button>
               )}

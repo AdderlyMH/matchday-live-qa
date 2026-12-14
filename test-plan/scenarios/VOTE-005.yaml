@@ -1,0 +1,39 @@
+id: VOTE-005
+title: A poll that opens during an ad break stays hidden until the ad ends
+feature: vote
+priority: P0
+risks: [R-01]
+platforms: [tv-web, android, ios]
+live_sim_scenario: poll-during-ad-break.yaml
+
+preconditions:
+  - live-sim has poll-during-ad-break loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flag polls.enabled is on.
+  - Member "member-a" has the match screen open.
+  - An ad break is already playing at scenario start (started at t-30000ms); ad-overlay is visible.
+
+steps:
+  - at: t+0ms
+    event: poll_open # seq 1, while the ad break is still playing
+    payload: { poll_id: poll-1 }
+    expect:
+      - Once the client has received poll_open and painted the next frame, ad-overlay is still visible and poll-panel does not exist.
+      - player-state shows "ad".
+      - poll-panel is never present while ad-overlay is present.
+
+  - at: t+5000ms
+    event: ad_break_end # seq 2
+    expect:
+      - ad-overlay is not visible.
+      - poll-panel is visible within one frame of ad-overlay being hidden, and never while ad-overlay is visible.
+      - poll-option--option-a has focus (on tv-web, D-pad focus; on mobile, accessibility focus).
+
+notes: >
+  R-01 from the other side: the poll opens while the ad is still on screen,
+  and the ad ends five seconds later. Guards against a client that decides to
+  show a poll from the poll's state alone and ignores the ad break, so the
+  poll appears over (or instead of) the ad. In the other scenarios the ad
+  always ends in the same tick the poll opens, so such a client passed all of
+  them: this scenario was added after a phase 2C mutation test showed the gap.
+  When the ad ends, the poll must appear within one frame and take focus, as
+  in VOTE-003.

@@ -9,12 +9,17 @@ import type { Snapshot } from '../../src/logic/messages';
 export interface Frame {
   ad: boolean;
   poll: boolean;
+  banner: boolean;
+  /** match-period text ('' if absent). */
+  period: string;
 }
 
 function currentFrame(): Frame {
   return {
     ad: document.querySelector('[data-testid="ad-overlay"]') !== null,
     poll: document.querySelector('[data-testid="poll-panel"]') !== null,
+    banner: document.querySelector('[data-testid="connection-banner"]') !== null,
+    period: document.querySelector('[data-testid="match-period"]')?.textContent ?? '',
   };
 }
 

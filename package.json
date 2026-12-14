@@ -24,7 +24,8 @@
     "compose:up": "docker compose up --build --wait",
     "compose:down": "docker compose down -v",
     "compose:logs": "docker compose logs --no-color --timestamps",
-    "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js"
+    "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js",
+    "e2e": "npm run e2e --workspace @matchday/tv-web"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

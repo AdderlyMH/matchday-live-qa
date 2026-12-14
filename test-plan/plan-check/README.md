@@ -1,6 +1,6 @@
 # plan-check
 
-**Phase 2B: done.** Checks the shared test plan. It validates every scenario file in `test-plan/scenarios/` against [FORMAT.md](../FORMAT.md), reads the JUnit XML reports of the active platforms, builds a **scenario × platform matrix**, and fails CI when the plan is broken: an invalid scenario, a typo in a test's scenario id, a P0 scenario with no test on an active platform it lists, a platform that produced no reports, or a bad quarantine entry.
+**Phase 2B: done; phase 2C runs the full check in CI** (job `e2e-tv-web`, on the tv-web end-to-end reports). Checks the shared test plan. It validates every scenario file in `test-plan/scenarios/` against [FORMAT.md](../FORMAT.md), reads the JUnit XML reports of the active platforms, builds a **scenario × platform matrix**, and fails CI when the plan is broken: an invalid scenario, a typo in a test's scenario id, a P0 scenario with no test on an active platform it lists, a platform that produced no reports, or a bad quarantine entry.
 
 Owned by the QA lead. Node 24, strict TypeScript, zod, `yaml`, `fast-xml-parser`, Jest. Design: [ADR 0005](../../docs/adr/0005-plan-check.md).
 
@@ -77,7 +77,7 @@ Printed as a table, and written to `reports/plan-check/matrix.md` (also appended
 
 1. Pick the next free id for the feature (ids are never reused) and create `test-plan/scenarios/<ID>.yaml` in the format of [FORMAT.md](../FORMAT.md). Name only ids from [element-ids.md](../element-ids.md); add a new id there in the same PR.
 2. Run `npm run plan-check -- --validate-only` and fix what it reports.
-3. Implement it on every **active** platform it lists, with the id in the test name (`VOTE-005: …` on web, `VOTE_005_…` on Android, `test_VOTE_005_…` on iOS; `[a]`/`[b]` or `__a`/`__b` for `order: both`). A P0 scenario fails the full check until it is.
+3. Implement it on every **active** platform it lists, with the id in the test name (`VOTE-006: …` on web, `VOTE_006_…` on Android, `test_VOTE_006_…` on iOS; `[a]`/`[b]` or `__a`/`__b` for `order: both`). A P0 scenario fails the full check until it is.
 4. Update the agreed list in `test/unit/real-repo.test.ts`, which pins every scenario's id, priority, platforms and risks.
 
 ## Quarantine a test
