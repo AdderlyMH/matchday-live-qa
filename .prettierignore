@@ -1,4 +1,4 @@
-# Prettier checks live-sim, CI and root config. Phase 0 docs and other parts
+# Prettier checks live-sim, vote-service, tv-web, CI and root config. Phase 0 docs and other parts
 # are not formatted by it yet (their Markdown tables are hand-aligned).
 node_modules/
 package-lock.json
@@ -14,5 +14,4 @@ chaos/
 contracts/
 ios/
 metrics/
-tv-web/
 .idea/

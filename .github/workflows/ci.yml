@@ -35,6 +35,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Build (live-sim, vote-service, tv-web)
+        run: npm run build
+
       - name: Test with coverage (JUnit to reports/junit/)
         run: npm run test:ci
 
@@ -46,8 +49,10 @@ jobs:
           path: |
             reports/junit/live-sim/
             reports/junit/vote-service/
+            reports/junit/tv-web/
             reports/coverage/live-sim/
             reports/coverage/vote-service/
+            reports/coverage/tv-web/
           if-no-files-found: warn
           retention-days: 14
 

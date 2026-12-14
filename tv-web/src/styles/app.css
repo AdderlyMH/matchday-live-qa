@@ -1,0 +1,353 @@
+/*
+ * Matchday Live TV: a 1920x1080 "10-foot" layout, dark theme. System fonts
+ * only (the app works offline). No text below 32 px; AA contrast for every
+ * text colour on its background, checked in test/a11y/styles.test.ts; a 6 px
+ * focus ring that is never removed (R-11). No hover styles: a remote has no
+ * pointer.
+ */
+:root {
+  --bg: #0b1020;
+  --surface: #161d36;
+  --text: #f4f6fb;
+  --text-muted: #c1c9dc;
+  --accent: #ffd23f;
+  --accent-text: #0b1020;
+  --focus: #ffd23f;
+  --option-bg: #26325c;
+  --option-chosen-bg: #1d6b4f;
+  --banner-bg: #9b1c1c;
+  --ad-bg: #000000;
+  --bar-fill: #3d5fd6;
+  --bar-track: #0e1428;
+  --pitch: #1f5c37;
+  --pitch-line: #e8f2ea;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 32px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+
+:focus {
+  outline: 6px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.app {
+  display: grid;
+  grid-template-columns: 1fr 560px;
+  grid-template-rows: 150px 1fr;
+  width: 1920px;
+  height: 1080px;
+}
+
+.masthead {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  padding: 0 48px;
+  background: var(--surface);
+}
+
+.brand {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.brand-accent {
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- score bar */
+
+.score-bar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  font-size: 40px;
+}
+
+.team {
+  font-weight: 600;
+}
+
+.score {
+  display: inline-flex;
+  gap: 16px;
+  padding: 4px 24px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 48px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+
+.period {
+  color: var(--text-muted);
+  font-size: 32px;
+}
+
+/* ---------------------------------------------------------------- stage */
+
+.stage {
+  position: relative;
+  padding: 32px;
+}
+
+.player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--pitch);
+}
+
+.pitch {
+  position: absolute;
+  inset: 48px;
+  border: 4px solid var(--pitch-line);
+  opacity: 0.6;
+}
+
+.pitch-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 4px solid var(--pitch-line);
+}
+
+.pitch-circle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  border: 4px solid var(--pitch-line);
+  border-radius: 50%;
+}
+
+.player-status {
+  position: absolute;
+  left: 32px;
+  bottom: 24px;
+  margin: 0;
+  padding: 4px 20px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------- overlay */
+
+.ad-overlay {
+  position: absolute;
+  inset: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: var(--ad-bg);
+}
+
+.ad-title {
+  margin: 0;
+  font-size: 72px;
+  font-weight: 800;
+}
+
+.ad-text {
+  margin: 16px 0 0;
+  color: var(--text-muted);
+}
+
+.connection-banner {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 12px 40px;
+  border-radius: 12px;
+  background: var(--banner-bg);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.poll-panel {
+  position: absolute;
+  top: 64px;
+  right: 64px;
+  width: 600px;
+  padding: 32px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 60%);
+}
+
+.poll-question {
+  margin: 0 0 8px;
+  font-size: 40px;
+}
+
+.poll-meta {
+  margin: 0 0 24px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.poll-options {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poll-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 8px;
+  width: 100%;
+  padding: 16px 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--option-bg);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.poll-option-chosen {
+  background: var(--option-chosen-bg);
+}
+
+.poll-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.poll-bar {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bar-track);
+  overflow: hidden;
+}
+
+.poll-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--bar-fill);
+}
+
+.poll-status {
+  min-height: 42px;
+  margin: 24px 0 0;
+  font-weight: 700;
+}
+
+.poll-dismiss {
+  margin-top: 16px;
+  padding: 12px 40px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------- feed */
+
+.side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 32px 32px 32px 0;
+}
+
+.side-heading {
+  margin: 0 0 16px;
+  font-size: 40px;
+}
+
+.feed-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.feed-empty {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.feed-items {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-item {
+  padding-left: 16px;
+  border-left: 6px solid var(--text-muted);
+}
+
+.feed-item-goal {
+  border-left-color: var(--accent);
+  font-weight: 700;
+}

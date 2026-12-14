@@ -1,0 +1,31 @@
+# Shared element ids
+
+One id per element, the same on every platform (rule in [FORMAT.md](FORMAT.md#element-id-naming-rule)): `data-testid` on tv-web, `Modifier.testTag` on Android, `.accessibilityIdentifier` on iOS. A new id is added here in the same PR that first uses it.
+
+Platforms: **web** = tv-web (phase 2A, implemented), **and** = android (phase 3), **ios** = ios (phase 4). "All" means all three.
+
+| id | what it is | platforms |
+| --- | --- | --- |
+| `app-root` | The root of the match screen. | all |
+| `connection-banner` | Present, reading `Reconnecting...`, while the live-sim or vote-service connection is down (including before the first connection). Absent otherwise. | all |
+| `score-bar` | The score bar: team names, score, clock, period. | all |
+| `score-home` | Home score, digits only. | all |
+| `score-away` | Away score, digits only. | all |
+| `match-clock` | Match clock, `MM:SS`. | all |
+| `match-period` | Period: `Pre-match`, `First half`, `Half time`, `Second half`, `Full time` (an unknown value is shown as sent). | all |
+| `player-surface` | The video area. | all |
+| `player-state` | Text `playing`, or `ad` while an ad break is active. | all |
+| `ad-overlay` | The ad break cover. Present only while an ad break is active. | all |
+| `feed-list` | The match feed container, newest first. Focusable; where focus falls back to. | all |
+| `feed-item--<event id>` | One feed item, keyed by the live-sim event id (for example `feed-item--evt-0002`): kick-off, goal, half time, full time, ad break start and end, poll open and close. | all |
+| `poll-panel` | The poll. Present only when the poll is open (or closed with results not dismissed), no ad break is active, `polls.enabled` is not off and the poll configuration is known. Never present with `ad-overlay`. | all |
+| `poll-question` | The poll question; labels the poll group. | all |
+| `poll-option--<option id>` | One option. While open: a focusable button that votes. After close: a non-selectable result row. | all |
+| `poll-count--<option id>` | Live vote count for that option, digits only. | all |
+| `poll-countdown` | Time left while open, `M:SS`, by the server clock. Absent once closed. | all |
+| `poll-vote-status` | Empty, `Vote sent`, `Voted`, `Already voted: <option label>`, `Poll closed: vote not counted` or `Could not send vote`. | all |
+| `poll-results-label` | Text `Results`; present after the poll closes. | all |
+| `poll-dismiss` | Closes the results; focused when the poll closes. | all |
+| `announcer` | Screen-reader live region (polite): goals and a poll opening. On mobile the platform announcement API may stand in; the id marks where the text is exposed. | web (and, ios: see note) |
+
+Focus ids on tv-web are the same strings: the D-pad focus model and the end-to-end tests name the focused element by its shared id.

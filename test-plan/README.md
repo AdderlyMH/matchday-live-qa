@@ -2,6 +2,8 @@
 
 **Phase 2.** The shared, platform-neutral test plan.
 
+- [element-ids.md](element-ids.md): the shared element ids (phase 2A).
+
 What will live here:
 
 - One YAML file per scenario (for example `scenarios/VOTE-003.yaml`), in the format described in [FORMAT.md](FORMAT.md).
