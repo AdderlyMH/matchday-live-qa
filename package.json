@@ -11,7 +11,8 @@
     "live-sim",
     "vote-service",
     "tv-web",
-    "test-plan/plan-check"
+    "test-plan/plan-check",
+    "tools/net-switch"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -26,8 +27,10 @@
     "compose:logs": "docker compose logs --no-color --timestamps",
     "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js",
     "e2e": "npm run e2e --workspace @matchday/tv-web",
+    "net-switch": "npm run build --workspace @matchday/net-switch --silent && node tools/net-switch/dist/main.js",
     "android:test": "node android/run-gradle.mjs test",
-    "android:build": "node android/run-gradle.mjs assembleDebug"
+    "android:build": "node android/run-gradle.mjs assembleDebug",
+    "android:test:instrumented": "node android/run-instrumented.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

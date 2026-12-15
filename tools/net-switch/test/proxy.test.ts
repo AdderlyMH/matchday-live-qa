@@ -1,10 +1,7 @@
-/**
- * @jest-environment node
- */
 import net from 'node:net';
 import type { AddressInfo } from 'node:net';
-import { startNetControl, netSwitch } from '../../e2e/harness/net-control';
-import { SwitchableProxy } from '../../e2e/harness/tcp-proxy';
+import { startNetControl, netSwitch } from '../src/control';
+import { SwitchableProxy } from '../src/proxy';
 
 /** An echo server: every byte received is sent back. */
 async function echoServer() {
@@ -131,5 +128,42 @@ describe('network switch (HTTP control)', () => {
       await b.close();
       await echo.close();
     }
+  });
+});
+
+describe('fixed ports (the CLI listens where the emulator expects it)', () => {
+  test('a proxy and the control server listen on the port they are given', async () => {
+    const echo = await echoServer();
+    // Find a port that is free now, then ask for exactly that port.
+    const probe = new SwitchableProxy('probe', { host: '127.0.0.1', port: echo.port });
+    const wanted = await probe.start();
+    await probe.close();
+    const proxy = new SwitchableProxy('live-sim', { host: '127.0.0.1', port: echo.port });
+    expect(await proxy.start(wanted)).toBe(wanted);
+    const control = await startNetControl([proxy], 0);
+    const controlPort = Number(new URL(control.url).port);
+    await control.close();
+    const fixed = await startNetControl([proxy], controlPort);
+    try {
+      expect(fixed.url).toBe(`http://127.0.0.1:${controlPort}`);
+      const client = connect(wanted);
+      expect(await client.echo('fixed')).toBe('fixed');
+      client.socket.destroy();
+      expect((await netSwitch(fixed.url).state())[0]).toMatchObject({
+        name: 'live-sim',
+        accepted: 1,
+      });
+    } finally {
+      await fixed.close();
+      await proxy.close();
+      await echo.close();
+    }
+  });
+
+  test('a proxy port that is taken rejects start with EADDRINUSE', async () => {
+    const echo = await echoServer();
+    const proxy = new SwitchableProxy('x', { host: '127.0.0.1', port: echo.port });
+    await expect(proxy.start(echo.port)).rejects.toThrow('EADDRINUSE');
+    await echo.close();
   });
 });

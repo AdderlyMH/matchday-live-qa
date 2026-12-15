@@ -35,6 +35,13 @@ class AppGraph(
     ) -> Scheduler = { scope -> CoroutineScheduler(scope, ChoreographerFrameClock) },
     /** Never the wall clock (R-05). */
     val monotonic: MonotonicClock = MonotonicClock { SystemClock.elapsedRealtime() },
+    /**
+     * Sees every WebSocket text frame the app receives (live-sim and
+     * vote-service), on OkHttp's thread, before the app handles it. Tests use it
+     * to know a message (an injected duplicate, a flag change) has arrived
+     * before they check that the screen did or did not change. Default: nothing.
+     */
+    val liveMessageTap: (url: String, text: String) -> Unit = { _, _ -> },
 )
 
 /** Waits for the next display frame, so one burst of live messages is drawn once (R-01). */

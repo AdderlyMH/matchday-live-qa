@@ -30,6 +30,8 @@ private const val CLOSE_NORMAL = 1000
 class OkHttpLiveTransport(
     private val client: OkHttpClient,
     private val scope: CoroutineScope,
+    /** Sees every text frame on OkHttp's thread, before it is posted (AppGraph.liveMessageTap). */
+    private val tap: (url: String, text: String) -> Unit = { _, _ -> },
 ) : LiveTransport {
     override fun open(
         url: String,
@@ -47,7 +49,9 @@ class OkHttpLiveTransport(
                         webSocket: WebSocket,
                         text: String,
                     ) {
-                        if (!closed.get()) scope.launch { listener.onMessage(text) }
+                        if (closed.get()) return
+                        tap(url, text)
+                        scope.launch { listener.onMessage(text) }
                     }
 
                     override fun onClosing(

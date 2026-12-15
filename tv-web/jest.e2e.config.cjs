@@ -23,6 +23,10 @@ const config = {
       },
     ],
   },
+  // The network switch (tools/net-switch) is read from source: no build step needed.
+  moduleNameMapper: {
+    '^@matchday/net-switch$': '<rootDir>/../tools/net-switch/src/index.ts',
+  },
   moduleFileExtensions: ['ts', 'js', 'mjs', 'cjs', 'json'],
   globalSetup: '<rootDir>/e2e/harness/global-setup.ts',
   globalTeardown: '<rootDir>/e2e/harness/global-teardown.ts',

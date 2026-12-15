@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -421,7 +422,9 @@ private fun FeedList(
 /**
  * The polite live region (`announcer`): goals and a poll opening. Visually
  * hidden (1 dp, clipped) but in the accessibility tree, where TalkBack reads
- * changes and tests can read the text by its id.
+ * changes and tests can read the text by its id. While there is nothing to
+ * announce it is hidden from accessibility services, so a screen reader never
+ * lands on an empty, unlabelled node (an R-11 finding of the phase 3B checks).
  */
 @Composable
 private fun Announcer(text: String) {
@@ -433,7 +436,9 @@ private fun Announcer(text: String) {
             Modifier
                 .size(1.dp)
                 .clipToBounds()
-                .semantics { liveRegion = LiveRegionMode.Polite }
-                .testTag(ElementIds.ANNOUNCER),
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (text.isEmpty()) hideFromAccessibility()
+                }.testTag(ElementIds.ANNOUNCER),
     )
 }

@@ -3,7 +3,12 @@
   "compilerOptions": {
     "noEmit": true,
     // e2e code runs in Node (Jest) and, inside page.evaluate callbacks, in the browser.
-    "types": ["node", "jest"]
+    "types": ["node", "jest"],
+    // The network switch is its own workspace; read from source, so no build step is
+    // needed (jest.e2e.config.cjs maps the same name).
+    "paths": {
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
+    }
   },
   "include": ["e2e"]
 }

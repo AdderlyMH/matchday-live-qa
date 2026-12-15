@@ -178,13 +178,41 @@ describe('cli', () => {
     expect(existsSync(path.join(out, 'matrix.md'))).toBe(true);
   });
 
-  test.each([[['--nope']], [['--reports']], [['--out', '--validate-only']], [['extra']]])(
-    'bad arguments %p exit 2 with the usage',
-    (argv) => {
-      expect(main(argv, io())).toBe(2);
-      expect(stderr.join('')).toContain(USAGE);
-    },
-  );
+  test('--config reads another config file instead of test-plan/plan-check.config.yaml', () => {
+    // The fixture repo's own config lists tv-web and android; this one only tv-web.
+    const config = path.join(out, 'only-web.yaml');
+    writeFileSync(config, 'active_platforms: [tv-web]\nreports_dir: reports/junit\n');
+    const reports = path.join(FIXTURES, 'junit-reports', 'all-green');
+    expect(main(['--config', config, '--reports', reports, '--out', out], io())).toBe(0);
+    expect(stdout.join('')).toMatch(/VOTE-001\s+P0\s+passed\s+planned\s+planned/);
+  });
+
+  test('a relative --config is resolved against the working folder, and its reports_dir against the root', () => {
+    const config = path.join(out, 'relative.yaml');
+    writeFileSync(config, 'active_platforms: [tv-web, android]\nreports_dir: reports/junit\n');
+    const reports = path.join(FIXTURES, 'junit-reports', 'all-green');
+    expect(
+      main(['--config', path.relative(REPO, config), '--reports', reports, '--out', out], io()),
+    ).toBe(0);
+    expect(stdout.join('')).toMatch(/VOTE-001\s+P0\s+passed\s+passed\s+planned/);
+  });
+
+  test('a --config file that does not exist is a broken plan (exit 1) naming the file', () => {
+    const missing = path.join(out, 'nope.yaml');
+    expect(main(['--config', missing, '--validate-only', '--out', out], io())).toBe(1);
+    expect(stdout.join('')).toContain('nope.yaml');
+  });
+
+  test.each([
+    [['--nope']],
+    [['--reports']],
+    [['--config']],
+    [['--out', '--validate-only']],
+    [['extra']],
+  ])('bad arguments %p exit 2 with the usage', (argv) => {
+    expect(main(argv, io())).toBe(2);
+    expect(stderr.join('')).toContain(USAGE);
+  });
 
   test('--help prints the usage and exits 0', () => {
     expect(main(['--help'], io())).toBe(0);

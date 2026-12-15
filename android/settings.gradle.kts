@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "matchday-live-android"
 
-include(":core", ":app")
+include(":core", ":app", ":testkit")

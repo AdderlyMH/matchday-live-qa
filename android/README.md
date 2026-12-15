@@ -1,6 +1,6 @@
 # android
 
-**Phase 3A: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md). Instrumented tests and the emulator CI job come in phase 3B.
+**Phase 3A and 3B: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md); instrumented test harness: [ADR 0008](../docs/adr/0008-android-instrumented-harness.md). The emulator CI job comes in phase 3C.
 
 Owned by the Android team. A standalone Gradle project (not an npm workspace).
 
@@ -11,6 +11,7 @@ Owned by the Android team. A standalone Gradle project (not an npm workspace).
 | module  | what it is |
 | ------- | ---------- |
 | `:core` | Plain Kotlin (JVM), no Android classes: `Messages` (kotlinx.serialization, loose parsing, R-08), `LiveClient` (resume with `since`/`run`, 4001, dedupe, ordering, 2000 ms gap timeout, one batch per frame), `VoteClient`, `GameState` (pure reducer), `ServerClock` (server time, never the device clock, R-05), `VoteFlow` (one Idempotency-Key per poll, retries, 409 cases), `UiState` (what is visible), `FocusPlan` (focus target after each change), `ElementIds`, `MatchApi`, `MatchStore` (wires it all). I/O behind `LiveTransport`, `HttpTransport`, `Scheduler`, `FrameClock`, `MonotonicClock`. |
+| `:testkit` | Plain Kotlin (JVM) for the instrumented harness: `StackClient` (control APIs), `NetSwitchClient`, `VirtualTimeline`, `FrameInvariants`, and the source rules behind `verifyScenarioNames` and `verifyNoFixedSleeps`, all unit-tested. |
 | `:app`  | Package `org.matchday.live`: `MainActivity`, `MatchViewModel`, OkHttp transports, `AppGraph` (manual DI), `AppConfig` (defaults and intent extras), `ScreenModel` (texts and ids) and the Compose screen `MatchScreen`. |
 
 ## Build and test on Windows
@@ -39,6 +40,29 @@ adb shell am start -n org.matchday.live/.MainActivity
 ```
 
 Then drive the show from PowerShell with the control API, as in [tv-web's README](../tv-web/README.md#run-it) (load `vote-003-poll-on-ad-break-end`, advance 0, tap an option, advance 30000).
+
+## Instrumented tests (phase 3B)
+
+One test per shared scenario that lists android (eleven tests for ten scenarios: VOTE-003 runs `__a` and `__b`), plus the frame recorder self-test and the R-11 accessibility checks, run on the emulator against the real Compose stack. From the repo root, in PowerShell:
+
+```powershell
+npm run compose:up                                  # live-sim :4000, vote-service :4100
+npm run net-switch                                  # second terminal: proxies :5000 and :5100, control :5900
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Pixel_10_Pro   # or start it from Android Studio
+adb wait-for-device
+npm run android:test:instrumented                   # animations off, connectedDebugAndroidTest, reports
+npm run android:test:instrumented -- "-Pandroid.testInstrumentationRunnerArguments.class=org.matchday.live.e2e.scenarios.Vote003Test"
+npm run compose:down                                # and Ctrl+C in the net-switch terminal
+```
+
+The script turns the three animation scales off (and back on afterwards, also on failure), runs `gradlew connectedDebugAndroidTest`, copies the JUnit XML from `app/build/outputs/androidTest-results/connected/debug/` to `reports/junit/android/` (plan-check reads it) and the failure artifacts to `reports/android/failures/<method name>/`: `screenshot.png`, `hierarchy.xml` (UI Automator dump), `logcat.txt`, `error.txt`, `control-calls.txt`, `frames.txt` (recorder states and violations) and `votes.txt`. No retries.
+
+- **The stack:** the emulator reaches the host's 127.0.0.1 as 10.0.2.2. The app talks to the net-switch proxies (extras `live_url=http://10.0.2.2:5000`, `vote_url=http://10.0.2.2:5100`); the tests call the control APIs directly on :4000 and :4100 and cut the member's network through `http://10.0.2.2:5900` ([tools/net-switch](../tools/net-switch/README.md)).
+- **Permission:** Android 17 blocks apps from private addresses such as 10.0.2.2 without `ACCESS_LOCAL_NETWORK`. The debug build requests it and every test grants it with `GrantPermissionRule`.
+- **Names:** `VOTE_003_pollOpensExactlyAsAdBreakEnds__a` with `@Scenario("VOTE-003")` (test-plan/FORMAT.md). `gradlew verifyScenarioNames verifyNoFixedSleeps` (also part of `check`) enforce the name rule and ban `Thread.sleep`, `SystemClock.sleep` and `delay(`.
+- **Waits:** `composeRule.waitUntil` on a condition (20 s only bounds a hang), vote-service `wait-for-seq` after every clock advance, and the wire tap (a WebSocket message reached the app).
+- **Invariants:** a frame recorder checks every frame of every test: never the ad overlay and the poll panel together, never no focus once ready, never a duplicate feed item, no uncaught exception.
+- **Harness** (`app/src/androidTest/.../e2e/harness`): `MatchdayRule` (permission, Compose rule, artifacts, session start and cleanup), `FrameRecorder`, `VoteTraffic` (records vote attempts, holds vote requests), `WireTap`, `FailureArtifacts`, `Ui`. Debug hooks in the app: `AppGraphs.override` (OkHttp interceptors, `liveMessageTap`).
 
 ## Configuration
 

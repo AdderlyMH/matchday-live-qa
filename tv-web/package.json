@@ -14,8 +14,8 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.e2e.json",
     "test": "jest -c jest.config.cjs",
     "test:ci": "jest -c jest.config.cjs --ci --coverage",
-    "e2e": "npm run build && node --experimental-vm-modules e2e/jest.cjs -c jest.e2e.config.cjs",
-    "e2e:headed": "npm run build && node --experimental-vm-modules e2e/jest.cjs --headed -c jest.e2e.config.cjs"
+    "e2e": "npm run build --workspace @matchday/net-switch && npm run build && node --experimental-vm-modules e2e/jest.cjs -c jest.e2e.config.cjs",
+    "e2e:headed": "npm run build --workspace @matchday/net-switch && npm run build && node --experimental-vm-modules e2e/jest.cjs --headed -c jest.e2e.config.cjs"
   },
   "dependencies": {
     "react": "19.3.1",

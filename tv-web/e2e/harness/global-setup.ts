@@ -12,8 +12,7 @@ import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import { ENV_KEY, LIVE_SIM_URL, TV_WEB_DIR, VOTE_URL } from './env';
 import type { HarnessEnv } from './env';
-import { startNetControl } from './net-control';
-import { SwitchableProxy } from './tcp-proxy';
+import { startNetControl, SwitchableProxy } from '@matchday/net-switch';
 
 export interface HarnessHandles {
   close: () => Promise<void>;
