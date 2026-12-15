@@ -16,7 +16,7 @@ npm run plan-check                      # the scenario x platform matrix from th
 npm run compose:down
 ```
 
-`HEADED=1` (or the `e2e:headed` script) shows the browser. Pass Jest options after `--` to run part of the suite, from `tv-web/`: `node --experimental-vm-modules e2e/jest.cjs -c jest.e2e.config.cjs -t "VOTE-003"`. (In PowerShell, avoid `|` in a pattern passed through `npm run`: cmd.exe reads it as a pipe.)
+`HEADED=1` (or the `e2e:headed` script) shows the browser. Pass Jest options after `--` to run part of the suite, from `tv-web/`: `node --experimental-vm-modules e2e/jest.cjs -c jest.e2e.config.cjs -t "VOTE-003"`. Run directly like this, the suite needs `tools/net-switch` built first (`npm run build --workspace @matchday/net-switch`): Jest loads `global-setup.ts` with Node's own resolution, which ignores `moduleNameMapper` and reads the package's `dist/`. The `e2e` scripts build it for you. (In PowerShell, avoid `|` in a pattern passed through `npm run`: cmd.exe reads it as a pipe.)
 
 Reports: JUnit in `reports/junit/tv-web/e2e.xml` (test titles carry the scenario ids plan-check reads), failure artifacts in `reports/e2e/<test title>/`.
 
