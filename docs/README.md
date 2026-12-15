@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 3B (Android instrumented tests).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 3C (Android CI and the combined plan-check job).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -14,6 +14,7 @@
   - [0006](adr/0006-e2e-harness.md): tv-web end-to-end harness (shared stack and serial run, switchable proxy instead of browser offline mode, recorder invariants, failure artifacts, no retries yet).
   - [0007](adr/0007-android-client.md): Android client (port of tv-web, `:core` and `:app` modules, one thread, manual DI with a debug-only hook, debug-only cleartext, Back handling, accessibility naming rule).
   - [0008](adr/0008-android-instrumented-harness.md): Android instrumented test harness (the emulator reaches the host at 10.0.2.2, the shared net-switch tool, OkHttp interceptors for held and recorded votes, the frame recorder, the name rule and the two verify tasks, ACCESS_LOCAL_NETWORK, failure artifacts).
+  - [0009](adr/0009-android-ci-and-combined-plan-check.md): Android instrumented tests in CI and one combined plan-check job (artifact names and overwrite, a missing report fails, the API 37.2 google_apis_ps16k emulator image, KVM, net-switch on the runner, no AVD cache yet, the SYNC-002 reconnect finding, what only CI proves).
 
 Per-part docs live next to the code:
 

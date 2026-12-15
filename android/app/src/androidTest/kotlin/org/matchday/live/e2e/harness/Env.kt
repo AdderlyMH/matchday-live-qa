@@ -19,6 +19,16 @@ object Env {
     /** Bounds a hang only: every wait is on a condition and ends as soon as it holds. */
     const val WAIT_MS = 20_000L
 
+    /**
+     * Bounds the wait for the app to reconnect after the network comes back UP.
+     * A WebSocket connect started while the network was DOWN can hang until
+     * OkHttp's 10 s connect timeout (the emulator's user-mode NAT sometimes never
+     * answers it: measured in phase 3C, docs/adr/0009), then the app retries
+     * after its backoff (at most 5 s, ADR 0007) and the handshake takes about
+     * 0.5 s: about 15.5 s in the worst case, so 30 s only bounds a hang.
+     */
+    const val RECONNECT_WAIT_MS = 30_000L
+
     const val VOTE_003 = "vote-003-poll-on-ad-break-end"
     const val FULL_MATCH = "full-match-demo"
     const val POLL_DURING_AD = "poll-during-ad-break"

@@ -31,6 +31,7 @@ Phase 3B implements the shared scenarios that list android as instrumented tests
 9. **No retries, animations off.** A failure fails the run. The npm script turns the three animation scales off and restores them afterwards, also on failure.
 
 10. **`:testkit`.** The harness logic that needs no device is plain Kotlin on the JVM with unit tests: `StackClient`, `NetSwitchClient`, `VirtualTimeline`, `FrameInvariants` and the source rules. androidTest uses it as a project dependency.
+11. **liveMessageTap ships in release builds (accepted, phase 3C review).** The field lives on the production `AppGraph` with a no-op default, because the debug-only part is the hook that replaces the graph (`AppGraphs.override`), not the graph itself. In a release build nothing can set it, so it costs one no-op call per WebSocket message and exposes nothing; moving it to a debug-only subclass would split the graph for no gain. Revisit if the graph grows more test-only fields.
 
 ## Consequences
 

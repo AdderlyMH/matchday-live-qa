@@ -9,6 +9,7 @@ import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
 import org.matchday.live.e2e.harness.Scenario
 import org.matchday.live.e2e.harness.Ui
+import org.matchday.live.e2e.harness.waitForFeedItem
 import org.matchday.live.e2e.harness.waitForGone
 import org.matchday.live.e2e.harness.waitForTag
 import org.matchday.live.e2e.harness.waitForText
@@ -183,7 +184,7 @@ class VoteTests {
         // t+0ms poll_open (seq 1) while the ad break plays
         s.advanceTo(0)
         // The app received poll_open: its feed item is on screen. Then the next frames are checked.
-        m.waitForTag("feed-item--evt-0001")
+        m.waitForFeedItem("evt-0001")
         m.compose.waitForIdle()
         assertTrue(m.exists("ad-overlay"), "ad-overlay is still visible after poll_open")
         assertFalse(m.exists("poll-panel"), "poll-panel does not exist while ad-overlay is visible (R-01)")

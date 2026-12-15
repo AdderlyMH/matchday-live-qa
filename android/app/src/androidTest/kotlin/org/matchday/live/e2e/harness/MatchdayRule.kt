@@ -33,7 +33,11 @@ import org.matchday.live.testkit.VirtualTimeline
 class MatchdayRule : TestRule {
     val compose: ComposeTestRule = createEmptyComposeRule()
     val stack = StackClient(Env.LIVE_SIM_URL, Env.VOTE_URL)
-    val net = NetSwitchClient(Env.NET_SWITCH_URL) { call -> synchronized(netCalls) { netCalls += call.render() } }
+    val net =
+        NetSwitchClient(Env.NET_SWITCH_URL) { call ->
+            synchronized(netCalls) { netCalls += call.render() }
+            StepLog.i("net-switch ${call.method} ${call.url.substringAfterLast('/')}")
+        }
     val votes = VoteTraffic()
     val wire = WireTap()
     val recorder = FrameRecorder()
@@ -68,6 +72,9 @@ class MatchdayRule : TestRule {
                             } catch (t: Throwable) {
                                 failure = t
                             }
+                            // While the app is still on screen: the invariants, then the artifacts.
+                            if (failure == null) failure = runCatching { assertInvariants() }.exceptionOrNull()
+                            failure?.let { artifacts.capture(it, d) }
                             try {
                                 finish()
                             } catch (t: Throwable) {
@@ -79,13 +86,23 @@ class MatchdayRule : TestRule {
             }
         return RuleChain
             .outerRule(GrantPermissionRule.grant(LOCAL_NETWORK))
-            .around(artifacts)
             .around(compose)
             .around(cleanup)
             .apply(base, description)
     }
 
-    /** After every test: closes and restores everything, then asserts the frame invariants. */
+    /** At the end of every test, before the app closes: the frame invariants held, and frames were sampled. */
+    private fun assertInvariants() {
+        recorder.stop()
+        recorder.assertClean()
+        if (started) {
+            check(recorder.framesSampled() > 0) {
+                "the frame recorder sampled no frame: the invariants were not checked"
+            }
+        }
+    }
+
+    /** After every test: closes and restores everything. */
     private fun finish() {
         votes.release()
         try {
@@ -97,12 +114,6 @@ class MatchdayRule : TestRule {
         session = null
         AppGraphs.override = null
         recorder.stop()
-        recorder.assertClean()
-        if (started) {
-            check(recorder.framesSampled() > 0) {
-                "the frame recorder sampled no frame: the invariants were not checked"
-            }
-        }
     }
 
     /**
@@ -118,9 +129,11 @@ class MatchdayRule : TestRule {
         arrival: Arrival = Arrival.AS_EMITTED,
         startAtMs: Long = 0,
     ): Session {
+        StepLog.reset("session $scenario member=$member arrival=${arrival.wire} startAt=$startAtMs")
         net.up()
         val run = stack.load(scenario)
         stack.waitForSeq(0, run)
+        StepLog.i("loaded $scenario: run $run, vote-service follows it")
         val timeline = VirtualTimeline()
         if (startAtMs > 0) {
             val emitted = stack.advance(timeline.deltaTo(startAtMs))
@@ -131,6 +144,7 @@ class MatchdayRule : TestRule {
                 httpClientBuilder = {
                     OkHttpClient
                         .Builder()
+                        .addInterceptor(HandshakeLog.interceptor)
                         .addInterceptor(votes.holder)
                         .addNetworkInterceptor(votes.recorder)
                 },
@@ -146,8 +160,10 @@ class MatchdayRule : TestRule {
         val launched = ActivityScenario.launch<MainActivity>(intent)
         val s = Session(this, launched, run, arrival, timeline, member)
         session = s
-        compose.waitUntil(Env.WAIT_MS) {
-            exists("app-root") && !exists("connection-banner") && text("match-period") in PERIODS
+        StepLog.timed("app ready (app-root, no banner, a match period)") {
+            compose.waitUntil(Env.WAIT_MS) {
+                exists("app-root") && !exists("connection-banner") && text("match-period") in PERIODS
+            }
         }
         recorder.ready = true
         return s
@@ -186,6 +202,11 @@ class MatchdayRule : TestRule {
         fun advanceTo(atMs: Long): List<Emitted> {
             val emitted = rule.stack.advance(timeline.deltaTo(atMs), arrival)
             emitted.lastOrNull()?.let { rule.stack.waitForSeq(it.seq, run) }
+            StepLog.i(
+                "advanced to t+${atMs}ms: ${emitted.joinToString {
+                    "${it.seq} ${it.type}"
+                }.ifEmpty { "nothing emitted" }}",
+            )
             return emitted
         }
 

@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { EVENT_TYPES } from '../../../../live-sim/src/domain/events';
+import { parseConfig } from '../../src/config';
 import { runPlanCheck } from '../../src/plan-check';
 import { KNOWN_EVENT_TYPES } from '../../src/validate';
 
@@ -36,14 +38,20 @@ describe('the real repo', () => {
     expect(result.rows.filter((r) => r.orderBoth).map((r) => r.id)).toEqual(['VOTE-003']);
   });
 
-  test('only tv-web is active in phase 2: its cells are pending, android and ios planned', () => {
-    expect(result.activePlatforms).toEqual(['tv-web']);
+  // Reads the committed config instead of hard-coding it, so turning a platform on
+  // (android in phase 3C, ios in phase 4) needs no change here.
+  test('the active platforms come from the committed config: their cells are pending, the others planned', () => {
+    const file = path.join(ROOT, 'test-plan', 'plan-check.config.yaml');
+    const active = parseConfig(readFileSync(file, 'utf8'), file).config!.active_platforms;
+    expect(result.activePlatforms).toEqual(active);
+    expect(active).toContain('tv-web');
     const vote003 = result.rows.find((r) => r.id === 'VOTE-003')!;
-    expect([
-      vote003.cells['tv-web'].status,
-      vote003.cells.android.status,
-      vote003.cells.ios.status,
-    ]).toEqual(['pending', 'planned', 'planned']);
+    for (const platform of ['tv-web', 'android', 'ios'] as const) {
+      expect([platform, vote003.cells[platform].status]).toEqual([
+        platform,
+        active.includes(platform) ? 'pending' : 'planned',
+      ]);
+    }
   });
 
   test("plan-check knows exactly live-sim's event types (no drift)", () => {

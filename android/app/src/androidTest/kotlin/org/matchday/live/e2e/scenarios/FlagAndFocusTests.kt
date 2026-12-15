@@ -14,6 +14,7 @@ import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
 import org.matchday.live.e2e.harness.Scenario
 import org.matchday.live.e2e.harness.Ui
+import org.matchday.live.e2e.harness.waitForFeedItem
 import org.matchday.live.e2e.harness.waitForFocus
 import org.matchday.live.e2e.harness.waitForGone
 import org.matchday.live.e2e.harness.waitForTag
@@ -64,7 +65,7 @@ class FlagAndFocusTests {
 
         // t+30000ms poll_close: the panel stays hidden (the kill switch is still off)
         val close = s.advanceTo(30000).single { it.type == "poll_close" } // evt-0004: the flag change was evt-0003
-        m.waitForTag("feed-item--${close.id}") // the app applied poll_close
+        m.waitForFeedItem(close.id) // the app applied poll_close
         assertFalse(m.exists("poll-panel"))
         assertFalse(m.exists("poll-results-label"))
     }

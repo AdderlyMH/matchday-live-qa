@@ -2,9 +2,11 @@
 #
 # active_platforms: the platforms whose JUnit reports must exist and are
 # checked now. A platform a scenario lists that is not active yet is shown as
-# "planned" and is not required. Phase 2: only tv-web exists. Android joins in
-# phase 3, iOS in phase 4: add them here in the PR that brings their tests.
-active_platforms: [tv-web]
+# "planned" and is not required. tv-web since phase 2; android since phase 3C,
+# when its instrumented suite runs in CI (job android-e2e). iOS joins in phase
+# 4: add it here in the PR that brings its tests. In CI, the plan-check job
+# reads both platforms' reports (docs/adr/0009).
+active_platforms: [tv-web, android]
 
 # Folder with one subfolder of JUnit XML per platform, relative to the repo
 # root: reports/junit/tv-web/*.xml, reports/junit/android/*.xml, ...

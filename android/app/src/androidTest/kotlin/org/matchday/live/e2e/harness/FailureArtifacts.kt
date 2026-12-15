@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
 import androidx.test.uiautomator.UiDevice
-import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 import java.io.OutputStream
 
@@ -14,19 +13,24 @@ import java.io.OutputStream
  * `app/build/outputs/connected_android_test_additional_output/`, and
  * `npm run android:test:instrumented` copies it to reports/android/failures/:
  * screenshot.png, hierarchy.xml (UI Automator dump), logcat.txt, error.txt,
- * control-calls.txt, frames.txt (recorder states and violations), votes.txt.
+ * control-calls.txt, frames.txt (recorder states and violations), votes.txt,
+ * steps.txt (the whole MatchdayE2E step log: logcat.txt is cut to its last
+ * 3000 lines) and env.txt (screen size, density, API level).
+ * MatchdayRule calls [capture] BEFORE it closes the activity, so the
+ * screenshot and the hierarchy show the app (phase 3C: they showed the home
+ * screen when this was a TestWatcher outside the cleanup).
  * Saving is best effort: a failure while saving never hides the test failure.
  */
 class FailureArtifacts(
     private val context: () -> ArtifactSources?,
-) : TestWatcher() {
+) {
     data class ArtifactSources(
         val controlCalls: List<String>,
         val frames: List<String>,
         val votes: List<String>,
     )
 
-    override fun failed(
+    fun capture(
         e: Throwable,
         description: Description,
     ) {
@@ -56,6 +60,21 @@ class FailureArtifacts(
                 android.os.ParcelFileDescriptor
                     .AutoCloseInputStream(fd)
                     .use { it.copyTo(out) }
+            }
+        }
+
+        fun shell(command: String): ByteArray =
+            instrumentation.uiAutomation.executeShellCommand(command).use { fd ->
+                android.os.ParcelFileDescriptor
+                    .AutoCloseInputStream(fd)
+                    .use { it.readBytes() }
+            }
+        save("steps.txt") { it.write(shell("logcat -d -v time -s ${StepLog.TAG}")) }
+        save("env.txt") { out ->
+            val commands = listOf("wm size", "wm density", "getprop ro.build.version.sdk", "getprop ro.product.model")
+            commands.forEach { command ->
+                out.write("$ $command\n".toByteArray())
+                out.write(shell(command))
             }
         }
         val sources = runCatching { context() }.getOrNull() ?: return
