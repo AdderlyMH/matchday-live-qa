@@ -16,7 +16,17 @@ class WireTap {
     fun record(
         url: String,
         text: String,
-    ) = synchronized(lock) { frames += url to text }
+    ) {
+        synchronized(lock) { frames += url to text }
+        // Connection-level messages go to the step log: they show when each socket (re)connected.
+        CONNECTION_MESSAGE.find(text.take(40))?.let {
+            StepLog.i("received ${it.groupValues[1]} on ${url.substringBefore('?').substringAfter("://")}")
+        }
+    }
+
+    private companion object {
+        val CONNECTION_MESSAGE = Regex(""""type":"(snapshot|resumed|tally_snapshot)"""")
+    }
 
     /** How many frames received so far contain [fragment]. */
     fun count(fragment: String): Int = synchronized(lock) { frames.count { it.second.contains(fragment) } }

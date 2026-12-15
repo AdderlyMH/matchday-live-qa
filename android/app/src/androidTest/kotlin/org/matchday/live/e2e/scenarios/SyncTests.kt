@@ -105,7 +105,7 @@ class SyncTests {
 
         // reconnect: the network comes back; the client reconnects on its own backoff
         m.net.up()
-        m.waitForGone("connection-banner")
+        m.waitForGone("connection-banner", Env.RECONNECT_WAIT_MS) // see Env.RECONNECT_WAIT_MS
         m.waitForText("score-home", "1")
         m.waitForText("match-period", "Half time")
         assertTrue(m.exists("ad-overlay"))

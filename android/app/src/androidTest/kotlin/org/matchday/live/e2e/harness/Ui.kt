@@ -65,26 +65,37 @@ fun MatchdayRule.waitForText(
     tag: String,
     expected: String,
 ) {
-    runCatching { compose.waitUntil(Env.WAIT_MS) { text(tag) == expected } }
-        .getOrElse { throw AssertionError("$tag never showed \"$expected\" (it shows \"${text(tag)}\")", it) }
+    StepLog.timed("wait text $tag = $expected") {
+        runCatching { compose.waitUntil(Env.WAIT_MS) { text(tag) == expected } }
+            .getOrElse { throw AssertionError("$tag never showed \"$expected\" (it shows \"${text(tag)}\")", it) }
+    }
 }
 
 /** Waits until a node with [tag] exists. */
 fun MatchdayRule.waitForTag(tag: String) {
-    runCatching { compose.waitUntil(Env.WAIT_MS) { exists(tag) } }
-        .getOrElse { throw AssertionError("$tag never appeared", it) }
+    StepLog.timed("wait $tag present") {
+        runCatching { compose.waitUntil(Env.WAIT_MS) { exists(tag) } }
+            .getOrElse { throw AssertionError("$tag never appeared", it) }
+    }
 }
 
-/** Waits until no node with [tag] exists. */
-fun MatchdayRule.waitForGone(tag: String) {
-    runCatching { compose.waitUntil(Env.WAIT_MS) { !exists(tag) } }
-        .getOrElse { throw AssertionError("$tag never went away", it) }
+/** Waits until no node with [tag] exists, at most [bound] ms (a bound on a hang, not a delay). */
+fun MatchdayRule.waitForGone(
+    tag: String,
+    bound: Long = Env.WAIT_MS,
+) {
+    StepLog.timed("wait $tag gone") {
+        runCatching { compose.waitUntil(bound) { !exists(tag) } }
+            .getOrElse { throw AssertionError("$tag never went away", it) }
+    }
 }
 
 /** Waits until [tag] has focus. */
 fun MatchdayRule.waitForFocus(tag: String) {
-    runCatching { compose.waitUntil(Env.WAIT_MS) { Ui.focused(compose, tag) } }
-        .getOrElse { throw AssertionError("$tag never got focus (focus is on ${Ui.focusedTag(compose)})", it) }
+    StepLog.timed("wait focus on $tag") {
+        runCatching { compose.waitUntil(Env.WAIT_MS) { Ui.focused(compose, tag) } }
+            .getOrElse { throw AssertionError("$tag never got focus (focus is on ${Ui.focusedTag(compose)})", it) }
+    }
 }
 
 /** The event ids of the feed, top to bottom (newest first). */

@@ -1,6 +1,6 @@
 # plan-check
 
-**Phase 2B: done; phase 2C runs the full check in CI** (job `e2e-tv-web`, on the tv-web end-to-end reports). Checks the shared test plan. It validates every scenario file in `test-plan/scenarios/` against [FORMAT.md](../FORMAT.md), reads the JUnit XML reports of the active platforms, builds a **scenario × platform matrix**, and fails CI when the plan is broken: an invalid scenario, a typo in a test's scenario id, a P0 scenario with no test on an active platform it lists, a platform that produced no reports, or a bad quarantine entry.
+**Phase 2B: done; since phase 3C the full check runs in CI in its own job, `plan-check`**, on the tv-web and Android end-to-end reports ([ADR 0009](../../docs/adr/0009-android-ci-and-combined-plan-check.md)). Checks the shared test plan. It validates every scenario file in `test-plan/scenarios/` against [FORMAT.md](../FORMAT.md), reads the JUnit XML reports of the active platforms, builds a **scenario × platform matrix**, and fails CI when the plan is broken: an invalid scenario, a typo in a test's scenario id, a P0 scenario with no test on an active platform it lists, a platform that produced no reports, or a bad quarantine entry.
 
 Owned by the QA lead. Node 24, strict TypeScript, zod, `yaml`, `fast-xml-parser`, Jest. Design: [ADR 0005](../../docs/adr/0005-plan-check.md).
 
@@ -9,7 +9,7 @@ Owned by the QA lead. Node 24, strict TypeScript, zod, `yaml`, `fast-xml-parser`
 From the repo root (PowerShell or any shell):
 
 ```powershell
-npm run plan-check -- --validate-only   # scenarios, quarantine and config only: no reports needed (CI today)
+npm run plan-check -- --validate-only   # scenarios, quarantine and config only: no reports needed (the CI node job)
 npm run plan-check                      # full check against reports/junit/<platform>/*.xml
 ```
 
@@ -34,7 +34,7 @@ npm run plan-check                      # full check against reports/junit/<plat
 | file                               | what plan-check takes from it                                                                            |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `test-plan/scenarios/*.yaml`       | The scenarios.                                                                                           |
-| `test-plan/plan-check.config.yaml` | `active_platforms` (now `[tv-web]`) and `reports_dir`.                                                   |
+| `test-plan/plan-check.config.yaml` | `active_platforms` (now `[tv-web, android]`) and `reports_dir`.                                          |
 | `test-plan/quarantine.yaml`        | Quarantined scenario tests.                                                                              |
 | `docs/risk-register.md`            | The risk ids `R-nn` a scenario may name (the table rows).                                                |
 | `test-plan/element-ids.md`         | The shared element ids, for the typo warning.                                                            |

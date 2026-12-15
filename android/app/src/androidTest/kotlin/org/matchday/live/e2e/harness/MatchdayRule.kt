@@ -33,7 +33,11 @@ import org.matchday.live.testkit.VirtualTimeline
 class MatchdayRule : TestRule {
     val compose: ComposeTestRule = createEmptyComposeRule()
     val stack = StackClient(Env.LIVE_SIM_URL, Env.VOTE_URL)
-    val net = NetSwitchClient(Env.NET_SWITCH_URL) { call -> synchronized(netCalls) { netCalls += call.render() } }
+    val net =
+        NetSwitchClient(Env.NET_SWITCH_URL) { call ->
+            synchronized(netCalls) { netCalls += call.render() }
+            StepLog.i("net-switch ${call.method} ${call.url.substringAfterLast('/')}")
+        }
     val votes = VoteTraffic()
     val wire = WireTap()
     val recorder = FrameRecorder()
@@ -118,9 +122,11 @@ class MatchdayRule : TestRule {
         arrival: Arrival = Arrival.AS_EMITTED,
         startAtMs: Long = 0,
     ): Session {
+        StepLog.reset("session $scenario member=$member arrival=${arrival.wire} startAt=$startAtMs")
         net.up()
         val run = stack.load(scenario)
         stack.waitForSeq(0, run)
+        StepLog.i("loaded $scenario: run $run, vote-service follows it")
         val timeline = VirtualTimeline()
         if (startAtMs > 0) {
             val emitted = stack.advance(timeline.deltaTo(startAtMs))
@@ -131,6 +137,7 @@ class MatchdayRule : TestRule {
                 httpClientBuilder = {
                     OkHttpClient
                         .Builder()
+                        .addInterceptor(HandshakeLog.interceptor)
                         .addInterceptor(votes.holder)
                         .addNetworkInterceptor(votes.recorder)
                 },
@@ -146,8 +153,10 @@ class MatchdayRule : TestRule {
         val launched = ActivityScenario.launch<MainActivity>(intent)
         val s = Session(this, launched, run, arrival, timeline, member)
         session = s
-        compose.waitUntil(Env.WAIT_MS) {
-            exists("app-root") && !exists("connection-banner") && text("match-period") in PERIODS
+        StepLog.timed("app ready (app-root, no banner, a match period)") {
+            compose.waitUntil(Env.WAIT_MS) {
+                exists("app-root") && !exists("connection-banner") && text("match-period") in PERIODS
+            }
         }
         recorder.ready = true
         return s
@@ -186,6 +195,11 @@ class MatchdayRule : TestRule {
         fun advanceTo(atMs: Long): List<Emitted> {
             val emitted = rule.stack.advance(timeline.deltaTo(atMs), arrival)
             emitted.lastOrNull()?.let { rule.stack.waitForSeq(it.seq, run) }
+            StepLog.i(
+                "advanced to t+${atMs}ms: ${emitted.joinToString {
+                    "${it.seq} ${it.type}"
+                }.ifEmpty { "nothing emitted" }}",
+            )
             return emitted
         }
 

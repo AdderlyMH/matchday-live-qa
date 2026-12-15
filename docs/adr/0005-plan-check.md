@@ -17,7 +17,7 @@ The test strategy describes every live behaviour once, as a platform-neutral sce
 
 4. **The id rule is exactly FORMAT.md's.** `([A-Z]{2,6})[-_](\d{3})`, first match, not preceded by a letter or digit. A consequence: ids may not contain digits, so the accessibility scenario is `AXE-001`, not `A11Y-001`. `order: both` needs ` [a]`/` [b]` (web) or `__a`/`__b` (mobile); `a` is arrival `as_emitted`, `b` is `reversed_within_tick`.
 
-5. **Active platforms.** `plan-check.config.yaml` lists the platforms whose reports must exist (`[tv-web]` now). A listed but inactive platform is `planned`, never `missing`, so the full plan can be written before every client exists. An active platform with no reports fails: a platform that did not run cannot look green.
+5. **Active platforms.** `plan-check.config.yaml` lists the platforms whose reports must exist (`[tv-web]` in phase 2; `[tv-web, android]` since phase 3C, ADR 0009). A listed but inactive platform is `planned`, never `missing`, so the full plan can be written before every client exists. An active platform with no reports fails: a platform that did not run cannot look green.
 
 6. **Statuses and what fails.** Per cell: passed, failed, skipped-only, quarantined, missing, planned, pending (`--validate-only`), not-applicable. Errors: an invalid scenario, an unknown id in a report, a P0 missing (skipped-only counts as missing) on an active platform it lists, no reports for an active platform, an unreadable report, a bad or expired quarantine entry, a P0 quarantined on every platform it lists. A failed test is shown but is not a plan-check error: the job that ran it already fails.
 
@@ -25,7 +25,7 @@ The test strategy describes every live behaviour once, as a platform-neutral sce
 
 8. **Outputs for people.** A console table (ASCII, fine in Windows PowerShell), `reports/plan-check/matrix.md` (one symbol and word per cell, appended to the GitHub job summary) and `matrix.json` for later tooling (metrics, phase 8).
 
-9. **CI today runs `--validate-only`** in the Node job, after the tests: there are no end-to-end reports until phase 2C, and that job has no browser or Docker. The full check joins CI with the Puppeteer job in 2C.
+9. **CI today runs `--validate-only`** in the Node job, after the tests: there are no end-to-end reports until phase 2C, and that job has no browser or Docker. The full check joins CI with the Puppeteer job in 2C. **Update (phase 3C):** the full check now runs in its own job, `plan-check`, after the tv-web and Android end-to-end jobs, on both platforms' reports (ADR 0009); the node job keeps `--validate-only`.
 
 ## Consequences
 

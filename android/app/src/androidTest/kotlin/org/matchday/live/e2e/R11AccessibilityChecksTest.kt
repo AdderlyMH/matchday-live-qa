@@ -75,6 +75,6 @@ class R11AccessibilityChecksTest {
         m.waitForText("connection-banner", "Reconnecting...")
         check()
         m.net.up()
-        m.waitForGone("connection-banner")
+        m.waitForGone("connection-banner", Env.RECONNECT_WAIT_MS)
     }
 }

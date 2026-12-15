@@ -1,6 +1,6 @@
 # android
 
-**Phase 3A and 3B: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md); instrumented test harness: [ADR 0008](../docs/adr/0008-android-instrumented-harness.md). The emulator CI job comes in phase 3C.
+**Phases 3A, 3B and 3C: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md); instrumented test harness: [ADR 0008](../docs/adr/0008-android-instrumented-harness.md). In CI since phase 3C: [ADR 0009](../docs/adr/0009-android-ci-and-combined-plan-check.md).
 
 Owned by the Android team. A standalone Gradle project (not an npm workspace).
 
@@ -63,6 +63,15 @@ The script turns the three animation scales off (and back on afterwards, also on
 - **Waits:** `composeRule.waitUntil` on a condition (20 s only bounds a hang), vote-service `wait-for-seq` after every clock advance, and the wire tap (a WebSocket message reached the app).
 - **Invariants:** a frame recorder checks every frame of every test: never the ad overlay and the poll panel together, never no focus once ready, never a duplicate feed item, no uncaught exception.
 - **Harness** (`app/src/androidTest/.../e2e/harness`): `MatchdayRule` (permission, Compose rule, artifacts, session start and cleanup), `FrameRecorder`, `VoteTraffic` (records vote attempts, holds vote requests), `WireTap`, `FailureArtifacts`, `Ui`. Debug hooks in the app: `AppGraphs.override` (OkHttp interceptors, `liveMessageTap`).
+
+## CI (phase 3C)
+
+Two jobs in `.github/workflows/ci.yml` ([ADR 0009](../docs/adr/0009-android-ci-and-combined-plan-check.md)):
+
+- **`android-unit`** (no emulator): `gradlew spotlessCheck lint test jacocoTestCoverageVerification verifyScenarioNames verifyNoFixedSleeps assembleDebug assembleDebugAndroidTest`; uploads the unit JUnit and the lint and JaCoCo reports.
+- **`android-e2e`** (every pull request, about 45 min at most; the real duration is known after the first runs): enables KVM, starts the Compose stack, starts `npm run net-switch` in the background (log: `reports/android/net-switch.log`) and waits until `GET http://127.0.0.1:5900/state` answers, then boots an API 37.2 `google_apis_ps16k` x86_64 emulator with `reactivecircus/android-emulator-runner@v2` and runs `node android/run-instrumented.mjs`, the same command as locally. No retries, no AVD cache yet. Artifacts: `junit-android` (`reports/junit/android`, read by the `plan-check` job) and `android-failures` (`reports/android/failures/<method>/`, `app/build/reports`, the net-switch log). On failure the job also prints the stack logs.
+
+To debug a failed run: open `android-failures` (`error.txt`, `screenshot.png`, `hierarchy.xml`, `frames.txt`, `control-calls.txt`, `logcat.txt`); in `logcat.txt`, `MatchdayE2E` lines are the harness step log (each clock advance, network switch, wait and how long it took, each WebSocket handshake and its outcome).
 
 ## Configuration
 
