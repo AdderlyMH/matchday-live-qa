@@ -72,6 +72,9 @@ class MatchdayRule : TestRule {
                             } catch (t: Throwable) {
                                 failure = t
                             }
+                            // While the app is still on screen: the invariants, then the artifacts.
+                            if (failure == null) failure = runCatching { assertInvariants() }.exceptionOrNull()
+                            failure?.let { artifacts.capture(it, d) }
                             try {
                                 finish()
                             } catch (t: Throwable) {
@@ -83,13 +86,23 @@ class MatchdayRule : TestRule {
             }
         return RuleChain
             .outerRule(GrantPermissionRule.grant(LOCAL_NETWORK))
-            .around(artifacts)
             .around(compose)
             .around(cleanup)
             .apply(base, description)
     }
 
-    /** After every test: closes and restores everything, then asserts the frame invariants. */
+    /** At the end of every test, before the app closes: the frame invariants held, and frames were sampled. */
+    private fun assertInvariants() {
+        recorder.stop()
+        recorder.assertClean()
+        if (started) {
+            check(recorder.framesSampled() > 0) {
+                "the frame recorder sampled no frame: the invariants were not checked"
+            }
+        }
+    }
+
+    /** After every test: closes and restores everything. */
     private fun finish() {
         votes.release()
         try {
@@ -101,12 +114,6 @@ class MatchdayRule : TestRule {
         session = null
         AppGraphs.override = null
         recorder.stop()
-        recorder.assertClean()
-        if (started) {
-            check(recorder.framesSampled() > 0) {
-                "the frame recorder sampled no frame: the invariants were not checked"
-            }
-        }
     }
 
     /**
