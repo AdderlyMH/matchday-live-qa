@@ -1,0 +1,10 @@
+# SwiftPM build products and Xcode's package state (also in the root .gitignore;
+# repeated here so ios/ stays right on its own). `npm run ios:test` builds into
+# a Docker volume, but a local `swift build` on a Mac writes .build/ here.
+.build/
+.swiftpm/
+# Coverage profiles from a local run outside SwiftPM's build folder.
+*.profraw
+*.profdata
+# Package.resolved is NOT ignored: MatchdayCore has no dependencies today, so
+# none is written; when one is added, the resolved versions are committed.

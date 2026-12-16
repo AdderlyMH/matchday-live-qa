@@ -314,6 +314,58 @@ jobs:
         if: ${{ always() }}
         run: docker compose down -v
 
+  # The iOS client's logic (phase 4A, docs/adr/0010): a pure Swift package,
+  # tested on Linux in the same image `npm run ios:test` uses locally
+  # (ios/run-swift.mjs SWIFT_IMAGE: keep the two tags equal). No macOS runner.
+  # Its JUnit goes to reports/junit/ios-core/: plan-check reads only
+  # reports/junit/ios/ (the simulator tests of phase 4C), so unit tests never
+  # count as scenario coverage.
+  ios-core:
+    name: iOS core (Swift package on Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.3.3
+    defaults:
+      run:
+        shell: bash
+        working-directory: ios/Core
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Build (Swift 6 language mode, warnings are errors)
+        run: swift build --build-tests -Xswiftc -warnings-as-errors
+
+      - name: Format lint (swift format lint --strict)
+        run: swift format lint --strict --recursive Package.swift Sources Tests
+
+      # --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
+      - name: Tests with coverage (JUnit to reports/junit/ios-core/)
+        run: |
+          mkdir -p ../../reports/junit/ios-core
+          swift test -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing \
+            --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
+
+      - name: Coverage gate (90 % of MatchdayCore lines)
+        run: |
+          set -o pipefail
+          mkdir -p ../../reports/ios-core
+          sh ../scripts/coverage-check.sh .build 90 | tee ../../reports/ios-core/coverage.txt
+
+      - name: Upload reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-core-reports
+          path: |
+            reports/junit/ios-core/
+            reports/ios-core/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
   # The single place that decides scenario coverage: it reads the JUnit of
   # every active platform (tv-web and android) with the committed config.
   plan-check:

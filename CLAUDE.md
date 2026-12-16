@@ -18,4 +18,4 @@ Matchday Live is an invented live-sports companion app, used as a senior SDET po
 
 ## Layout
 
-`live-sim/`, `vote-service/` (Node 24 + TypeScript) · `tv-web/` (React + Vite) · `android/` (Kotlin + Compose) · `ios/` (Swift + SwiftUI) · `test-plan/` (shared scenarios, plan-check) · `tools/` (net-switch: the network switch for end-to-end tests) · `contracts/` · `chaos/` · `metrics/` · `agents/` · `docs/`.
+`live-sim/`, `vote-service/` (Node 24 + TypeScript) · `tv-web/` (React + Vite) · `android/` (Kotlin + Compose) · `ios/` (Swift: `ios/Core` is the MatchdayCore package, tested on Linux in Docker; the SwiftUI app comes in 4B) · `test-plan/` (shared scenarios, plan-check) · `tools/` (net-switch: the network switch for end-to-end tests) · `contracts/` · `chaos/` · `metrics/` · `agents/` · `docs/`.
