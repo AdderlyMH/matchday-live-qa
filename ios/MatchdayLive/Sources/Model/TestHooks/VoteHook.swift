@@ -28,6 +28,8 @@
     let url: String
     let idempotencyKey: String?
     let body: String?
+    /// How the hook got the body (BodyRead.trace), for failure messages.
+    let bodyTrace: String
   }
 
   /// `POST /polls/<id>/votes`.
@@ -37,21 +39,68 @@
     return parts.count == 4 && parts[0].isEmpty && parts[1] == "polls" && !parts[2].isEmpty && parts[3] == "votes"
   }
 
-  /// The request's body. Inside a URLProtocol, URLSession on Apple platforms
-  /// has moved it into `httpBodyStream`; read it back from there.
-  func requestBody(_ request: URLRequest) -> Data? {
-    if let body = request.httpBody { return body }
-    guard let stream = request.httpBodyStream else { return nil }
+  /// A request body as the hook read it, once.
+  struct BodyRead: Sendable {
+    /// The bytes; nil when the request has no body or the stream failed.
+    let data: Data?
+    /// The stream's error, if reading failed.
+    let failure: String?
+    /// What the hook saw: httpBody, httpBodyStream, bytes read, stream status.
+    let trace: String
+  }
+
+  private let streamStatusNames = ["notOpen", "opening", "open", "reading", "writing", "atEnd", "closed", "error"]
+
+  private func statusName(_ status: Stream.Status) -> String {
+    let raw = Int(status.rawValue)
+    return raw < streamStatusNames.count ? streamStatusNames[raw] : "status \(raw)"
+  }
+
+  /// Reads the request's body exactly once. Inside a URLProtocol, URLSession
+  /// hands the body over as an unopened `httpBodyStream` (on Apple platforms
+  /// even when the app set `httpBody`); a stream can be read only once, so the
+  /// caller must use the returned bytes for everything (record and forward).
+  func readBody(_ request: URLRequest) -> BodyRead {
+    let streamSeen = request.httpBodyStream == nil ? "nil" : "set"
+    if let body = request.httpBody {
+      return BodyRead(data: body, failure: nil, trace: "httpBody=\(body.count) bytes, httpBodyStream=\(streamSeen)")
+    }
+    guard let stream = request.httpBodyStream else {
+      return BodyRead(data: nil, failure: nil, trace: "httpBody=nil, httpBodyStream=nil")
+    }
+    let before = statusName(stream.streamStatus)
     stream.open()
     defer { stream.close() }
     var data = Data()
+    var failure: String?
     var buffer = [UInt8](repeating: 0, count: 4096)
     while true {
       let read = stream.read(&buffer, maxLength: buffer.count)
-      if read <= 0 { break }
-      data.append(buffer, count: read)
+      if read > 0 {
+        data.append(buffer, count: read)
+        continue
+      }
+      if read < 0 {
+        failure = stream.streamError.map { "\($0)" } ?? "read returned \(read)"
+      }
+      break  // 0: end of the stream (a zero-length body ends here at once)
     }
-    return data
+    let trace =
+      "httpBody=nil, httpBodyStream=set (status before open: \(before), after reading: "
+      + "\(statusName(stream.streamStatus))), bytesRead=\(data.count)"
+      + (failure.map { ", error: \($0)" } ?? "")
+    return BodyRead(data: failure == nil ? data : nil, failure: failure, trace: trace)
+  }
+
+  /// [request] as it goes on to the network, carrying [body] as httpBody.
+  /// The stream is cleared FIRST: httpBody and httpBodyStream share one slot,
+  /// and setting the stream (even to nil) clears httpBody. Clearing it after
+  /// setting httpBody was the phase 4B bug that sent votes on with no body.
+  func forwardable(_ request: URLRequest, body: Data?) -> URLRequest {
+    var outgoing = request
+    outgoing.httpBodyStream = nil
+    outgoing.httpBody = body
+    return outgoing
   }
 
   typealias VoteAnswer = Result<(HTTPURLResponse, Data), any Error>
@@ -104,15 +153,27 @@
       }
     }
 
-    /// Records [request], then sends it on now, or later if holding.
-    func admit(_ request: URLRequest, deliver: @escaping @Sendable (VoteAnswer) -> Void) {
+    /// Records [request] with [body] (read once by the caller), then sends it
+    /// on with those same bytes, now or later if holding. A body that could
+    /// not be read is recorded and answered with an error, never forwarded.
+    func admit(_ request: URLRequest, body: BodyRead, deliver: @escaping @Sendable (VoteAnswer) -> Void) {
       let vote = RecordedVote(
         url: request.url?.absoluteString ?? "",
         idempotencyKey: request.value(forHTTPHeaderField: "Idempotency-Key"),
-        body: request.httpBody.map { String(decoding: $0, as: UTF8.self) }
+        body: body.data.map { String(decoding: $0, as: UTF8.self) },
+        bodyTrace: body.trace
       )
+      let request = forwardable(request, body: body.data)
+      let unreadable = body.failure.map { failure in
+        URLError(
+          .cannotDecodeRawData,
+          userInfo: [NSLocalizedDescriptionKey: "vote hook could not read the body: \(failure)"])
+      }
       let (observer, sendNow): ((@Sendable (RecordedVote) -> Void)?, (@Sendable () -> Void)?) = lock.withLock {
         recorded.append(vote)
+        if let unreadable {
+          return (recordObserver, { deliver(.failure(unreadable)) })
+        }
         let forward = forwarder
         let send: @Sendable () -> Void = { forward(request, deliver) }
         if holding {
@@ -149,13 +210,11 @@
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
     override func startLoading() {
-      var outgoing = request
-      // Apple platforms hand a URLProtocol the body as a stream (requestBody reads it).
-      // swift-corelibs-foundation (Linux) hands it no body at all; the app never runs there.
-      outgoing.httpBody = requestBody(request)
-      outgoing.httpBodyStream = nil
+      // First thing, and only here: the body stream is read once (readBody),
+      // and those bytes are both recorded and forwarded.
+      let body = readBody(request)
       let handle = ProtocolHandle(self)
-      VoteHook.shared.admit(outgoing) { answer in handle.finish(answer) }
+      VoteHook.shared.admit(request, body: body) { answer in handle.finish(answer) }
     }
 
     /// The forwarded request runs to its end; URLSession drops an answer to a cancelled task.

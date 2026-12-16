@@ -32,7 +32,7 @@ npm run compose:down
 
 Everything runs in `swift:6.3.3` with the repo mounted at `/repo`. Builds go to the Docker volume `matchday-ios-build`, XcodeGen (built from source on the first `ios:project:check`, about 5 minutes) to `matchday-xcodegen`; `docker volume rm matchday-ios-build matchday-xcodegen` removes them. Reports: `reports/junit/ios-core/` (MatchdayCore and MatchdayNet), `reports/junit/ios-app-linux/` (the app's tests on Linux), `reports/junit/ios-net/` (integration). None is `reports/junit/ios/`, which plan-check reads for the 4C simulator tests.
 
-**What only the macOS runner proves:** that `Sources/App` compiles (SwiftUI, UIKit, QuartzCore); the Xcode project as generated; the unit tests inside the app on the simulator; a connected WebSocket (URLSession WebSockets do not work on Linux: the image's libcurl has none, the task fails with `-1002`, which the adapter reports as 1006); that the vote hook gets the request body (Linux hands a URLProtocol no body); the Release build without hooks; real VoiceOver focus, announcements, Dynamic Type and layout on a device size.
+**What only the macOS runner proves:** that `Sources/App` compiles (SwiftUI, UIKit, QuartzCore); the Xcode project as generated; the unit tests inside the app on the simulator; a connected WebSocket (URLSession WebSockets do not work on Linux: the image's libcurl has none, the task fails with `-1002`, which the adapter reports as 1006); that Apple's URLSession hands the vote hook the body the way the hook reads it (the same tests run on Linux, where corelibs hands it over too; on Apple platforms it usually arrives as an unopened `httpBodyStream`); the Release build without hooks; real VoiceOver focus, announcements, Dynamic Type and layout on a device size.
 
 ## The app
 

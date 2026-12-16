@@ -16,12 +16,16 @@
   final class VoteHookTests: XCTestCase {
     private var hook: VoteHook { VoteHook.shared }
     private let forwarded = Counter()
+    /// What the forwarding target (vote-service, in the app) was sent.
+    private let sent = SentRequests()
 
     override func setUp() {
       super.setUp()
       let forwarded = self.forwarded
+      let sent = self.sent
       hook.reset { request, deliver in
         forwarded.increment()
+        sent.append(request)
         let url = request.url ?? URL(fileURLWithPath: "/")
         let response = HTTPURLResponse(url: url, statusCode: 201, httpVersion: "HTTP/1.1", headerFields: nil)
         deliver(.success((response!, Data(#"{"vote_id":"v1"}"#.utf8))))
@@ -33,18 +37,22 @@
       super.tearDown()
     }
 
+    /// A real URLSession whose only protocol is the hook: every request in
+    /// these tests is a vote, and nothing can reach a real network.
     private func session() -> URLSession {
       let config = URLSessionConfiguration.ephemeral
-      config.protocolClasses = [VoteRequestInterceptor.self] + (config.protocolClasses ?? [])
+      config.protocolClasses = [VoteRequestInterceptor.self]
       return URLSession(configuration: config)
     }
+
+    private let voteBody = #"{"member_id":"member-a","option_id":"option-b"}"#
 
     private func voteRequest(key: String) -> URLRequest {
       var request = URLRequest(url: URL(string: "http://127.0.0.1:5100/polls/poll-1/votes")!)
       request.httpMethod = "POST"
       request.setValue(key, forHTTPHeaderField: "Idempotency-Key")
       request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-      request.httpBody = Data(#"{"member_id":"member-a","option_id":"option-b"}"#.utf8)
+      request.httpBody = Data(voteBody.utf8)
       return request
     }
 
@@ -73,16 +81,48 @@
       wait(for: [send(voteRequest(key: "member-a.poll-1.k1"), session(), into: status)], timeout: 10)
       XCTAssertEqual(status.value, 201)
       XCTAssertEqual(hook.votes.map(\.idempotencyKey), ["member-a.poll-1.k1"])
-      #if os(Linux)
-        // swift-corelibs-foundation gives a custom URLProtocol no request body (no httpBody, no
-        // stream). The app runs only on Apple platforms, where the body arrives as a stream:
-        // this assertion runs in the ios-app CI job on the simulator.
-        XCTAssertNil(hook.votes.first?.body)
-      #else
-        XCTAssertEqual(hook.votes.first?.body, #"{"member_id":"member-a","option_id":"option-b"}"#)
-      #endif
+      assertRecordedBody()
       XCTAssertEqual(hook.votes.first?.url, "http://127.0.0.1:5100/polls/poll-1/votes")
       XCTAssertEqual(forwarded.value, 1)
+    }
+
+    /// The forwarded copy is what vote-service gets in the app: it must carry
+    /// the same bytes as httpBody and no stream (the stream was read once, by
+    /// the hook; a second reader would get nothing).
+    /// On failure, prints what the hook saw (httpBody, httpBodyStream, bytes
+    /// read, stream status), so a CI log alone tells why.
+    private func assertRecordedBody(file: StaticString = #filePath, line: UInt = #line) {
+      let vote = hook.votes.first
+      XCTAssertEqual(
+        vote?.body, voteBody, "the hook saw: \(vote?.bodyTrace ?? "no vote recorded")", file: file, line: line)
+    }
+
+    private func assertForwardedBody(file: StaticString = #filePath, line: UInt = #line) {
+      XCTAssertEqual(sent.requests.count, 1, file: file, line: line)
+      let request = sent.requests.first
+      XCTAssertEqual(
+        request?.httpBody.map { String(decoding: $0, as: UTF8.self) }, voteBody,
+        "the request sent on to vote-service has lost its body", file: file, line: line)
+      XCTAssertNil(request?.httpBodyStream, file: file, line: line)
+    }
+
+    func test_R03_aBodySentAsHttpBodyIsRecordedAndForwardedWithTheSameBytes() {
+      let status = StatusBox()
+      wait(for: [send(voteRequest(key: "k-body"), session(), into: status)], timeout: 10)
+      XCTAssertEqual(status.value, 201)
+      assertRecordedBody()
+      assertForwardedBody()
+    }
+
+    func test_R03_aBodySentAsAStreamIsRecordedAndForwardedWithTheSameBytes() {
+      var request = voteRequest(key: "k-stream")
+      request.httpBody = nil
+      request.httpBodyStream = InputStream(data: Data(voteBody.utf8))
+      let status = StatusBox()
+      wait(for: [send(request, session(), into: status)], timeout: 10)
+      XCTAssertEqual(status.value, 201)
+      assertRecordedBody()
+      assertForwardedBody()
     }
 
     func test_R13_whileHoldingAVoteIsNotForwardedUntilReleasedThenItIsAnsweredOnce() {
@@ -127,8 +167,61 @@
       let body = request.httpBody!
       request.httpBody = nil
       request.httpBodyStream = InputStream(data: body)
-      XCTAssertEqual(requestBody(request), body)
-      XCTAssertNil(requestBody(URLRequest(url: URL(string: "http://x/")!)))
+      let read = readBody(request)
+      XCTAssertEqual(read.data, body, read.trace)
+      XCTAssertNil(read.failure)
+      XCTAssertTrue(read.trace.contains("bytesRead=\(body.count)"), read.trace)
+      XCTAssertNil(readBody(URLRequest(url: URL(string: "http://x/")!)).data)
+    }
+
+    func test_anHttpBodyIsUsedAsItIsWithoutTouchingAStream() {
+      let read = readBody(voteRequest(key: "k"))
+      XCTAssertEqual(read.data, Data(voteBody.utf8))
+      XCTAssertEqual(read.trace, "httpBody=\(voteBody.utf8.count) bytes, httpBodyStream=nil")
+    }
+
+    func test_aZeroLengthStreamIsAnEmptyBodyNotAMissingOne() {
+      var request = voteRequest(key: "k")
+      request.httpBodyStream = InputStream(data: Data())
+      let read = readBody(request)
+      XCTAssertEqual(read.data, Data(), read.trace)
+      XCTAssertNil(read.failure)
+      XCTAssertTrue(read.trace.contains("bytesRead=0"), read.trace)
+    }
+
+    func test_aStreamThatCannotBeReadIsAFailureNotABody() {
+      var request = voteRequest(key: "k")
+      let missing = URL(fileURLWithPath: "/nonexistent-\(UUID().uuidString)/body.json")
+      request.httpBodyStream = InputStream(url: missing)
+      let read = readBody(request)
+      XCTAssertNil(read.data, read.trace)
+      XCTAssertNotNil(read.failure, read.trace)
+      XCTAssertTrue(read.trace.contains("error"), read.trace)
+    }
+
+    /// The phase 4B bug, without URLSession: setting httpBodyStream (even to
+    /// nil) clears httpBody, so the order in `forwardable` is the fix.
+    func test_theForwardedRequestCarriesTheBodyAndNoStream() {
+      var request = voteRequest(key: "k")
+      request.httpBodyStream = InputStream(data: Data(voteBody.utf8))
+      let outgoing = forwardable(request, body: Data(voteBody.utf8))
+      XCTAssertEqual(outgoing.httpBody, Data(voteBody.utf8))
+      XCTAssertNil(outgoing.httpBodyStream)
+      XCTAssertEqual(outgoing.value(forHTTPHeaderField: "Idempotency-Key"), "k")
+    }
+
+    func test_aVoteWhoseBodyCannotBeReadIsRecordedAndFailedButNeverForwarded() {
+      let failed = expectation(description: "answered")
+      let answer = AnswerBox()
+      let unreadable = BodyRead(data: nil, failure: "stream error", trace: "test")
+      hook.admit(voteRequest(key: "k-bad"), body: unreadable) { result in
+        answer.failed = (try? result.get()) == nil
+        failed.fulfill()
+      }
+      wait(for: [failed], timeout: 10)
+      XCTAssertEqual(answer.failed, true)
+      XCTAssertEqual(hook.votes.map(\.idempotencyKey), ["k-bad"])
+      XCTAssertEqual(forwarded.value, 0)
     }
 
     func test_theDarwinNotificationNamesAreStable() {
@@ -141,6 +234,19 @@
 
   private final class StatusBox: @unchecked Sendable {
     var value: Int?
+  }
+
+  private final class AnswerBox: @unchecked Sendable {
+    var failed: Bool?
+  }
+
+  private final class SentRequests: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [URLRequest] = []
+
+    func append(_ request: URLRequest) { lock.withLock { list.append(request) } }
+
+    var requests: [URLRequest] { lock.withLock { list } }
   }
 
   final class Counter: @unchecked Sendable {

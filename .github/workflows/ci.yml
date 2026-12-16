@@ -428,6 +428,7 @@ jobs:
       # share/xcodegen/SettingPresets, which xcodegen finds at ../share next to
       # its binary, so the layout is kept as it is.
       - name: Install XcodeGen (pinned release asset, SHA-256 checked)
+        id: xcodegen
         run: |
           dir="$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION"
           mkdir -p "$dir"
@@ -456,16 +457,24 @@ jobs:
             | tee ../reports/ios-app/swift-test-macos.log
 
       - name: Generate the Xcode project
+        id: generate
+        if: ${{ always() && steps.xcodegen.outcome == 'success' }}
         run: xcodegen generate
 
       - name: Unit tests on the simulator (Debug, code coverage)
+        if: ${{ always() && steps.generate.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild test -project MatchdayLive.xcodeproj -scheme MatchdayLive -configuration Debug \
             -destination "$SIMULATOR" -resultBundlePath ../reports/ios-app/MatchdayLive.xcresult \
             -enableCodeCoverage YES 2>&1 | tee ../reports/ios-app/xcodebuild-test.log | xcbeautify
 
+      # The steps after setup run even when an earlier test step failed, so one
+      # run shows every result: each still needs what it builds on (XcodeGen,
+      # the project, the release build), checked through steps.<id>.outcome.
       - name: Release build (generic simulator, no test hooks)
+        id: release-build
+        if: ${{ always() && steps.generate.outcome == 'success' }}
         run: |
           set -o pipefail
           xcodebuild build -project MatchdayLive.xcodeproj -scheme MatchdayLive -configuration Release \
@@ -474,6 +483,7 @@ jobs:
 
       # #if DEBUG keeps the hook out of release; this checks the binary, not the source.
       - name: The release app contains no test hook
+        if: ${{ always() && steps.release-build.outcome == 'success' }}
         run: |
           app=build/release/Build/Products/Release-iphonesimulator/MatchdayLive.app
           # Without these, a wrong path would make both checks below pass.
