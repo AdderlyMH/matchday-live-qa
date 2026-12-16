@@ -1,0 +1,15 @@
+Mutation b: focus is not moved to the first option when the poll appears (R-11).
+Apply with ios/scripts/apply-mutation.sh b (CI: Actions > CI > Run workflow, ios_mutation = b).
+
+diff --git a/ios/Core/Sources/MatchdayCore/FocusPlan.swift b/ios/Core/Sources/MatchdayCore/FocusPlan.swift
+--- a/ios/Core/Sources/MatchdayCore/FocusPlan.swift
++++ b/ios/Core/Sources/MatchdayCore/FocusPlan.swift
+@@ -44,7 +44,7 @@
+   public static func next(prev: Layout, next: Layout, focus: String) -> String {
+     for group in next.groups where group.claimsFocus && !group.items.isEmpty {
+       let before = prev.groups.first { $0.id == group.id }?.items ?? []
+-      if !group.items.contains(where: before.contains) { return group.items[0] }
++      if !group.items.contains(where: before.contains) { break }
+     }
+ 
+     if locate(next, focus) != nil { return focus }

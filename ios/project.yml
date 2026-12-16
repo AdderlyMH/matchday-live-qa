@@ -2,8 +2,11 @@
 # The .xcodeproj is generated from this file and never committed:
 #   cd ios && xcodegen generate        (CI does this on the macOS runner)
 #   npm run ios:project:check          (validates and generates on Linux, in Docker)
-# Targets: MatchdayLive (the app) and MatchdayLiveTests (unit tests, hosted in
-# the app). MatchdayLiveUITests (XCUITest, the shared scenarios) joins in phase 4C.
+# Targets: MatchdayLive (the app), MatchdayLiveTests (unit tests, hosted in
+# the app) and MatchdayLiveUITests (XCUITest: the shared scenarios and the R-11
+# audits, phase 4C, docs/adr/0012-ios-ui-tests.md).
+# Schemes: MatchdayLive runs the unit tests only (job ios-app);
+# MatchdayLiveUITests runs the UI tests only (job ios-e2e), serially.
 name: MatchdayLive
 
 options:
@@ -82,3 +85,40 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
     dependencies:
       - target: MatchdayLive
+
+  MatchdayLiveUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MatchdayLive/UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.matchday.live.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        # Merged into the generated plist: cleartext HTTP to the local stack
+        # (live-sim, vote-service, net-switch on 127.0.0.1) for the test's own calls.
+        INFOPLIST_FILE: MatchdayLive/UITests-Info.plist
+        # Swift 5 mode for the UI tests only (ADR 0012): XCUITest's main-actor
+        # annotations differ between SDKs, and this code is compiled only on
+        # the macOS runner. Warnings show in the log but do not fail the build.
+        # The app and the packages stay Swift 6 with warnings as errors.
+        SWIFT_VERSION: "5.0"
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+    dependencies:
+      - target: MatchdayLive
+      - package: MatchdayCore
+        product: MatchdayTestKit
+
+schemes:
+  MatchdayLiveUITests:
+    build:
+      targets:
+        MatchdayLive: all
+        MatchdayLiveUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - name: MatchdayLiveUITests
+          parallelizable: false

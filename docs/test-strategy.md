@@ -43,7 +43,7 @@ End-to-end tests drive time with live-sim's **virtual clock** and its test contr
 | **Nightly** (`main`) | All unit, component and end-to-end tests on every platform (P0–P2); chaos experiments; migration parity; burst-of-votes load; extra Android API levels; flake report and metrics | under 2 h |
 | **By hand or by PR label** | AI agent workflows (phase 9); the full iOS suite on a PR | — |
 
-The iOS suite runs only on GitHub's macOS runners, which cost more minutes, so it is limited on PRs to changes that can affect it.
+The iOS suite runs only on GitHub's macOS runners, which cost more minutes, so it is meant to be limited on PRs to changes that can affect it. Until that path filter exists (it is a decision to revisit), `ios-app` and `ios-e2e` run on every PR and push to `main`, and plan-check requires the iOS P0 scenarios like the others (phase 4C). Mutation runs of the iOS UI tests start by hand (`workflow_dispatch`, ios/README.md).
 
 ## Flake policy
 

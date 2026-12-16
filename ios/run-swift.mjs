@@ -6,8 +6,11 @@
 //   node ios/run-swift.mjs test           unit tests with coverage and JUnit, both packages, 90 % line gates:
 //                                         ios/Core (MatchdayCore, MatchdayNet) and the app's Linux check
 //                                         (ios/MatchdayLive: Sources/Model and MatchdayLiveTests)
-//   node ios/run-swift.mjs test:net       MatchdayNet against the Compose stack (npm run compose:up first),
+//   node ios/run-swift.mjs test:net       the integration tests (MatchdayNet, MatchdayTestKit) against the
+//                                         Compose stack (npm run compose:up) and net-switch (npm run net-switch),
 //                                         reached from the container through host.docker.internal
+//   node ios/run-swift.mjs ui:check       the UI tests' source rules (matchday-source-rules): scenario test
+//                                         names against test-plan/scenarios, and no fixed sleeps
 //   node ios/run-swift.mjs lint           swift format lint --strict, both packages
 //   node ios/run-swift.mjs format         swift format --in-place, both packages
 //   node ios/run-swift.mjs project:check  XcodeGen (built from source on Linux) validates ios/project.yml
@@ -36,6 +39,9 @@ const JUNIT_NET = '/repo/reports/junit/ios-net';
 const MIN_LINE_COVERAGE = '90';
 const LIVE_SIM = 'http://127.0.0.1:4000';
 const VOTE_SERVICE = 'http://127.0.0.1:4100';
+const NET_SWITCH = 'http://127.0.0.1:5900';
+/** The integration targets: they need the stack, so `test` and CI skip them. */
+const SKIP_INTEGRATION = '--skip MatchdayNetIntegrationTests --skip MatchdayTestKitIntegrationTests';
 
 // --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
 const swiftTest = (scratch, junit, extra) =>
@@ -49,6 +55,7 @@ const formatPaths = [
   'MatchdayLive/Package.swift',
   'MatchdayLive/Sources',
   'MatchdayLive/Tests',
+  'MatchdayLive/UITests',
 ].join(' ');
 
 const tasks = {
@@ -61,7 +68,7 @@ const tasks = {
       swiftTest(
         '/build/core',
         `${JUNIT_CORE}/MatchdayCore.xml`,
-        '--enable-code-coverage --skip MatchdayNetIntegrationTests',
+        `--enable-code-coverage ${SKIP_INTEGRATION}`,
       ),
       `sh ../scripts/coverage-check.sh /build/core ${MIN_LINE_COVERAGE} Sources`,
       'cd ../MatchdayLive',
@@ -74,12 +81,25 @@ const tasks = {
     env: {
       MATCHDAY_LIVE_URL: process.env.MATCHDAY_LIVE_URL ?? 'http://host.docker.internal:4000',
       MATCHDAY_VOTE_URL: process.env.MATCHDAY_VOTE_URL ?? 'http://host.docker.internal:4100',
+      MATCHDAY_NET_SWITCH_URL: process.env.MATCHDAY_NET_SWITCH_URL ?? 'http://host.docker.internal:5900',
     },
     preflight: true,
     script: [
       'set -e',
       `rm -rf ${JUNIT_NET} && mkdir -p ${JUNIT_NET}`,
-      swiftTest('/build/core', `${JUNIT_NET}/MatchdayNetIntegration.xml`, '--filter MatchdayNetIntegrationTests'),
+      // One worker: the integration tests share one stack (a load or an advance in a parallel
+      // test would land in the middle of another). --parallel is still needed for the JUnit file.
+      swiftTest('/build/core', `${JUNIT_NET}/Integration.xml`, '--filter IntegrationTests --num-workers 1'),
+    ],
+  },
+  'ui:check': {
+    workdir: '/repo/ios/Core',
+    script: [
+      'set -e',
+      'swift build --scratch-path /build/core --product matchday-source-rules -Xswiftc -warnings-as-errors',
+      'rules="$(swift build --scratch-path /build/core --show-bin-path)/matchday-source-rules"',
+      '"$rules" names ../MatchdayLive/UITests ../../test-plan/scenarios',
+      '"$rules" sleeps ../MatchdayLive/UITests',
     ],
   },
   lint: { workdir: '/repo/ios', script: [`swift format lint --strict --recursive ${formatPaths}`] },
@@ -118,13 +138,15 @@ if (!task) {
 }
 
 if (task.preflight) {
-  for (const url of [`${LIVE_SIM}/health`, `${VOTE_SERVICE}/health`]) {
+  for (const url of [`${LIVE_SIM}/health`, `${VOTE_SERVICE}/health`, `${NET_SWITCH}/state`]) {
     const ok = await fetch(url).then(
       (r) => r.ok,
       () => false,
     );
     if (!ok) {
-      console.error(`${url} does not answer: start the stack first with \`npm run compose:up\`.`);
+      console.error(
+        `${url} does not answer: start the stack first with \`npm run compose:up\` and \`npm run net-switch\`.`,
+      );
       process.exit(1);
     }
   }

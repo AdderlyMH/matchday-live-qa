@@ -1,0 +1,191 @@
+#if DEBUG
+  // Debug builds only (ADR 0012): a release build compiles none of this file.
+  //
+  // The in-app frame recorder of the phase 4C UI tests. XCUITest runs in
+  // another process and sees the app only through accessibility snapshots it
+  // takes when asked: it cannot see every frame, and it cannot see which
+  // element holds VoiceOver focus. So the app checks the frame invariants
+  // itself, on every display frame (a CADisplayLink in Sources/App), on its
+  // own screen model and the id its @AccessibilityFocusState holds, and shows
+  // the result as accessibility elements that exist only with
+  // -MATCHDAY_TEST_HOOKS (TestHookIds). The invariants are android's
+  // FrameInvariants (docs/adr/0008):
+  //
+  //   I1 (R-01) ad-overlay and poll-panel are never present together.
+  //   I2 (R-11) once the app is ready, if anything can take focus, something
+  //             on screen has it.
+  //   I3 (R-04) no two feed rows share an id.
+
+  import Foundation
+  import MatchdayCore
+
+  /// The ids of the hook elements the UI tests read (only with -MATCHDAY_TEST_HOOKS).
+  enum TestHookIds {
+    /// accessibilityValue: "0", or "<count>: <first violation>".
+    static let violations = "testhook-violations"
+    /// accessibilityValue: the shared id the app's VoiceOver focus state holds ("" for none).
+    static let focus = "testhook-focus"
+    /// accessibilityValue: VoteHook.votesJSON.
+    static let votes = "testhook-votes"
+    /// accessibilityValue: InvariantRecorder.framesValue (JSON: the ad / poll, vote status and
+    /// announcement changes, frame by frame).
+    static let frames = "testhook-frames"
+  }
+
+  /// FOCUS-001's DOWN / UP on iOS. XCUITest cannot drive VoiceOver's swipes,
+  /// so the UI test posts focus-next / focus-previous and the app moves its
+  /// VoiceOver focus the way a swipe would, through the same path VoiceOver
+  /// takes (MatchScreen's focus binding, then MatchStore.focusMoved).
+  enum HookFocus {
+    /// The element a swipe from [current] reaches in [order]: the next or
+    /// previous one, the same one at either end, the first if [current] is
+    /// not in [order] (or nil); nil only when nothing can take focus.
+    static func step(from current: String?, in order: [String], forward: Bool) -> String? {
+      guard let first = order.first else { return nil }
+      guard let current, let index = order.firstIndex(of: current) else { return first }
+      return order[min(max(index + (forward ? 1 : -1), 0), order.count - 1)]
+    }
+  }
+
+  /// One frame as the invariants see it.
+  struct FrameSample: Equatable, Sendable {
+    /// Every shared id on screen.
+    var present: [String]
+    /// The ids that can take focus, in focus order.
+    var focusable: [String]
+    /// The id that holds focus, if any.
+    var focused: String?
+
+    init(present: [String], focusable: [String], focused: String?) {
+      self.present = present
+      self.focusable = focusable
+      self.focused = focused
+    }
+
+    /// What [screen] puts on screen (the SwiftUI views draw exactly these
+    /// ids, MatchScreen), with focus on [focused].
+    init(screen: ScreenModel, focused: String?) {
+      var ids = [
+        ElementIds.appRoot, ElementIds.scoreBar, ElementIds.scoreHome, ElementIds.scoreAway,
+        ElementIds.matchClock, ElementIds.matchPeriod, ElementIds.playerSurface, ElementIds.playerState,
+        ElementIds.feedList, ElementIds.announcer,
+      ]
+      var focusable: [String] = []
+      if screen.banner != nil { ids.append(ElementIds.connectionBanner) }
+      if screen.adOverlay != nil { ids.append(ElementIds.adOverlay) }
+      if let poll = screen.poll {
+        ids += [ElementIds.pollPanel, ElementIds.pollQuestion, ElementIds.pollVoteStatus]
+        if poll.countdown != nil { ids.append(ElementIds.pollCountdown) }
+        if poll.resultsLabel != nil { ids.append(ElementIds.pollResultsLabel) }
+        for row in poll.rows {
+          ids += [row.id, row.countId]
+          if row.selectable { focusable.append(row.id) }
+        }
+        if poll.dismissText != nil {
+          ids.append(ElementIds.pollDismiss)
+          focusable.append(ElementIds.pollDismiss)
+        }
+      }
+      ids += screen.feed.map(\.id)
+      focusable.append(ElementIds.feedList)
+      self.init(present: ids, focusable: focusable, focused: focused)
+    }
+
+    /// The frame's ad / poll state: "ad", "poll", "ad+poll" (an I1 frame) or "-".
+    var adAndPoll: String {
+      switch (present.contains(ElementIds.adOverlay), present.contains(ElementIds.pollPanel)) {
+      case (true, true): "ad+poll"
+      case (true, false): "ad"
+      case (false, true): "poll"
+      case (false, false): "-"
+      }
+    }
+  }
+
+  enum FrameInvariants {
+    /// The violations in [frame]; I2 only once the app is [ready].
+    static func check(_ frame: FrameSample, ready: Bool) -> [String] {
+      var violations: [String] = []
+      if frame.present.contains(ElementIds.adOverlay) && frame.present.contains(ElementIds.pollPanel) {
+        violations.append("I1 ad-overlay and poll-panel are present in the same frame")
+      }
+      if ready && !frame.focusable.isEmpty {
+        let focusable = frame.focusable.joined(separator: ", ")
+        if let focused = frame.focused {
+          if !frame.present.contains(focused) {
+            violations.append("I2 focus is on \(focused), which is not on screen; focusable: \(focusable)")
+          }
+        } else {
+          violations.append("I2 no element has focus; focusable: \(focusable)")
+        }
+      }
+      var counts: [String: Int] = [:]
+      for id in frame.present where id.hasPrefix(ElementIds.feedItem("")) { counts[id, default: 0] += 1 }
+      for (id, count) in counts.sorted(by: { $0.key < $1.key }) where count > 1 {
+        violations.append("I3 \(id) appears \(count) times")
+      }
+      return violations
+    }
+  }
+
+  /// Counts violations frame by frame and keeps what the UI tests read.
+  /// Used on the main thread only (the display link's).
+  final class InvariantRecorder {
+    static let timelineLimit = 50
+
+    private(set) var frames = 0
+    private(set) var violationCount = 0
+    private(set) var firstViolation: String?
+    /// Once the screen was ready (connected, a real match period), it stays so.
+    private(set) var ready = false
+    private var timelines: [Timeline: [String]] = [:]
+
+    /// What the recorder follows frame by frame (each list keeps its changes, not every frame).
+    enum Timeline: String, CaseIterable {
+      /// FrameSample.adAndPoll: for "poll-panel within one frame of ad-overlay hidden".
+      case adAndPoll
+      /// poll-vote-status while a poll shows: "Vote sent then Voted", "never Could not send vote".
+      case voteStatus
+      /// The announcer's text: "announced once", "not announced a second time".
+      case announcement
+    }
+
+    func record(screen: ScreenModel, focused: String?) {
+      frames += 1
+      if screen.isReady { ready = true }
+      let frame = FrameSample(screen: screen, focused: focused)
+      let found = FrameInvariants.check(frame, ready: ready)
+      violationCount += found.count
+      if firstViolation == nil { firstViolation = found.first }
+      note(.adAndPoll, frame.adAndPoll)
+      if let poll = screen.poll { note(.voteStatus, poll.voteStatus) }
+      note(.announcement, screen.announcement)
+    }
+
+    private func note(_ which: Timeline, _ value: String) {
+      var list = timelines[which] ?? []
+      guard list.last != value else { return }
+      list.append(value)
+      if list.count > Self.timelineLimit { list.removeFirst(list.count - Self.timelineLimit) }
+      timelines[which] = list
+    }
+
+    /// The changes of [which], oldest first (the last 50).
+    func timeline(_ which: Timeline) -> [String] { timelines[which] ?? [] }
+
+    /// "0", or "<count>: <first violation>".
+    var violationsValue: String {
+      guard let first = firstViolation else { return "0" }
+      return "\(violationCount): \(first)"
+    }
+
+    /// Every timeline as JSON, keys sorted: {"adAndPoll":[...],"announcement":[...],"voteStatus":[...]}.
+    var framesValue: String {
+      var document: [String: [String]] = [:]
+      for which in Timeline.allCases { document[which.rawValue] = timeline(which) }
+      // Strings only: serialization cannot fail.
+      let data = (try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])) ?? Data()
+      return String(decoding: data, as: UTF8.self)
+    }
+  }
+#endif

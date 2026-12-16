@@ -14,6 +14,10 @@ import UIKit
 /// its one text is its content.
 struct MatchScreen: View {
   let viewModel: MatchViewModel
+  #if DEBUG
+    /// The phase 4C test hooks (ADR 0012), only with -MATCHDAY_TEST_HOOKS.
+    var hooks: TestHookSampler? = nil
+  #endif
 
   /// VoiceOver focus, by shared element id (FocusPlan's target).
   @AccessibilityFocusState private var focused: String?
@@ -42,6 +46,12 @@ struct MatchScreen: View {
     .padding(.vertical, CGFloat(metrics.verticalPadding))
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Color(Palette.background).ignoresSafeArea())
+    #if DEBUG
+      // Inside app-root, on top of the layout: the hooks never move a real element.
+      .overlay(alignment: .topLeading) {
+        if let hooks { TestHookElements(sampler: hooks) }
+      }
+    #endif
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(ElementIds.appRoot)
     // VoiceOver's escape gesture is the mobile Back of FOCUS-001: it closes
@@ -49,14 +59,14 @@ struct MatchScreen: View {
     .accessibilityAction(.escape) { _ = viewModel.back() }
     .onAppear {
       viewModel.start()
-      focused = model.focus
+      bindFocus(model.focus)
     }
     .onChange(of: model.focusRequestKey) { _, _ in
-      focused = viewModel.screen.focus
+      bindFocus(viewModel.screen.focus)
     }
     .onChange(of: focused) { _, now in
       // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
-      if let now, now != viewModel.screen.focus { viewModel.focusMoved(now) }
+      if let now { userMovedFocus(to: now) }
     }
     .onChange(of: model.announcement) { _, text in
       Announcer.post(text)
@@ -64,7 +74,46 @@ struct MatchScreen: View {
     .onChange(of: model.banner) { _, text in
       if let text { Announcer.post(text) }
     }
+    #if DEBUG
+      .onChange(of: hooks?.commandSerial ?? 0) { _, _ in
+        runHookCommand()
+      }
+    #endif
   }
+
+  /// Binds VoiceOver focus to [id] (the store's FocusPlan target).
+  private func bindFocus(_ id: String) {
+    focused = id
+    #if DEBUG
+      hooks?.focusOn(id)
+    #endif
+  }
+
+  /// VoiceOver focus is on [id] because the member moved it there.
+  private func userMovedFocus(to id: String) {
+    #if DEBUG
+      hooks?.focusOn(id)
+    #endif
+    if id != viewModel.screen.focus { viewModel.focusMoved(id) }
+  }
+
+  #if DEBUG
+    /// A command from the UI test (TestHooksControl): a VoiceOver swipe or
+    /// the escape gesture, through the same code VoiceOver's own would run.
+    private func runHookCommand() {
+      guard let hooks, let command = hooks.lastCommand else { return }
+      switch command {
+      case .focusNext, .focusPrevious:
+        let order = FrameSample(screen: viewModel.screen, focused: nil).focusable
+        let current = hooks.focus.isEmpty ? nil : hooks.focus
+        guard let next = HookFocus.step(from: current, in: order, forward: command == .focusNext) else { return }
+        focused = next
+        userMovedFocus(to: next)
+      case .escape:
+        _ = viewModel.back()
+      }
+    }
+  #endif
 }
 
 /// The poll panel at its natural height when it fits, scrolling when the

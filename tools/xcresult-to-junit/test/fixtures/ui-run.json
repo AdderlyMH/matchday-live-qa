@@ -1,0 +1,91 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "6F1C2A4E-1B7D-4C2E-9D4A-2E1B3C4D5E6F",
+      "deviceName": "iPhone 17",
+      "modelName": "iPhone 17",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "name": "MatchdayLiveUITests",
+      "nodeType": "Test Plan",
+      "result": "Failed",
+      "children": [
+        {
+          "name": "MatchdayLiveUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed",
+          "duration": "1m 52s",
+          "children": [
+            {
+              "name": "Vote003Tests",
+              "nodeType": "Test Suite",
+              "nodeIdentifier": "Vote003Tests",
+              "result": "Failed",
+              "duration": "41s",
+              "children": [
+                {
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeType": "Test Case",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "result": "Passed",
+                  "duration": "20s",
+                  "children": [
+                    {
+                      "name": "Screenshot of the app",
+                      "nodeType": "Attachment"
+                    }
+                  ]
+                },
+                {
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeType": "Test Case",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "result": "Failed",
+                  "duration": "21s",
+                  "children": [
+                    {
+                      "name": "Vote003Tests.swift:41: XCTAssertEqual failed: (\"1\") is not equal to (\"0\") - testhook-violations: I1 ad-overlay and poll-panel are present in the same frame",
+                      "nodeType": "Failure Message"
+                    },
+                    {
+                      "name": "hierarchy.txt",
+                      "nodeType": "Attachment"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "SyncTests",
+              "nodeType": "Test Suite",
+              "nodeIdentifier": "SyncTests",
+              "result": "Passed",
+              "duration": "1m 11.5s",
+              "children": [
+                {
+                  "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "nodeType": "Test Case",
+                  "nodeIdentifier": "SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "result": "Passed",
+                  "duration": "0.82s"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+Mutation e: the polls.enabled flag is ignored (R-06).
+Apply with ios/scripts/apply-mutation.sh e (CI: Actions > CI > Run workflow, ios_mutation = e).
+
+diff --git a/ios/Core/Sources/MatchdayCore/UiState.swift b/ios/Core/Sources/MatchdayCore/UiState.swift
+--- a/ios/Core/Sources/MatchdayCore/UiState.swift
++++ b/ios/Core/Sources/MatchdayCore/UiState.swift
+@@ -134,7 +134,7 @@
+   public var serverNowMs: Int?
+ }
+ 
+-public func pollsEnabled(_ game: GameState) -> Bool { game.flags["polls.enabled"] != false }
++public func pollsEnabled(_ game: GameState) -> Bool { true }
+ 
+ /// The poll panel shows only when ALL hold: the poll is open (or closed and its
+ /// results not dismissed yet), no ad break is active (R-01), the kill switch

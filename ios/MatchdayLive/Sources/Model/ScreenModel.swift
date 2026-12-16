@@ -67,6 +67,13 @@ struct ScreenModel: Equatable {
   /// Shared id of the element that should have focus.
   let focus: String
 
+  /// The periods match-period can show once a match is known (element-ids.md).
+  static let periods: Set<String> = ["Pre-match", "First half", "Half time", "Second half", "Full time"]
+
+  /// Connected, with a real match period: what the UI tests wait for after
+  /// launch, and from when the frame recorder checks focus (I2).
+  var isReady: Bool { banner == nil && Self.periods.contains(period) }
+
   /// Changes exactly when VoiceOver focus should be moved: the focus target
   /// changed, or the poll panel appeared, disappeared or turned into results
   /// (android MatchContent's focus key). A ticking countdown does not change it.

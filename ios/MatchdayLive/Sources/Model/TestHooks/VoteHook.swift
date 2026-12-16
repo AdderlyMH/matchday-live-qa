@@ -22,6 +22,11 @@
     static let launchArgument = "-MATCHDAY_TEST_HOOKS"
     static let holdVotes = "org.matchday.live.testhooks.hold-votes"
     static let releaseVotes = "org.matchday.live.testhooks.release-votes"
+    /// FOCUS-001's DOWN / UP: move VoiceOver focus as a swipe would (HookFocus).
+    static let focusNext = "org.matchday.live.testhooks.focus-next"
+    static let focusPrevious = "org.matchday.live.testhooks.focus-previous"
+    /// FOCUS-001's BACK: run the screen's accessibility escape action (VoiceOver's two-finger Z).
+    static let escape = "org.matchday.live.testhooks.escape"
   }
 
   struct RecordedVote: Equatable, Sendable {
@@ -103,6 +108,13 @@
     return outgoing
   }
 
+  /// How a recorded vote was answered.
+  struct AnswerRecord: Equatable, Sendable {
+    let status: Int?
+    let replay: Bool
+    let error: String?
+  }
+
   typealias VoteAnswer = Result<(HTTPURLResponse, Data), any Error>
   typealias VoteForwarder = @Sendable (URLRequest, @escaping @Sendable (VoteAnswer) -> Void) -> Void
 
@@ -116,6 +128,10 @@
     private var holding = false
     private var held: [@Sendable () -> Void] = []
     private var recorded: [RecordedVote] = []
+    /// The answer to each recorded vote, by its index in `recorded` (absent: no answer yet).
+    private var answers: [Int: AnswerRecord] = [:]
+    /// Bumped by reset: an answer that comes back after a reset belongs to no vote of the new list.
+    private var generation = 0
     private var forwarder: VoteForwarder = VoteHook.overTheNetwork
     private var recordObserver: (@Sendable (RecordedVote) -> Void)?
 
@@ -127,6 +143,30 @@
 
     var votes: [RecordedVote] { lock.withLock { recorded } }
     var heldCount: Int { lock.withLock { held.count } }
+    var isHolding: Bool { lock.withLock { holding } }
+
+    /// What the UI tests read from `testhook-votes` (phase 4C): whether votes
+    /// are held, how many, and every vote request with its Idempotency-Key,
+    /// body and answer (status, Idempotent-Replay, or the network error; null
+    /// while it has none). Keys sorted, so it reads the same every frame.
+    var votesJSON: String {
+      let snapshot: (holding: Bool, held: Int, votes: [RecordedVote], answers: [Int: AnswerRecord]) =
+        lock.withLock { (self.holding, self.held.count, self.recorded, self.answers) }
+      let list: [[String: Any]] = snapshot.votes.enumerated().map { index, vote in
+        let answer = snapshot.answers[index]
+        return [
+          "key": vote.idempotencyKey ?? NSNull(),
+          "body": vote.body ?? NSNull(),
+          "status": answer?.status ?? NSNull(),
+          "replay": answer?.replay ?? false,
+          "error": answer?.error ?? NSNull(),
+        ]
+      }
+      let document: [String: Any] = ["holding": snapshot.holding, "held": snapshot.held, "votes": list]
+      // Plain strings, numbers, booleans and nulls: serialization cannot fail.
+      let data = (try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])) ?? Data()
+      return String(decoding: data, as: UTF8.self)
+    }
 
     /// Keeps every vote request from now on until `release`.
     func hold() { lock.withLock { holding = true } }
@@ -148,6 +188,8 @@
         holding = false
         held.removeAll()
         recorded.removeAll()
+        answers.removeAll()
+        generation += 1
         recordObserver = nil
         self.forwarder = forwarder
       }
@@ -171,6 +213,13 @@
       }
       let (observer, sendNow): ((@Sendable (RecordedVote) -> Void)?, (@Sendable () -> Void)?) = lock.withLock {
         recorded.append(vote)
+        let index = recorded.count - 1
+        let generation = self.generation
+        // The answer is noted before the app sees it, so a test that waits on the app reads it.
+        let deliver: @Sendable (VoteAnswer) -> Void = { [weak self] answer in
+          self?.note(answer, for: index, generation: generation)
+          deliver(answer)
+        }
         if let unreadable {
           return (recordObserver, { deliver(.failure(unreadable)) })
         }
@@ -184,6 +233,18 @@
       }
       observer?(vote)
       sendNow?()
+    }
+
+    private func note(_ answer: VoteAnswer, for index: Int, generation: Int) {
+      let record: AnswerRecord
+      switch answer {
+      case .success(let (response, _)):
+        let replay = response.value(forHTTPHeaderField: "Idempotent-Replay")?.lowercased() == "true"
+        record = AnswerRecord(status: response.statusCode, replay: replay, error: nil)
+      case .failure(let error):
+        record = AnswerRecord(status: nil, replay: false, error: "\(error)")
+      }
+      lock.withLock { if generation == self.generation { answers[index] = record } }
     }
 
     /// The real network: a plain session, without the hook in it.

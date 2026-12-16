@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MatchdayLiveUITests" tests="5" failures="1" errors="0" skipped="1" time="64.000">
+  <testsuite name="VoteTests" tests="1" failures="0" errors="0" skipped="0" time="12.000">
+    <testcase classname="VoteTests" name="test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce" time="12.000"/>
+  </testsuite>
+  <testsuite name="Vote003Tests" tests="2" failures="1" errors="0" skipped="0" time="41.000">
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a" time="20.000"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b" time="21.000">
+      <failure message="Vote003Tests.swift:41: XCTAssertEqual failed: (&quot;1&quot;) is not equal to (&quot;0&quot;)">Vote003Tests.swift:41: XCTAssertEqual failed: ("1") is not equal to ("0")</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="SyncTests" tests="1" failures="0" errors="0" skipped="1" time="0.000">
+    <testcase classname="SyncTests" name="test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce" time="0.000">
+      <skipped message="skipped"/>
+    </testcase>
+  </testsuite>
+  <testsuite name="R11AccessibilityTests" tests="1" failures="0" errors="0" skipped="0" time="11.000">
+    <testcase classname="R11AccessibilityTests" name="test_preMatchHasNoAccessibilityIssues" time="11.000"/>
+  </testsuite>
+</testsuites>

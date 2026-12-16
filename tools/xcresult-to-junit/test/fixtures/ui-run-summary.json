@@ -1,0 +1,16 @@
+{
+  "title": "Test - MatchdayLive",
+  "startTime": 1797000000.0,
+  "finishTime": 1797000112.0,
+  "environmentDescription": "MatchdayLive · Built with iOS 26.5 Simulator",
+  "topInsights": [],
+  "result": "Failed",
+  "totalTestCount": 3,
+  "passedTests": 2,
+  "failedTests": 1,
+  "skippedTests": 0,
+  "expectedFailures": 0,
+  "statistics": [],
+  "devicesAndConfigurations": [],
+  "testFailures": []
+}

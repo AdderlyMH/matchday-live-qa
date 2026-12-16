@@ -5,6 +5,10 @@ import SwiftUI
 @main
 struct MatchdayLiveApp: App {
   @State private var launch: Launch
+  #if DEBUG
+    /// The phase 4C test hooks, only with -MATCHDAY_TEST_HOOKS (ADR 0012).
+    @State private var hooks: TestHookSampler?
+  #endif
 
   init() {
     let process = ProcessInfo.processInfo
@@ -14,16 +18,26 @@ struct MatchdayLiveApp: App {
       frames: DisplayLinkFrames()
     )
     #if DEBUG
-      if case .ready(_, let config) = launch, config.testHooks {
+      var sampler: TestHookSampler?
+      if case .ready(let viewModel, let config) = launch, config.testHooks {
+        let hooks = TestHookSampler { viewModel.screen }
+        TestHookSampler.shared = hooks
+        hooks.start()
         TestHooksControl.listen()
+        sampler = hooks
       }
+      _hooks = State(initialValue: sampler)
     #endif
     _launch = State(initialValue: launch)
   }
 
   var body: some Scene {
     WindowGroup {
-      RootView(launch: launch)
+      #if DEBUG
+        RootView(launch: launch, hooks: hooks)
+      #else
+        RootView(launch: launch)
+      #endif
     }
   }
 }
@@ -31,11 +45,18 @@ struct MatchdayLiveApp: App {
 /// The match screen, the launch error, or nothing while hosting unit tests.
 struct RootView: View {
   let launch: Launch
+  #if DEBUG
+    var hooks: TestHookSampler? = nil
+  #endif
 
   var body: some View {
     switch launch {
     case .ready(let viewModel, _):
-      MatchScreen(viewModel: viewModel)
+      #if DEBUG
+        MatchScreen(viewModel: viewModel, hooks: hooks)
+      #else
+        MatchScreen(viewModel: viewModel)
+      #endif
     case .invalid(let message):
       ConfigErrorView(message: message)
     case .unitTestHost:

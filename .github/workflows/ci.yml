@@ -4,6 +4,16 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Mutation runs (docs/adr/0012, ios/README.md): Actions > CI > Run workflow,
+  # pick the branch, enter one id. Only ios-e2e runs, with that bug applied,
+  # and it is expected to FAIL. Empty: a plain manual run of ios-e2e.
+  workflow_dispatch:
+    inputs:
+      ios_mutation:
+        description: 'iOS mutation to apply before the UI tests (a, b, c, d or e; see ios/mutations/). Empty: none.'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -16,6 +26,7 @@ concurrency:
 jobs:
   node:
     name: Lint, typecheck and test (Node workspaces)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -67,6 +78,7 @@ jobs:
 
   compose-smoke:
     name: Compose stack smoke test
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -108,6 +120,7 @@ jobs:
 
   e2e-tv-web:
     name: tv-web end to end (Puppeteer against the Compose stack)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -178,6 +191,7 @@ jobs:
 
   android-unit:
     name: Android unit tests, lint and debug build (no emulator)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -223,6 +237,7 @@ jobs:
 
   android-e2e:
     name: Android instrumented tests (emulator against the Compose stack)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     # The first runs set the real expectation (docs/adr/0009): emulator download and boot,
     # two Gradle builds and the suite. 45 min bounds a hang.
@@ -326,6 +341,7 @@ jobs:
   # never count as scenario coverage.
   ios-core:
     name: iOS core, network layer and app model (Swift packages on Linux)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container: swift:6.3.3
@@ -348,7 +364,17 @@ jobs:
         run: >-
           swift format lint --strict --recursive
           Core/Package.swift Core/Sources Core/Tests
-          MatchdayLive/Package.swift MatchdayLive/Sources MatchdayLive/Tests
+          MatchdayLive/Package.swift MatchdayLive/Sources MatchdayLive/Tests MatchdayLive/UITests
+
+      # The UI tests compile only on macOS; their names and the no-sleep rule are
+      # checked here, on Linux (npm run ios:ui:check, MatchdayTestKit.SourceRules).
+      - name: UI test sources (scenario test names, no fixed sleeps)
+        working-directory: ios/Core
+        run: |
+          swift build --product matchday-source-rules -Xswiftc -warnings-as-errors
+          rules="$(swift build --show-bin-path)/matchday-source-rules"
+          "$rules" names ../MatchdayLive/UITests ../../test-plan/scenarios
+          "$rules" sleeps ../MatchdayLive/UITests
 
       # --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
       - name: Core and network tests with coverage (JUnit to reports/junit/ios-core/)
@@ -356,7 +382,8 @@ jobs:
         run: |
           mkdir -p ../../reports/junit/ios-core
           swift test -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing \
-            --skip MatchdayNetIntegrationTests --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
+            --skip MatchdayNetIntegrationTests --skip MatchdayTestKitIntegrationTests \
+            --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
 
       - name: Coverage gate (90 % of MatchdayCore and MatchdayNet lines)
         working-directory: ios/Core
@@ -399,6 +426,7 @@ jobs:
   # the UI tests of phase 4C will run live-sim and vote-service with Node here.
   ios-app:
     name: iOS app (Xcode build, unit tests on the simulator, release build)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
     runs-on: macos-latest
     timeout-minutes: 40
     env:
@@ -453,7 +481,8 @@ jobs:
       - name: Package unit tests on macOS (MatchdayCore, MatchdayNet)
         run: |
           set -o pipefail
-          swift test --package-path Core -Xswiftc -warnings-as-errors --skip MatchdayNetIntegrationTests 2>&1 \
+          swift test --package-path Core -Xswiftc -warnings-as-errors \
+            --skip MatchdayNetIntegrationTests --skip MatchdayTestKitIntegrationTests 2>&1 \
             | tee ../reports/ios-app/swift-test-macos.log
 
       - name: Generate the Xcode project
@@ -493,7 +522,8 @@ jobs:
               exit 1
             fi
           done
-          if strings -a "$app/MatchdayLive" | grep -E 'testhooks|VoteRequestInterceptor|MATCHDAY_TEST_HOOKS'; then
+          if strings -a "$app/MatchdayLive" \
+            | grep -E 'testhook|VoteRequestInterceptor|MATCHDAY_TEST_HOOKS|InvariantRecorder|TestHookSampler|FrameInvariants'; then
             echo "::error::the release build contains test hook code"
             exit 1
           fi
@@ -513,14 +543,200 @@ jobs:
           overwrite: true
           retention-days: 14
 
+  # The iOS UI tests (phase 4C, docs/adr/0012): one XCUITest per shared
+  # scenario that lists ios, and the R-11 accessibility audits, on the iPhone
+  # simulator against the REAL live-sim, vote-service and net-switch. No
+  # Docker on macOS runners, so the services run as Node processes with the
+  # environment docker-compose.yml and their Dockerfiles give them (control
+  # APIs on, manual clock, the same ports, a file vote store), bound to the
+  # runner's 127.0.0.1, which the simulator shares. The xcresult becomes
+  # JUnit (tools/xcresult-to-junit) for plan-check. On a workflow_dispatch
+  # with ios_mutation set, one bug from ios/mutations/ is applied first and
+  # this job is expected to fail.
+  ios-e2e:
+    name: iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      # Same pins as ios-app (and XCODEGEN_VERSION as ios/run-swift.mjs).
+      XCODEGEN_VERSION: 2.49.1
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+      SIMULATOR: platform=iOS Simulator,name=iPhone 17,OS=26.5
+      # Passed through the environment, never pasted into a script (input injection).
+      IOS_MUTATION: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_mutation || '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Toolchain and simulators (for diagnosing failures)
+        run: |
+          xcodebuild -version
+          swift --version
+          node --version
+          xcrun simctl list devices available
+          mkdir -p reports/ios-e2e/services reports/junit/ios
+
+      # Before anything is built, so the app and the core under test carry the bug.
+      - name: Apply the mutation (workflow_dispatch with ios_mutation only)
+        if: ${{ env.IOS_MUTATION != '' }}
+        run: |
+          {
+            echo "## iOS mutation run: $IOS_MUTATION"
+            echo
+            echo "This run applies one bug from ios/mutations/ and is expected to FAIL (docs/adr/0012)."
+            echo
+            sed -n '1p' ios/mutations/"$IOS_MUTATION"-*.patch
+          } >> "$GITHUB_STEP_SUMMARY"
+          sh ios/scripts/apply-mutation.sh "$IOS_MUTATION"
+
+      - name: Install XcodeGen (pinned release asset, SHA-256 checked)
+        id: xcodegen
+        run: |
+          dir="$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$dir/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          if ! echo "$XCODEGEN_SHA256  $dir/xcodegen.zip" | shasum -a 256 --check --status; then
+            echo "::error::xcodegen.zip $XCODEGEN_VERSION does not match XCODEGEN_SHA256 (got $(shasum -a 256 "$dir/xcodegen.zip" | cut -d' ' -f1))."
+            exit 1
+          fi
+          unzip -q "$dir/xcodegen.zip" -d "$dir"
+          echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
+          installed="$("$dir/xcodegen/bin/xcodegen" --version)"
+          echo "$installed"
+          if [ "$installed" != "Version: $XCODEGEN_VERSION" ]; then
+            echo "::error::the downloaded xcodegen reports '$installed', not $XCODEGEN_VERSION."
+            exit 1
+          fi
+
+      - name: Install
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+
+      - name: Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)
+        run: >-
+          npm run build --workspace live-sim --workspace vote-service
+          --workspace @matchday/net-switch --workspace @matchday/xcresult-to-junit
+
+      # The environment of docker-compose.yml and the Dockerfiles (CMD node
+      # dist/main.js from the workspace folder, NODE_ENV=production), except
+      # the host: 127.0.0.1 instead of the container's 0.0.0.0, and
+      # vote-service's data folder and live-sim URL, which are local here.
+      - name: Start live-sim, vote-service and net-switch (background, logs in reports/ios-e2e/services)
+        run: |
+          logs="$PWD/reports/ios-e2e/services"
+          mkdir -p "$RUNNER_TEMP/vote-data"
+          (cd live-sim && NODE_ENV=production LIVE_SIM_CONTROL=1 LIVE_SIM_CLOCK=manual LIVE_SIM_HOST=127.0.0.1 \
+            LIVE_SIM_PORT=4000 nohup node dist/main.js > "$logs/live-sim.log" 2>&1 & echo $! > "$RUNNER_TEMP/live-sim.pid")
+          (cd vote-service && NODE_ENV=production VOTE_CONTROL=1 VOTE_HOST=127.0.0.1 VOTE_PORT=4100 \
+            LIVE_SIM_URL=http://127.0.0.1:4000 VOTE_STORE=file VOTE_DATA_DIR="$RUNNER_TEMP/vote-data" \
+            nohup node dist/main.js > "$logs/vote-service.log" 2>&1 & echo $! > "$RUNNER_TEMP/vote-service.pid")
+          nohup node tools/net-switch/dist/main.js > "$logs/net-switch.log" 2>&1 & echo $! > "$RUNNER_TEMP/net-switch.pid"
+
+      # Bounded waits on conditions, no fixed sleep: curl's own retries (60
+      # attempts, one second apart) until each answers; vote-service's
+      # wait-for-seq answers only once it follows live-sim (a 504 is retried).
+      - name: Wait until the services answer
+        run: |
+          retry=(--fail --silent --show-error --retry 60 --retry-delay 1 --retry-connrefused --retry-all-errors)
+          if ! curl "${retry[@]}" http://127.0.0.1:4000/health \
+            || ! curl "${retry[@]}" -X POST -H 'content-type: application/json' \
+              -d '{"seq":0,"timeout_ms":10000}' http://127.0.0.1:4100/control/wait-for-seq \
+            || ! curl "${retry[@]}" http://127.0.0.1:5900/state; then
+            echo "::error::a service never answered; their logs:"
+            for log in reports/ios-e2e/services/*.log; do echo "== $log"; cat "$log"; done
+            exit 1
+          fi
+          echo
+          echo "live-sim, vote-service (following live-sim) and net-switch are up"
+
+      - name: Generate the Xcode project
+        id: generate
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build for testing (Debug, the UI test scheme)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project MatchdayLive.xcodeproj -scheme MatchdayLiveUITests \
+            -configuration Debug -destination "$SIMULATOR" -derivedDataPath build/e2e 2>&1 \
+            | tee ../reports/ios-e2e/xcodebuild-build.log | xcbeautify
+
+      # UI tests only (the MatchdayLiveUITests scheme has no other test target;
+      # -only-testing says it again). Serial, no retries: one failure is a failure.
+      - name: UI tests on the simulator (shared scenarios and R-11 audits)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project MatchdayLive.xcodeproj -scheme MatchdayLiveUITests \
+            -configuration Debug -destination "$SIMULATOR" -derivedDataPath build/e2e \
+            -only-testing:MatchdayLiveUITests -parallel-testing-enabled NO \
+            -resultBundlePath ../reports/ios-e2e/MatchdayLiveUITests.xcresult 2>&1 \
+            | tee ../reports/ios-e2e/xcodebuild-test.log | xcbeautify
+
+      # Always: the raw xcresulttool JSON first (kept even if the conversion
+      # fails, so the fixtures can be corrected), then JUnit for plan-check.
+      - name: xcresult to JUnit (raw JSON to reports/ios-e2e/xcresult-json, JUnit to reports/junit/ios)
+        if: ${{ always() }}
+        run: |
+          bundle=reports/ios-e2e/MatchdayLiveUITests.xcresult
+          if [ ! -d "$bundle" ]; then
+            echo "::error::no result bundle at $bundle: the UI tests did not run, so there is no JUnit (plan-check will say MISSING)"
+            exit 1
+          fi
+          node tools/xcresult-to-junit/dist/main.js bundle "$bundle" reports/junit/ios \
+            --raw-dir reports/ios-e2e/xcresult-json --strict
+
+      - name: Stop the services
+        if: ${{ always() }}
+        run: |
+          for name in net-switch vote-service live-sim; do
+            pid_file="$RUNNER_TEMP/$name.pid"
+            if [ -f "$pid_file" ]; then kill "$(cat "$pid_file")" 2>/dev/null || true; fi
+          done
+
+      # Fixed artifact names with overwrite, so "re-run failed jobs" replaces
+      # them and the plan-check job always finds the newest.
+      - name: Upload JUnit (plan-check reads it)
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-ios
+          path: reports/junit/ios/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+      - name: Upload the result bundle, the raw JSON and the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-failures
+          path: reports/ios-e2e/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
   # The single place that decides scenario coverage: it reads the JUnit of
-  # every active platform (tv-web and android) with the committed config.
+  # every active platform (tv-web, android and ios) with the committed config.
   plan-check:
-    name: Plan check (scenario x platform matrix from tv-web and android)
+    name: Plan check (scenario x platform matrix from tv-web, android and ios)
     runs-on: ubuntu-latest
-    needs: [node, e2e-tv-web, android-e2e]
+    needs: [node, e2e-tv-web, android-e2e, ios-e2e]
     # Also after a failed test job: the matrix shows what failed or is missing.
-    if: ${{ always() }}
+    # Not on a mutation run (workflow_dispatch): that run only proves ios-e2e fails.
+    if: ${{ always() && github.event_name != 'workflow_dispatch' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -552,6 +768,13 @@ jobs:
         with:
           name: junit-android
           path: reports/junit/android
+
+      - name: Download ios JUnit
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-ios
+          path: reports/junit/ios
 
       - name: Report folders found
         run: find reports/junit -name '*.xml' 2>/dev/null | sort || echo "no JUnit reports downloaded"

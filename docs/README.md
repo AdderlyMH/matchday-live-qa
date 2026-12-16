@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 4B (the iOS app, its network layer and the ios-app CI job).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 4C (the iOS UI tests, the ios-e2e CI job, ios active in plan-check, mutation runs).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -17,6 +17,7 @@
   - [0009](adr/0009-android-ci-and-combined-plan-check.md): Android instrumented tests in CI and one combined plan-check job (artifact names and overwrite, a missing report fails, the API 37.2 google_apis_ps16k emulator image, KVM, net-switch on the runner, no AVD cache yet, the SYNC-002 reconnect finding, what only CI proves).
   - [0010](adr/0010-ios-core-package.md): iOS core as a pure Swift package (MatchdayCore, a port of android/core), tested on Linux in the swift:6.3.3 image locally and in CI (Swift 6 language mode, iOS 17 target, transports and the scheduler as protocols, one thread and callbacks, test naming, JUnit in reports/junit/ios-core/, coverage and format gates, the no-Mac constraint and the 4B/4C plan).
   - [0011](adr/0011-ios-app.md): iOS app (MVVM with @Observable over the core, the main-actor bridge, MatchdayNet: URLSession adapters tested on Linux and why WebSockets are proven only on macOS, the app's model compiled and tested on Linux, XcodeGen and why the project is not committed, launch configuration, the Debug-only ATS exception, debug-only test hooks and their Darwin-notification control channel, accessibility focus and announcements, small screens, the ios-app CI job, why no Docker on macOS runners matters in 4C).
+  - [0012](adr/0012-ios-ui-tests.md): iOS UI tests (live-sim, vote-service and net-switch as Node processes on the macOS runner, MatchdayTestKit, in-app hooks because XCUITest cannot see frames or VoiceOver focus, the Darwin-notification controls, xcresult to JUnit and its strictness, the naming rule and its check, the accessibility audits, failure attachments, the Swift 5 UI test target, mutation runs through workflow_dispatch, what differs from Android).
 
 Per-part docs live next to the code:
 
@@ -24,8 +25,9 @@ Per-part docs live next to the code:
 - [vote-service/README.md](../vote-service/README.md): endpoints, voting rules, tally messages, file store, running with and without Docker.
 - [tv-web/README.md](../tv-web/README.md): running the TV client, query settings, D-pad keys, element ids, architecture, tests.
 - [android/README.md](../android/README.md): building and testing the Android client on Windows, running it on the emulator, the instrumented tests (stack, net-switch, permissions, failure artifacts), intent extras, element ids, versions.
-- [ios/README.md](../ios/README.md): the iOS client: layout (MatchdayCore, MatchdayNet, the app), what runs on Windows through Docker (tests, lint, the integration tests against the stack, the XcodeGen check) and what only the macOS runner proves, the test suites and coverage, the CI jobs, what comes in 4C.
+- [ios/README.md](../ios/README.md): the iOS client: layout (MatchdayCore, MatchdayNet, the app), what runs on Windows through Docker (tests, lint, the integration tests against the stack, the XcodeGen check) and what only the macOS runner proves, the test suites and coverage, the CI jobs, the UI tests (steps not followed literally, the uncertain APIs), the mutation runs and how to start them.
 - [tools/net-switch/README.md](../tools/net-switch/README.md): the network switch: switchable proxies in front of live-sim and vote-service, its CLI and control API.
+- [tools/xcresult-to-junit/README.md](../tools/xcresult-to-junit/README.md): the iOS UI test results (xcresulttool JSON) as JUnit for plan-check: commands, what it accepts, why it is strict.
 - [tv-web/e2e/README.md](../tv-web/e2e/README.md): the end-to-end suite: running it (headless or visible), the harness, recorder invariants, the network switch, adding a scenario test, reading failure artifacts.
 - [test-plan/README.md](../test-plan/README.md): the shared scenarios (VOTE, SYNC, FLAG, FOCUS, AXE) and how they are checked.
 - [test-plan/FORMAT.md](../test-plan/FORMAT.md): the scenario format, actions, id rules, active platforms and quarantine.

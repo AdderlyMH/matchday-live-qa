@@ -1,0 +1,49 @@
+{
+  "devices": [],
+  "testNodes": [
+    {
+      "name": "MatchdayLiveUITests",
+      "nodeType": "UI test bundle",
+      "result": "Skipped",
+      "children": [
+        {
+          "name": "R11AccessibilityTests",
+          "nodeType": "Test Suite",
+          "result": "Skipped",
+          "children": [
+            {
+              "name": "testPreMatchHasNoAccessibilityIssues()",
+              "nodeType": "Test Case",
+              "result": "Skipped",
+              "duration": "0s",
+              "children": [
+                {
+                  "name": "Test skipped - the audit needs iOS 17",
+                  "nodeType": "Skip Message"
+                }
+              ]
+            },
+            {
+              "name": "testReconnectingHasNoAccessibilityIssues()",
+              "nodeType": "Test Case",
+              "result": "Skipped"
+            },
+            {
+              "name": "testKnownIssue()",
+              "nodeType": "Test Case",
+              "result": "Expected Failure",
+              "duration": "0.1s",
+              "children": [
+                {
+                  "name": "Expected failure: a known issue",
+                  "nodeType": "Expected Failure"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "testPlanConfigurations": []
+}

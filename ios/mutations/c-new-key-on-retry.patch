@@ -1,0 +1,15 @@
+Mutation c: a retry creates a new Idempotency-Key (R-03).
+Apply with ios/scripts/apply-mutation.sh c (CI: Actions > CI > Run workflow, ios_mutation = c).
+
+diff --git a/ios/Core/Sources/MatchdayCore/VoteFlow.swift b/ios/Core/Sources/MatchdayCore/VoteFlow.swift
+--- a/ios/Core/Sources/MatchdayCore/VoteFlow.swift
++++ b/ios/Core/Sources/MatchdayCore/VoteFlow.swift
+@@ -139,7 +139,7 @@
+         set(.failed(optionId: optionId))
+       } else {
+         cancelRetry = scheduler.schedule(afterMs: backoffDelay(attempt - 1)) { [weak self] in
+-          self?.attempt(optionId, attempt + 1, idempotencyKey)
++          self?.attempt(optionId, attempt + 1, self?.newKey() ?? idempotencyKey)
+         }
+       }
+     }
