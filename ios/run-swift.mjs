@@ -11,13 +11,15 @@
 //   node ios/run-swift.mjs lint           swift format lint --strict, both packages
 //   node ios/run-swift.mjs format         swift format --in-place, both packages
 //   node ios/run-swift.mjs project:check  XcodeGen (built from source on Linux) validates ios/project.yml
-//                                         and generates the project into the container (not the checkout)
+//                                         and generates the project into the container (not the checkout);
+//                                         first checks XCODEGEN_VERSION equals the one in ci.yml
 //
 // The repo is mounted at /repo. Build products go to named Docker volumes, not
 // into the checkout: builds on a Windows bind mount are slow, and the volumes
 // keep them between runs. Remove them with
 // `docker volume rm matchday-ios-build matchday-xcodegen`.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -85,6 +87,7 @@ const tasks = {
   'project:check': {
     workdir: '/repo/ios',
     xcodegen: true,
+    sameXcodegenAsCi: true,
     script: [
       'set -e',
       'xg=/opt/xcodegen/src/.build/release/xcodegen',
@@ -128,6 +131,21 @@ if (task.preflight) {
 }
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The version lives in two places (here and the ios-app job, which downloads
+// that release and checks its SHA-256); this stops them drifting apart.
+if (task.sameXcodegenAsCi) {
+  const ci = readFileSync(resolve(repo, '.github/workflows/ci.yml'), 'utf8');
+  const ciVersion = /^\s*XCODEGEN_VERSION:\s*(\S+)\s*$/m.exec(ci)?.[1];
+  if (ciVersion !== XCODEGEN_VERSION) {
+    console.error(
+      `XcodeGen ${XCODEGEN_VERSION} here, ${ciVersion ?? 'none'} in the ios-app job of ci.yml: ` +
+        'change both (and XCODEGEN_SHA256 in ci.yml).',
+    );
+    process.exit(1);
+  }
+}
+
 const env = Object.entries(task.env ?? {}).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
 const volumes = ['-v', `${repo}:/repo`, '-v', `${BUILD_VOLUME}:/build`];
 if (task.xcodegen) volumes.push('-v', `${XCODEGEN_VOLUME}:/opt/xcodegen`);

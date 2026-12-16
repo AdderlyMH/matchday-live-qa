@@ -403,10 +403,11 @@ jobs:
     timeout-minutes: 40
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-      # Must match XCODEGEN_VERSION in ios/run-swift.mjs.
+      # Must match XCODEGEN_VERSION in ios/run-swift.mjs. A version bump also
+      # changes XCODEGEN_SHA256: the SHA-256 of that release's xcodegen.zip.
       XCODEGEN_VERSION: 2.49.1
+      XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
       SIMULATOR: platform=iOS Simulator,name=iPhone 17,OS=26.5
-      HOMEBREW_NO_INSTALL_CLEANUP: '1'
     defaults:
       run:
         shell: bash
@@ -419,14 +420,30 @@ jobs:
           xcodebuild -version
           swift --version
           xcrun simctl list devices available
+          mkdir -p ../reports/ios-app
 
-      - name: Install XcodeGen (Homebrew, pinned version)
+      # The release asset, not Homebrew: the bottle lags behind releases (it was
+      # 2.49.0 when 2.49.1 was out), and the Linux project check builds exactly
+      # XCODEGEN_VERSION. The zip holds bin/xcodegen (universal) and
+      # share/xcodegen/SettingPresets, which xcodegen finds at ../share next to
+      # its binary, so the layout is kept as it is.
+      - name: Install XcodeGen (pinned release asset, SHA-256 checked)
         run: |
-          brew install xcodegen
-          installed="$(xcodegen --version)"
+          dir="$RUNNER_TEMP/xcodegen-$XCODEGEN_VERSION"
+          mkdir -p "$dir"
+          curl --fail --silent --show-error --location --retry 3 \
+            --output "$dir/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
+          if ! echo "$XCODEGEN_SHA256  $dir/xcodegen.zip" | shasum -a 256 --check --status; then
+            echo "::error::xcodegen.zip $XCODEGEN_VERSION does not match XCODEGEN_SHA256 (got $(shasum -a 256 "$dir/xcodegen.zip" | cut -d' ' -f1))."
+            exit 1
+          fi
+          unzip -q "$dir/xcodegen.zip" -d "$dir"
+          echo "$dir/xcodegen/bin" >> "$GITHUB_PATH"
+          installed="$("$dir/xcodegen/bin/xcodegen" --version)"
           echo "$installed"
           if [ "$installed" != "Version: $XCODEGEN_VERSION" ]; then
-            echo "::error::Homebrew installed '$installed'; the project pins $XCODEGEN_VERSION. Update XCODEGEN_VERSION here and in ios/run-swift.mjs (ADR 0011)."
+            echo "::error::the downloaded xcodegen reports '$installed', not $XCODEGEN_VERSION."
             exit 1
           fi
 
@@ -435,7 +452,6 @@ jobs:
       - name: Package unit tests on macOS (MatchdayCore, MatchdayNet)
         run: |
           set -o pipefail
-          mkdir -p ../reports/ios-app
           swift test --package-path Core -Xswiftc -warnings-as-errors --skip MatchdayNetIntegrationTests 2>&1 \
             | tee ../reports/ios-app/swift-test-macos.log
 
@@ -460,7 +476,14 @@ jobs:
       - name: The release app contains no test hook
         run: |
           app=build/release/Build/Products/Release-iphonesimulator/MatchdayLive.app
-          if strings "$app/MatchdayLive" | grep -E 'testhooks|VoteRequestInterceptor|MATCHDAY_TEST_HOOKS'; then
+          # Without these, a wrong path would make both checks below pass.
+          for file in "$app/MatchdayLive" "$app/Info.plist"; do
+            if [ ! -f "$file" ]; then
+              echo "::error::missing $file: the release product path changed"
+              exit 1
+            fi
+          done
+          if strings -a "$app/MatchdayLive" | grep -E 'testhooks|VoteRequestInterceptor|MATCHDAY_TEST_HOOKS'; then
             echo "::error::the release build contains test hook code"
             exit 1
           fi
