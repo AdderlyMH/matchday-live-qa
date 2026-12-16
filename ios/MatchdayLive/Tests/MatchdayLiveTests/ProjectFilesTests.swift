@@ -1,0 +1,69 @@
+import Foundation
+import XCTest
+
+@testable import MatchdayLive
+
+/// The app's committed files, checked like android's CleartextConfigTest:
+/// cleartext HTTP is allowed only in the debug Info.plist, only for local
+/// networking, never arbitrary loads; and no test or app source sleeps.
+final class ProjectFilesTests: XCTestCase {
+  #if os(Linux)
+    /// ios/MatchdayLive, from this file's path (ios/MatchdayLive/Tests/MatchdayLiveTests/…).
+    private let appDir = URL(fileURLWithPath: #filePath)
+      .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+
+    private func plist(_ name: String) throws -> [String: Any] {
+      let data = try Data(contentsOf: appDir.appendingPathComponent(name))
+      return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
+    }
+
+    func test_cleartextIsOnlyForLocalNetworkingAndOnlyInTheDebugInfoPlist() throws {
+      let release = try plist("Info.plist")
+      let debug = try plist("Info-Debug.plist")
+      XCTAssertNil(release["NSAppTransportSecurity"], "release allows no cleartext")
+      let ats = try XCTUnwrap(debug["NSAppTransportSecurity"] as? [String: Any])
+      XCTAssertEqual(Set(ats.keys), ["NSAllowsLocalNetworking"])
+      XCTAssertEqual(ats["NSAllowsLocalNetworking"] as? Bool, true)
+      // Otherwise the two are the same file.
+      var rest = debug
+      rest["NSAppTransportSecurity"] = nil
+      XCTAssertEqual(NSDictionary(dictionary: rest), NSDictionary(dictionary: release))
+    }
+
+    func test_theAppIsPortraitOnlyAndHasALaunchScreen() throws {
+      let release = try plist("Info.plist")
+      XCTAssertEqual(release["UISupportedInterfaceOrientations"] as? [String], ["UIInterfaceOrientationPortrait"])
+      XCTAssertNotNil(release["UILaunchScreen"])
+    }
+
+    func test_noAppSourceOrTestSleepsOrStartsARealTimer() throws {
+      let banned = try NSRegularExpression(
+        pattern: #"\b(u?sleep|nanosleep)\s*\(|Thread\.sleep|Task\.sleep|asyncAfter|Timer\.|waitForTimeout"#
+      )
+      let me = URL(fileURLWithPath: #filePath).lastPathComponent
+      var offenders: [String] = []
+      var scanned = 0
+      for folder in ["Sources", "Tests"] {
+        let walker = FileManager.default.enumerator(
+          at: appDir.appendingPathComponent(folder), includingPropertiesForKeys: nil)
+        for case let url as URL in walker?.allObjects ?? []
+        where url.pathExtension == "swift" && url.lastPathComponent != me {
+          scanned += 1
+          let text = try String(contentsOf: url, encoding: .utf8)
+          if banned.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil {
+            offenders.append(url.lastPathComponent)
+          }
+        }
+      }
+      XCTAssertGreaterThan(scanned, 10)
+      XCTAssertEqual(offenders, [])
+    }
+  #else
+    /// In the app (simulator, Debug): the Info.plist the app runs with is the debug one.
+    func test_theDebugAppAllowsOnlyLocalNetworkingCleartext() throws {
+      let ats = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "NSAppTransportSecurity") as? [String: Any])
+      XCTAssertEqual(ats["NSAllowsLocalNetworking"] as? Bool, true)
+      XCTAssertNil(ats["NSAllowsArbitraryLoads"])
+    }
+  #endif
+}

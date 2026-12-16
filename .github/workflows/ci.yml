@@ -314,21 +314,25 @@ jobs:
         if: ${{ always() }}
         run: docker compose down -v
 
-  # The iOS client's logic (phase 4A, docs/adr/0010): a pure Swift package,
-  # tested on Linux in the same image `npm run ios:test` uses locally
-  # (ios/run-swift.mjs SWIFT_IMAGE: keep the two tags equal). No macOS runner.
-  # Its JUnit goes to reports/junit/ios-core/: plan-check reads only
-  # reports/junit/ios/ (the simulator tests of phase 4C), so unit tests never
-  # count as scenario coverage.
+  # The iOS client's logic and network layer (phases 4A and 4B, docs/adr/0010
+  # and 0011): Swift packages tested on Linux in the same image `npm run
+  # ios:test` uses locally (ios/run-swift.mjs SWIFT_IMAGE: keep the two tags
+  # equal). ios/Core holds MatchdayCore and MatchdayNet; ios/MatchdayLive's
+  # Package.swift compiles the app's platform-neutral code (Sources/Model) and
+  # runs the app's unit tests. MatchdayNetIntegrationTests needs the Compose
+  # stack and is skipped here (npm run ios:test:net, local only for now).
+  # JUnit goes to reports/junit/ios-core/ and ios-app-linux/: plan-check reads
+  # only reports/junit/ios/ (the simulator tests of phase 4C), so unit tests
+  # never count as scenario coverage.
   ios-core:
-    name: iOS core (Swift package on Linux)
+    name: iOS core, network layer and app model (Swift packages on Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     container: swift:6.3.3
     defaults:
       run:
         shell: bash
-        working-directory: ios/Core
+        working-directory: ios
     steps:
       - uses: actions/checkout@v7
 
@@ -336,23 +340,43 @@ jobs:
         run: swift --version
 
       - name: Build (Swift 6 language mode, warnings are errors)
-        run: swift build --build-tests -Xswiftc -warnings-as-errors
+        run: |
+          swift build --package-path Core --build-tests -Xswiftc -warnings-as-errors
+          swift build --package-path MatchdayLive --build-tests -Xswiftc -warnings-as-errors
 
       - name: Format lint (swift format lint --strict)
-        run: swift format lint --strict --recursive Package.swift Sources Tests
+        run: >-
+          swift format lint --strict --recursive
+          Core/Package.swift Core/Sources Core/Tests
+          MatchdayLive/Package.swift MatchdayLive/Sources MatchdayLive/Tests
 
       # --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
-      - name: Tests with coverage (JUnit to reports/junit/ios-core/)
+      - name: Core and network tests with coverage (JUnit to reports/junit/ios-core/)
+        working-directory: ios/Core
         run: |
           mkdir -p ../../reports/junit/ios-core
           swift test -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing \
-            --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
+            --skip MatchdayNetIntegrationTests --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
 
-      - name: Coverage gate (90 % of MatchdayCore lines)
+      - name: Coverage gate (90 % of MatchdayCore and MatchdayNet lines)
+        working-directory: ios/Core
         run: |
           set -o pipefail
           mkdir -p ../../reports/ios-core
-          sh ../scripts/coverage-check.sh .build 90 | tee ../../reports/ios-core/coverage.txt
+          sh ../scripts/coverage-check.sh .build 90 Sources | tee ../../reports/ios-core/coverage-core.txt
+
+      - name: App model tests on Linux with coverage (JUnit to reports/junit/ios-app-linux/)
+        working-directory: ios/MatchdayLive
+        run: |
+          mkdir -p ../../reports/junit/ios-app-linux
+          swift test -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing \
+            --xunit-output ../../reports/junit/ios-app-linux/MatchdayLive.xml
+
+      - name: Coverage gate (90 % of the app's Sources/Model lines)
+        working-directory: ios/MatchdayLive
+        run: |
+          set -o pipefail
+          sh ../scripts/coverage-check.sh .build 90 Sources/Model | tee ../../reports/ios-core/coverage-app-model.txt
 
       - name: Upload reports
         if: ${{ always() }}
@@ -361,7 +385,97 @@ jobs:
           name: ios-core-reports
           path: |
             reports/junit/ios-core/
+            reports/junit/ios-app-linux/
             reports/ios-core/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+  # The iOS app (phase 4B, docs/adr/0011): generated with XcodeGen, built with
+  # Xcode and unit-tested on a simulator. macos-latest is macos-26 (arm64);
+  # Xcode 26.6 is its default (pinned here through DEVELOPER_DIR, so a new
+  # default cannot change the build without a commit), with iPhone 17 on iOS
+  # 26.5. The simulator is named, not given by id. No Docker on macOS runners:
+  # the UI tests of phase 4C will run live-sim and vote-service with Node here.
+  ios-app:
+    name: iOS app (Xcode build, unit tests on the simulator, release build)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      # Must match XCODEGEN_VERSION in ios/run-swift.mjs.
+      XCODEGEN_VERSION: 2.49.1
+      SIMULATOR: platform=iOS Simulator,name=iPhone 17,OS=26.5
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    defaults:
+      run:
+        shell: bash
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Toolchain and simulators (for diagnosing failures)
+        run: |
+          xcodebuild -version
+          swift --version
+          xcrun simctl list devices available
+
+      - name: Install XcodeGen (Homebrew, pinned version)
+        run: |
+          brew install xcodegen
+          installed="$(xcodegen --version)"
+          echo "$installed"
+          if [ "$installed" != "Version: $XCODEGEN_VERSION" ]; then
+            echo "::error::Homebrew installed '$installed'; the project pins $XCODEGEN_VERSION. Update XCODEGEN_VERSION here and in ios/run-swift.mjs (ADR 0011)."
+            exit 1
+          fi
+
+      # The Linux job runs these too; here they run on Apple's Foundation and
+      # URLSession (the real WebSocket task, the stub URLProtocol, JSONDecoder).
+      - name: Package unit tests on macOS (MatchdayCore, MatchdayNet)
+        run: |
+          set -o pipefail
+          mkdir -p ../reports/ios-app
+          swift test --package-path Core -Xswiftc -warnings-as-errors --skip MatchdayNetIntegrationTests 2>&1 \
+            | tee ../reports/ios-app/swift-test-macos.log
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Unit tests on the simulator (Debug, code coverage)
+        run: |
+          set -o pipefail
+          xcodebuild test -project MatchdayLive.xcodeproj -scheme MatchdayLive -configuration Debug \
+            -destination "$SIMULATOR" -resultBundlePath ../reports/ios-app/MatchdayLive.xcresult \
+            -enableCodeCoverage YES 2>&1 | tee ../reports/ios-app/xcodebuild-test.log | xcbeautify
+
+      - name: Release build (generic simulator, no test hooks)
+        run: |
+          set -o pipefail
+          xcodebuild build -project MatchdayLive.xcodeproj -scheme MatchdayLive -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/release 2>&1 \
+            | tee ../reports/ios-app/xcodebuild-release.log | xcbeautify
+
+      # #if DEBUG keeps the hook out of release; this checks the binary, not the source.
+      - name: The release app contains no test hook
+        run: |
+          app=build/release/Build/Products/Release-iphonesimulator/MatchdayLive.app
+          if strings "$app/MatchdayLive" | grep -E 'testhooks|VoteRequestInterceptor|MATCHDAY_TEST_HOOKS'; then
+            echo "::error::the release build contains test hook code"
+            exit 1
+          fi
+          if /usr/libexec/PlistBuddy -c 'Print :NSAppTransportSecurity' "$app/Info.plist" 2>/dev/null; then
+            echo "::error::the release Info.plist has an ATS exception"
+            exit 1
+          fi
+          echo "release: no test hook, no ATS exception"
+
+      - name: Upload the result bundle and the logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-app-reports
+          path: reports/ios-app/
           if-no-files-found: warn
           overwrite: true
           retention-days: 14

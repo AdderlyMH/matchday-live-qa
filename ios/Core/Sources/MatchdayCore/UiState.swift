@@ -10,6 +10,14 @@ public struct PollOptionView: Sendable, Equatable {
   public var percent: Int
   /// The member's vote (sending, counted, or the one already on record).
   public var chosen: Bool
+
+  public init(id: String, label: String, count: Int, percent: Int, chosen: Bool) {
+    self.id = id
+    self.label = label
+    self.count = count
+    self.percent = percent
+    self.chosen = chosen
+  }
 }
 
 public enum PollPanelPhase: Sendable, Equatable {
@@ -25,6 +33,26 @@ public struct PollView: Sendable, Equatable {
   public var countdown: String
   public var voteStatus: String
   public var selectable: Bool
+
+  public init(
+    id: String,
+    question: String,
+    phase: PollPanelPhase,
+    options: [PollOptionView],
+    total: Int,
+    countdown: String,
+    voteStatus: String,
+    selectable: Bool
+  ) {
+    self.id = id
+    self.question = question
+    self.phase = phase
+    self.options = options
+    self.total = total
+    self.countdown = countdown
+    self.voteStatus = voteStatus
+    self.selectable = selectable
+  }
 }
 
 public struct MatchView: Sendable, Equatable {
@@ -36,6 +64,26 @@ public struct MatchView: Sendable, Equatable {
   public var awayScore: Int
   public var clock: String
   public var period: String
+
+  public init(
+    homeName: String,
+    awayName: String,
+    homeShort: String,
+    awayShort: String,
+    homeScore: Int,
+    awayScore: Int,
+    clock: String,
+    period: String
+  ) {
+    self.homeName = homeName
+    self.awayName = awayName
+    self.homeShort = homeShort
+    self.awayShort = awayShort
+    self.homeScore = homeScore
+    self.awayScore = awayScore
+    self.clock = clock
+    self.period = period
+  }
 }
 
 public let playerPlaying = "playing"
@@ -53,6 +101,27 @@ public struct UiState: Sendable, Equatable {
   public var focus = FocusPlan.fallback
   /// Text of the polite announcer (goals, a poll opening).
   public var announcement = ""
+
+  /// Public so the app and its tests (other modules) can build a screen state.
+  public init(
+    connectionDown: Bool = true,
+    match: MatchView? = nil,
+    playerState: String = playerPlaying,
+    adVisible: Bool = false,
+    poll: PollView? = nil,
+    feed: [FeedItem] = [],
+    focus: String = FocusPlan.fallback,
+    announcement: String = ""
+  ) {
+    self.connectionDown = connectionDown
+    self.match = match
+    self.playerState = playerState
+    self.adVisible = adVisible
+    self.poll = poll
+    self.feed = feed
+    self.focus = focus
+    self.announcement = announcement
+  }
 }
 
 public struct ViewInput: Sendable, Equatable {

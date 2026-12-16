@@ -8,3 +8,10 @@
 *.profdata
 # Package.resolved is NOT ignored: MatchdayCore has no dependencies today, so
 # none is written; when one is added, the resolved versions are committed.
+# The Xcode project is generated from ios/project.yml by XcodeGen (ADR 0011):
+# never committed, regenerated on every CI run.
+*.xcodeproj/
+*.xcworkspace/
+# xcodebuild output when run by hand (CI writes to reports/ios-app/).
+DerivedData/
+*.xcresult

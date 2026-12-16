@@ -18,6 +18,13 @@ public struct VoteRequest: Sendable, Equatable {
   public var memberId: String
   public var optionId: String
   public var idempotencyKey: String
+
+  public init(pollId: String, memberId: String, optionId: String, idempotencyKey: String) {
+    self.pollId = pollId
+    self.memberId = memberId
+    self.optionId = optionId
+    self.idempotencyKey = idempotencyKey
+  }
 }
 
 public struct VoteResponse: Sendable, Equatable {
