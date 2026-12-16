@@ -150,6 +150,7 @@ class MatchdayRule : TestRule {
                 },
                 liveMessageTap = wire::record,
             )
+        SystemDialogs.closeErrorDialogs()
         recorder.start()
         started = true
         val intent =

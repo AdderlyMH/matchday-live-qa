@@ -43,7 +43,7 @@ Then drive the show from PowerShell with the control API, as in [tv-web's README
 
 ## Instrumented tests (phase 3B)
 
-One test per shared scenario that lists android (eleven tests for ten scenarios: VOTE-003 runs `__a` and `__b`), plus the frame recorder self-test and the R-11 accessibility checks, run on the emulator against the real Compose stack. From the repo root, in PowerShell:
+One test per shared scenario that lists android (eleven tests for ten scenarios: VOTE-003 runs `__a` and `__b`), plus the frame recorder self-test, the R-11 accessibility checks and the R-11 small-screen layout checks, run on the emulator against the real Compose stack. From the repo root, in PowerShell:
 
 ```powershell
 npm run compose:up                                  # live-sim :4000, vote-service :4100
@@ -63,6 +63,18 @@ The script turns the three animation scales off (and back on afterwards, also on
 - **Waits:** `composeRule.waitUntil` on a condition (20 s only bounds a hang), vote-service `wait-for-seq` after every clock advance, and the wire tap (a WebSocket message reached the app).
 - **Invariants:** a frame recorder checks every frame of every test: never the ad overlay and the poll panel together, never no focus once ready, never a duplicate feed item, no uncaught exception.
 - **Harness** (`app/src/androidTest/.../e2e/harness`): `MatchdayRule` (permission, Compose rule, artifacts, session start and cleanup), `FrameRecorder`, `VoteTraffic` (records vote attempts, holds vote requests), `WireTap`, `FailureArtifacts`, `Ui`. Debug hooks in the app: `AppGraphs.override` (OkHttp interceptors, `liveMessageTap`).
+
+### Small screens (phase 3D)
+
+`R11SmallScreenLayoutTest` (R-11) runs on the CI emulator's screen, 320x640 at 160 dpi, set by `ScreenOverrideRule` (`wm size` and `wm density` through UiAutomation, restored afterwards; nothing changes when the screen already has that size, as on CI). With a poll open and with its results showing it checks that the feed keeps at least one full row with the newest row fully visible, that every poll control can be brought into view, and that the Accessibility Test Framework reports nothing. Try another screen or font scale without code changes:
+
+```powershell
+npm run android:test:instrumented -- "-Pandroid.testInstrumentationRunnerArguments.class=org.matchday.live.e2e.R11SmallScreenLayoutTest" "-Pandroid.testInstrumentationRunnerArguments.screen=240x400@120" "-Pandroid.testInstrumentationRunnerArguments.fontScale=1.3"
+```
+
+The layout rule (the feed keeps 96 dp, the poll scrolls inside itself when short) is in [ADR 0007](../docs/adr/0007-android-client.md). On the Pixel_10_Pro image the system launcher crashes when the display size changes; the session closes a system "keeps stopping" dialog that holds focus before it starts the app, and logs it (`MatchdayE2E`).
+
+![320x640 with a poll open: before](../docs/img/android-small-before.png) ![after](../docs/img/android-small-after.png)
 
 ## CI (phase 3C)
 
