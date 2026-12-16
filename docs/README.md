@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 3C (Android CI and the combined plan-check job).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 4A (the iOS core Swift package).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -15,6 +15,7 @@
   - [0007](adr/0007-android-client.md): Android client (port of tv-web, `:core` and `:app` modules, one thread, manual DI with a debug-only hook, debug-only cleartext, Back handling, accessibility naming rule).
   - [0008](adr/0008-android-instrumented-harness.md): Android instrumented test harness (the emulator reaches the host at 10.0.2.2, the shared net-switch tool, OkHttp interceptors for held and recorded votes, the frame recorder, the name rule and the two verify tasks, ACCESS_LOCAL_NETWORK, failure artifacts).
   - [0009](adr/0009-android-ci-and-combined-plan-check.md): Android instrumented tests in CI and one combined plan-check job (artifact names and overwrite, a missing report fails, the API 37.2 google_apis_ps16k emulator image, KVM, net-switch on the runner, no AVD cache yet, the SYNC-002 reconnect finding, what only CI proves).
+  - [0010](adr/0010-ios-core-package.md): iOS core as a pure Swift package (MatchdayCore, a port of android/core), tested on Linux in the swift:6.3.3 image locally and in CI (Swift 6 language mode, iOS 17 target, transports and the scheduler as protocols, one thread and callbacks, test naming, JUnit in reports/junit/ios-core/, coverage and format gates, the no-Mac constraint and the 4B/4C plan).
 
 Per-part docs live next to the code:
 
@@ -22,6 +23,7 @@ Per-part docs live next to the code:
 - [vote-service/README.md](../vote-service/README.md): endpoints, voting rules, tally messages, file store, running with and without Docker.
 - [tv-web/README.md](../tv-web/README.md): running the TV client, query settings, D-pad keys, element ids, architecture, tests.
 - [android/README.md](../android/README.md): building and testing the Android client on Windows, running it on the emulator, the instrumented tests (stack, net-switch, permissions, failure artifacts), intent extras, element ids, versions.
+- [ios/README.md](../ios/README.md): the iOS core package MatchdayCore: running its tests, lint and format on Windows through Docker, the test suites, coverage and the mutation proof, what comes in 4B and 4C.
 - [tools/net-switch/README.md](../tools/net-switch/README.md): the network switch: switchable proxies in front of live-sim and vote-service, its CLI and control API.
 - [tv-web/e2e/README.md](../tv-web/e2e/README.md): the end-to-end suite: running it (headless or visible), the harness, recorder invariants, the network switch, adding a scenario test, reading failure artifacts.
 - [test-plan/README.md](../test-plan/README.md): the shared scenarios (VOTE, SYNC, FLAG, FOCUS, AXE) and how they are checked.

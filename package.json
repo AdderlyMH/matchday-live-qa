@@ -30,7 +30,10 @@
     "net-switch": "npm run build --workspace @matchday/net-switch --silent && node tools/net-switch/dist/main.js",
     "android:test": "node android/run-gradle.mjs test",
     "android:build": "node android/run-gradle.mjs assembleDebug",
-    "android:test:instrumented": "node android/run-instrumented.mjs"
+    "android:test:instrumented": "node android/run-instrumented.mjs",
+    "ios:test": "node ios/run-swift.mjs test",
+    "ios:lint": "node ios/run-swift.mjs lint",
+    "ios:format": "node ios/run-swift.mjs format"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
