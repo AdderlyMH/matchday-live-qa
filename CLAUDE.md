@@ -11,11 +11,11 @@ Matchday Live is an invented live-sports companion app, used as a senior SDET po
 5. **No fix without a repro.** Before fixing a bug, write a test that fails because of it. The fix makes it pass.
 6. **Label every failure** as `product`, `test`, `environment` or `infra`, with the evidence.
 7. **Never skip, disable or loosen a test to get green.** No `.skip`, `@Ignore`, `XCTSkip`, wider timeouts or weaker assertions to make CI pass. If a test must be quarantined, it needs an issue, an owner and an expiry date.
-8. **Windows and PowerShell are the dev environment.** Write commands and scripts that work in PowerShell; use cross-platform npm scripts. iOS is built and tested only on GitHub's macOS runners.
+8. **Windows and PowerShell are the dev environment.** Write commands and scripts that work in PowerShell; use cross-platform npm scripts. iOS: the core and the network layer (`ios/Core`) and the app's platform-neutral code (`ios/MatchdayLive/Sources/Model`) build and test on Linux in Docker (`npm run ios:test`); the app itself, its simulator tests and the UI tests build and run only on GitHub's macOS runners.
 9. **Never commit secrets.** No tokens, keys or `.env` files. `.claude/settings.local.json` stays local.
 10. **Use `git push --set-upstream`**, not `-u`.
 11. **Free services only.**
 
 ## Layout
 
-`live-sim/`, `vote-service/` (Node 24 + TypeScript) · `tv-web/` (React + Vite) · `android/` (Kotlin + Compose) · `ios/` (Swift: `ios/Core` is the MatchdayCore package, tested on Linux in Docker; the SwiftUI app comes in 4B) · `test-plan/` (shared scenarios, plan-check) · `tools/` (net-switch: the network switch for end-to-end tests) · `contracts/` · `chaos/` · `metrics/` · `agents/` · `docs/`.
+`live-sim/`, `vote-service/` (Node 24 + TypeScript) · `tv-web/` (React + Vite) · `android/` (Kotlin + Compose) · `ios/` (Swift: `ios/Core` holds MatchdayCore and MatchdayNet, tested on Linux in Docker; `ios/MatchdayLive` is the SwiftUI app, generated with XcodeGen from `ios/project.yml`) · `test-plan/` (shared scenarios, plan-check) · `tools/` (net-switch: the network switch for end-to-end tests) · `contracts/` · `chaos/` · `metrics/` · `agents/` · `docs/`.

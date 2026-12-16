@@ -32,8 +32,10 @@
     "android:build": "node android/run-gradle.mjs assembleDebug",
     "android:test:instrumented": "node android/run-instrumented.mjs",
     "ios:test": "node ios/run-swift.mjs test",
+    "ios:test:net": "node ios/run-swift.mjs test:net",
     "ios:lint": "node ios/run-swift.mjs lint",
-    "ios:format": "node ios/run-swift.mjs format"
+    "ios:format": "node ios/run-swift.mjs format",
+    "ios:project:check": "node ios/run-swift.mjs project:check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

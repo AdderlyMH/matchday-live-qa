@@ -34,6 +34,14 @@ public struct FeedItem: Sendable, Equatable {
   public var at: Int
   public var kind: FeedKind
   public var text: String
+
+  public init(id: String, seq: Int, at: Int, kind: FeedKind, text: String) {
+    self.id = id
+    self.seq = seq
+    self.at = at
+    self.kind = kind
+    self.text = text
+  }
 }
 
 public struct MatchState: Sendable, Equatable {

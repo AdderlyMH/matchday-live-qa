@@ -2,9 +2,12 @@ import Foundation
 import XCTest
 
 /// CLAUDE.md rule 4 for this package (the Swift side of android's
-/// `verifyNoFixedSleeps`): no source or test file sleeps, waits on a real
-/// timer or delays work on a real queue. Time moves only through the
-/// `Scheduler` protocol, which the tests drive by hand (`VirtualTime`).
+/// `verifyNoFixedSleeps`): no MatchdayCore source and no test file of the
+/// package (MatchdayCore, MatchdayNet and the integration tests) sleeps, waits
+/// on a real timer or delays work on a real queue. Core time moves only
+/// through the `Scheduler` protocol, which the tests drive by hand
+/// (`VirtualTime`); the network tests wait on XCTest expectations. MatchdayNet's
+/// own sources are not scanned: its QueueScheduler is the real timer.
 final class NoFixedSleepsTests: XCTestCase {
   func test_noFileSleepsOrStartsARealTimer() throws {
     let banned = try NSRegularExpression(
@@ -12,9 +15,10 @@ final class NoFixedSleepsTests: XCTestCase {
         #"\b(u?sleep|nanosleep)\s*\(|Thread\.sleep|Task\.sleep|asyncAfter|Timer\.|RunLoop|DispatchSourceTimer|waitForTimeout"#
     )
     let me = URL(fileURLWithPath: #filePath).lastPathComponent
+    let allTests = SourceFiles.packageDir.appendingPathComponent("Tests")
     let files =
       try SourceFiles.swiftFiles(in: SourceFiles.mainSources)
-      + SourceFiles.swiftFiles(in: SourceFiles.testsDir).filter { $0.lastPathComponent != me }
+      + SourceFiles.swiftFiles(in: allTests).filter { $0.lastPathComponent != me }
     XCTAssertGreaterThan(files.count, 10, "sources not found")
     var offenders: [String] = []
     for url in files {

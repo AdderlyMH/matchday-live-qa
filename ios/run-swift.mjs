@@ -1,62 +1,167 @@
-// Runs the MatchdayCore Swift package's checks in the official Swift Docker
+// Runs the iOS checks that do not need a Mac, in the official Swift Docker
 // image, so they work on Windows (no Swift toolchain needed) and give the same
 // result as the ios-core CI job, which uses the same image as its container.
-// Used by the root npm scripts ios:test, ios:lint and ios:format.
+// Used by the root npm scripts:
 //
-//   node ios/run-swift.mjs test     swift test with coverage and JUnit, then the 90 % line gate
-//   node ios/run-swift.mjs lint     swift format lint --strict
-//   node ios/run-swift.mjs format   swift format --in-place
+//   node ios/run-swift.mjs test           unit tests with coverage and JUnit, both packages, 90 % line gates:
+//                                         ios/Core (MatchdayCore, MatchdayNet) and the app's Linux check
+//                                         (ios/MatchdayLive: Sources/Model and MatchdayLiveTests)
+//   node ios/run-swift.mjs test:net       MatchdayNet against the Compose stack (npm run compose:up first),
+//                                         reached from the container through host.docker.internal
+//   node ios/run-swift.mjs lint           swift format lint --strict, both packages
+//   node ios/run-swift.mjs format         swift format --in-place, both packages
+//   node ios/run-swift.mjs project:check  XcodeGen (built from source on Linux) validates ios/project.yml
+//                                         and generates the project into the container (not the checkout);
+//                                         first checks XCODEGEN_VERSION equals the one in ci.yml
 //
-// The repo is mounted at /repo. Build products go to a named Docker volume
-// (matchday-ios-core-build), not into the checkout: builds on a Windows bind
-// mount are slow, and the volume keeps them between runs. Remove it with
-// `docker volume rm matchday-ios-core-build`.
+// The repo is mounted at /repo. Build products go to named Docker volumes, not
+// into the checkout: builds on a Windows bind mount are slow, and the volumes
+// keep them between runs. Remove them with
+// `docker volume rm matchday-ios-build matchday-xcodegen`.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Must match the ios-core job's container in .github/workflows/ci.yml (ADR 0010). */
 export const SWIFT_IMAGE = 'swift:6.3.3';
-const BUILD_VOLUME = 'matchday-ios-core-build';
-/** JUnit for the package's unit tests. Not reports/junit/ios: plan-check reads that one (phase 4C). */
-const JUNIT_DIR = '/repo/reports/junit/ios-core';
+/** Must match XCODEGEN_VERSION in the ios-app job of .github/workflows/ci.yml (ADR 0011). */
+export const XCODEGEN_VERSION = '2.49.1';
+const BUILD_VOLUME = 'matchday-ios-build';
+const XCODEGEN_VOLUME = 'matchday-xcodegen';
+/** JUnit for unit tests. Not reports/junit/ios: plan-check reads that one (phase 4C). */
+const JUNIT_CORE = '/repo/reports/junit/ios-core';
+const JUNIT_APP = '/repo/reports/junit/ios-app-linux';
+const JUNIT_NET = '/repo/reports/junit/ios-net';
 const MIN_LINE_COVERAGE = '90';
+const LIVE_SIM = 'http://127.0.0.1:4000';
+const VOTE_SERVICE = 'http://127.0.0.1:4100';
 
-const formatPaths = 'Package.swift Sources Tests';
-const commands = {
-  test: [
-    'set -e',
-    `rm -rf ${JUNIT_DIR} && mkdir -p ${JUNIT_DIR}`,
-    // --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
-    `swift test --scratch-path /build -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing --xunit-output ${JUNIT_DIR}/MatchdayCore.xml`,
-    `sh ../scripts/coverage-check.sh /build ${MIN_LINE_COVERAGE}`,
-  ].join('\n'),
-  lint: `swift format lint --strict --recursive ${formatPaths}`,
-  format: `swift format --in-place --recursive ${formatPaths}`,
+// --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
+const swiftTest = (scratch, junit, extra) =>
+  `swift test --scratch-path ${scratch} -Xswiftc -warnings-as-errors --parallel --disable-swift-testing ` +
+  `--xunit-output ${junit} ${extra}`;
+
+const formatPaths = [
+  'Core/Package.swift',
+  'Core/Sources',
+  'Core/Tests',
+  'MatchdayLive/Package.swift',
+  'MatchdayLive/Sources',
+  'MatchdayLive/Tests',
+].join(' ');
+
+const tasks = {
+  test: {
+    workdir: '/repo/ios',
+    script: [
+      'set -e',
+      `rm -rf ${JUNIT_CORE} ${JUNIT_APP} && mkdir -p ${JUNIT_CORE} ${JUNIT_APP}`,
+      'cd Core',
+      swiftTest(
+        '/build/core',
+        `${JUNIT_CORE}/MatchdayCore.xml`,
+        '--enable-code-coverage --skip MatchdayNetIntegrationTests',
+      ),
+      `sh ../scripts/coverage-check.sh /build/core ${MIN_LINE_COVERAGE} Sources`,
+      'cd ../MatchdayLive',
+      swiftTest('/build/app', `${JUNIT_APP}/MatchdayLive.xml`, '--enable-code-coverage'),
+      `sh ../scripts/coverage-check.sh /build/app ${MIN_LINE_COVERAGE} Sources/Model`,
+    ],
+  },
+  'test:net': {
+    workdir: '/repo/ios/Core',
+    env: {
+      MATCHDAY_LIVE_URL: process.env.MATCHDAY_LIVE_URL ?? 'http://host.docker.internal:4000',
+      MATCHDAY_VOTE_URL: process.env.MATCHDAY_VOTE_URL ?? 'http://host.docker.internal:4100',
+    },
+    preflight: true,
+    script: [
+      'set -e',
+      `rm -rf ${JUNIT_NET} && mkdir -p ${JUNIT_NET}`,
+      swiftTest('/build/core', `${JUNIT_NET}/MatchdayNetIntegration.xml`, '--filter MatchdayNetIntegrationTests'),
+    ],
+  },
+  lint: { workdir: '/repo/ios', script: [`swift format lint --strict --recursive ${formatPaths}`] },
+  format: { workdir: '/repo/ios', script: [`swift format --in-place --recursive ${formatPaths}`] },
+  'project:check': {
+    workdir: '/repo/ios',
+    xcodegen: true,
+    sameXcodegenAsCi: true,
+    script: [
+      'set -e',
+      'xg=/opt/xcodegen/src/.build/release/xcodegen',
+      // Built once from the tagged source (about 5 minutes), then kept in the volume.
+      `if [ ! -x "$xg" ] || [ "$($xg --version)" != "Version: ${XCODEGEN_VERSION}" ]; then`,
+      '  rm -rf /opt/xcodegen/src',
+      `  git clone --quiet --depth 1 --branch ${XCODEGEN_VERSION} https://github.com/yonaskolb/XcodeGen.git /opt/xcodegen/src`,
+      '  (cd /opt/xcodegen/src && swift build -c release --product xcodegen)',
+      'fi',
+      '$xg --version',
+      // XcodeGen writes per-user project data and needs a user name; the container has none.
+      'export USER=xcodegen',
+      // Generate a copy of ios/ inside the container: the checkout never gets an .xcodeproj.
+      'rm -rf /tmp/ios && cp -r /repo/ios /tmp/ios',
+      '$xg generate --spec /tmp/ios/project.yml --project /tmp/ios',
+      'test -f /tmp/ios/MatchdayLive.xcodeproj/project.pbxproj',
+      'echo "targets:" && grep -o "name = MatchdayLive[A-Za-z]*;" /tmp/ios/MatchdayLive.xcodeproj/project.pbxproj | sort -u',
+      'ls /tmp/ios/MatchdayLive.xcodeproj/xcshareddata/xcschemes',
+    ],
+  },
 };
 
-const task = process.argv[2];
-if (!(task in commands)) {
-  console.error(`usage: node ios/run-swift.mjs <${Object.keys(commands).join('|')}>`);
+const name = process.argv[2];
+const task = tasks[name];
+if (!task) {
+  console.error(`usage: node ios/run-swift.mjs <${Object.keys(tasks).join('|')}>`);
   process.exit(2);
 }
 
+if (task.preflight) {
+  for (const url of [`${LIVE_SIM}/health`, `${VOTE_SERVICE}/health`]) {
+    const ok = await fetch(url).then(
+      (r) => r.ok,
+      () => false,
+    );
+    if (!ok) {
+      console.error(`${url} does not answer: start the stack first with \`npm run compose:up\`.`);
+      process.exit(1);
+    }
+  }
+}
+
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The version lives in two places (here and the ios-app job, which downloads
+// that release and checks its SHA-256); this stops them drifting apart.
+if (task.sameXcodegenAsCi) {
+  const ci = readFileSync(resolve(repo, '.github/workflows/ci.yml'), 'utf8');
+  const ciVersion = /^\s*XCODEGEN_VERSION:\s*(\S+)\s*$/m.exec(ci)?.[1];
+  if (ciVersion !== XCODEGEN_VERSION) {
+    console.error(
+      `XcodeGen ${XCODEGEN_VERSION} here, ${ciVersion ?? 'none'} in the ios-app job of ci.yml: ` +
+        'change both (and XCODEGEN_SHA256 in ci.yml).',
+    );
+    process.exit(1);
+  }
+}
+
+const env = Object.entries(task.env ?? {}).flatMap(([key, value]) => ['-e', `${key}=${value}`]);
+const volumes = ['-v', `${repo}:/repo`, '-v', `${BUILD_VOLUME}:/build`];
+if (task.xcodegen) volumes.push('-v', `${XCODEGEN_VOLUME}:/opt/xcodegen`);
 // No shell: each argument reaches docker as is, so paths with spaces and the
 // Windows drive letter need no quoting (Docker Desktop accepts C:\... mounts).
 const args = [
   'run',
   '--rm',
-  '-v',
-  `${repo}:/repo`,
-  '-v',
-  `${BUILD_VOLUME}:/build`,
+  ...env,
+  ...volumes,
   '-w',
-  '/repo/ios/Core',
+  task.workdir,
   SWIFT_IMAGE,
   'bash',
   '-c',
-  commands[task],
+  task.script.join('\n'),
 ];
 const result = spawnSync('docker', args, { stdio: 'inherit' });
 if (result.error) {
