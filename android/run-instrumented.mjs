@@ -45,6 +45,11 @@ try {
     else adbShell('settings', 'put', 'global', s, saved[s]);
   }
   console.log('animations restored');
+  // Safety net: a test that changes the screen (ScreenOverrideRule) restores it itself, but not if
+  // its process died first. Resetting an unchanged screen does nothing.
+  adbShell('wm', 'size', 'reset');
+  adbShell('wm', 'density', 'reset');
+  console.log('screen size and density reset');
 
   const results = join(android, 'app', 'build', 'outputs', 'androidTest-results', 'connected', 'debug');
   const junitOut = join(root, 'reports', 'junit', 'android');

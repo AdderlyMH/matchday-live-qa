@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
@@ -39,6 +41,8 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -106,11 +110,61 @@ fun MatchContent(
         model.banner?.let { ConnectionBanner(it) }
         ScoreBar(model)
         PlayerSurface(model)
-        model.poll?.let { PollPanel(it, targets, onActivate, onFocused) }
-        FeedList(model, targets, onFocused, Modifier.weight(1f))
+        PollAndFeed(
+            poll = model.poll?.let { poll -> { PollPanel(poll, targets, onActivate, onFocused) } },
+            feed = { FeedList(model, targets, onFocused, Modifier.fillMaxSize()) },
+            modifier = Modifier.weight(1f),
+        )
         Announcer(model.announcement)
     }
 }
+
+/** The feed never gets less than this, so at least one full row stays visible (R-11, ADR 0007). */
+private val FeedMinHeight = 96.dp
+private val PollFeedGap = 8.dp
+
+/**
+ * The poll panel above the feed, sharing the height left under the player.
+ * The poll takes its natural height while the feed keeps at least
+ * [FeedMinHeight]; on a short screen (the CI emulator's 320x640) the poll gets
+ * what is left and scrolls inside itself. On a tall screen nothing changes.
+ * The poll comes first in the composition, so the D-pad focus order is the same.
+ */
+@Composable
+private fun PollAndFeed(
+    poll: (@Composable () -> Unit)?,
+    feed: @Composable () -> Unit,
+    modifier: Modifier,
+) {
+    Layout(
+        content = {
+            if (poll != null) Box(Modifier.layoutId(POLL_SLOT)) { poll() }
+            Box(Modifier.layoutId(FEED_SLOT)) { feed() }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val height = constraints.maxHeight
+        val gap = PollFeedGap.roundToPx()
+        val feedMin = minOf(FeedMinHeight.roundToPx(), height)
+        val pollPlaceable =
+            measurables
+                .firstOrNull { it.layoutId == POLL_SLOT }
+                ?.measure(constraints.copy(minHeight = 0, maxHeight = (height - feedMin - gap).coerceAtLeast(0)))
+        val feedTop = pollPlaceable?.let { it.height + gap } ?: 0
+        val feedHeight = (height - feedTop).coerceAtLeast(0)
+        val feedPlaceable =
+            measurables
+                .first { it.layoutId == FEED_SLOT }
+                .measure(constraints.copy(minHeight = feedHeight, maxHeight = feedHeight))
+        layout(constraints.maxWidth, height) {
+            pollPlaceable?.placeRelative(0, 0)
+            feedPlaceable.placeRelative(0, feedTop)
+        }
+    }
+}
+
+private const val POLL_SLOT = "poll"
+private const val FEED_SLOT = "feed"
 
 @Composable
 private fun ConnectionBanner(text: String) {
@@ -242,6 +296,8 @@ private fun PollPanel(
             Modifier
                 .fillMaxWidth()
                 .background(Palette.Surface, CardShape)
+                // Scrolls only when PollAndFeed gives it less than its natural height.
+                .verticalScroll(rememberScrollState())
                 .padding(12.dp)
                 .testTag(ElementIds.POLL_PANEL),
         verticalArrangement = Arrangement.spacedBy(8.dp),

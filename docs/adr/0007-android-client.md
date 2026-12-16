@@ -33,6 +33,8 @@ Phase 3A builds the Android client of Matchday Live. It must behave exactly like
 
 11. **Toolchain.** Versions are pinned in `android/gradle/libs.versions.toml` (AGP 9.5.3 with built-in Kotlin, Gradle 9.9.4, Kotlin 2.5.0, Compose BOM 2026.12.00). compileSdk is 37.2: AGP 9.5 supports up to API 37, and Compose 1.13 requires at least 37.1. Kotlin warnings are errors; Android Lint runs on both modules (accessibility checks as errors); ktlint runs through Spotless.
 
+12. **Small screens (phase 3D, R-11).** The poll panel and the feed share the height left under the player in one small custom layout (`PollAndFeed`): the feed always keeps at least 96 dp (one full row, even at font scale 1.3), and the poll takes its natural height up to what is left, scrolling inside itself when that is not enough. On a tall screen nothing changes; on the CI emulator's 320x640 screen at 160 dpi the feed used to shrink to a strip a few pixels high with a poll open (unreachable, and ATF flagged the empty focusable feed-list). The poll is composed before the feed, so the shared ids and the D-pad focus order are unchanged, and Compose scrolls a focused option into view. tv-web does not have this problem: its 1920x1080 stage puts the poll over the player and gives the feed its own column. Not solved yet: at font scale 2.0 on 320x640 the wrapped team names in the score bar and the fixed 16:9 player leave no height for the poll at all (`R11SmallScreenLayoutTest` with `-e fontScale 2.0` shows it); 240x400 at 120 dpi and font scale 1.3 pass.
+
 ## Consequences
 
 - 3B can drive the real app against the Compose stack, replace the OkHttp client and scheduler before launch, and find every element by its shared id.
