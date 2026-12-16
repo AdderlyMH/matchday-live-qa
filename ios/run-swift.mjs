@@ -126,6 +126,8 @@ const tasks = {
       'test -f /tmp/ios/MatchdayLive.xcodeproj/project.pbxproj',
       'echo "targets:" && grep -o "name = MatchdayLive[A-Za-z]*;" /tmp/ios/MatchdayLive.xcodeproj/project.pbxproj | sort -u',
       'ls /tmp/ios/MatchdayLive.xcodeproj/xcshareddata/xcschemes',
+      // The UI test target really gets its own Swift settings (Swift 5 mode, ADR 0012).
+      'sh /repo/ios/scripts/check-uitest-settings.sh /tmp/ios/MatchdayLive.xcodeproj/project.pbxproj',
     ],
   },
 };

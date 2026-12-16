@@ -665,13 +665,24 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
+      # The raw log is in reports/ios-e2e (uploaded as ios-failures). On a
+      # failure, every distinct compiler error is printed again at the end, so
+      # none is lost in the middle of the output.
       - name: Build for testing (Debug, the UI test scheme)
         working-directory: ios
         run: |
           set -o pipefail
+          log=../reports/ios-e2e/xcodebuild-build.log
+          status=0
           xcodebuild build-for-testing -project MatchdayLive.xcodeproj -scheme MatchdayLiveUITests \
             -configuration Debug -destination "$SIMULATOR" -derivedDataPath build/e2e 2>&1 \
-            | tee ../reports/ios-e2e/xcodebuild-build.log | xcbeautify
+            | tee "$log" | xcbeautify || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo
+            echo "==== every distinct 'error:' line of the build ($log, also in the ios-failures artifact)"
+            grep -E "error:" "$log" | sort -u || echo "(no 'error:' line: read the full log)"
+          fi
+          exit "$status"
 
       # UI tests only (the MatchdayLiveUITests scheme has no other test target;
       # -only-testing says it again). Serial, no retries: one failure is a failure.

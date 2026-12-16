@@ -13,14 +13,19 @@ class MatchdayUITestCase: XCTestCase {
   private let netLog = NetCallLog()
   private(set) lazy var stack = StackClient(liveSimUrl: Env.liveSimUrl, voteUrl: Env.voteUrl)
   private(set) lazy var net: NetSwitchClient = {
-    let log = netLog
-    let steps = steps
-    return NetSwitchClient(controlUrl: Env.netSwitchUrl) { call in
-      log.add(call.render())
-      steps.log("net-switch \(call.method) \(call.url.split(separator: "/").last ?? "")")
-    }
+    // The log closure is @Sendable: it captures the two Sendable logs, never self.
+    let callLog = self.netLog
+    let stepLog = self.steps
+    return NetSwitchClient(
+      controlUrl: Env.netSwitchUrl,
+      log: { call in
+        callLog.add(call.render())
+        stepLog.log("net-switch \(call.method) \(call.url.split(separator: "/").last ?? "")")
+      })
   }()
-  private(set) var app = XCUIApplication()
+  /// Lazy, not a stored default: XCUIApplication() is main-actor isolated, and a
+  /// stored property's default runs in XCTestCase's nonisolated initializer.
+  private(set) lazy var app = XCUIApplication()
   private var started = false
   private var attachedArtifacts = false
 
@@ -48,6 +53,9 @@ class MatchdayUITestCase: XCTestCase {
   // MARK: session
 
   /// A running scenario: the run id, its arrival order and its virtual time.
+  /// Explicitly @MainActor: a nested type does not inherit the isolation of
+  /// the class around it, and advanceTo reads the test's main-actor `stack`.
+  @MainActor
   final class Session {
     let run: Int
     let arrival: Arrival
