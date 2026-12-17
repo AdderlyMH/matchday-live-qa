@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import { CLOCK_MODES } from './clock/clock';
 import { SCENARIO_NAME_PATTERN } from './scenario/loader';
 
 /** Scenario files shipped with live-sim (`live-sim/scenarios`, both from `src/` and `dist/`). */
@@ -9,7 +10,7 @@ const EnvSchema = z.object({
   LIVE_SIM_PORT: z.coerce.number().int().min(0).max(65535).default(4000),
   LIVE_SIM_HOST: z.string().min(1).default('127.0.0.1'),
   LIVE_SIM_CONTROL: z.string().optional(),
-  LIVE_SIM_CLOCK: z.enum(['manual', 'realtime']).default('manual'),
+  LIVE_SIM_CLOCK: z.enum(CLOCK_MODES).default('manual'),
   LIVE_SIM_RATE: z.coerce.number().positive().max(1000).default(1),
   LIVE_SIM_SCENARIO: z.string().regex(SCENARIO_NAME_PATTERN).default('full-match-demo'),
   LIVE_SIM_SCENARIOS_DIR: z.string().min(1).optional(),

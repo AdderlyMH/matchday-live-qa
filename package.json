@@ -11,6 +11,7 @@
     "live-sim",
     "vote-service",
     "tv-web",
+    "contracts",
     "test-plan/plan-check",
     "tools/net-switch",
     "tools/xcresult-to-junit"
@@ -23,6 +24,10 @@
     "test": "npm run test --workspaces --if-present",
     "test:ci": "npm run test:ci --workspaces --if-present",
     "test:smoke": "npm run test:smoke --workspace vote-service",
+    "contracts:generate": "npm run generate --workspace @matchday/contracts --",
+    "contracts:check": "npm run check --workspace @matchday/contracts",
+    "contracts:compat": "npm run compat --workspace @matchday/contracts --",
+    "contracts:mutations": "npm run mutations --workspace @matchday/contracts",
     "compose:up": "docker compose up --build --wait",
     "compose:down": "docker compose down -v",
     "compose:logs": "docker compose logs --no-color --timestamps",

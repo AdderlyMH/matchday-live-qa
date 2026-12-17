@@ -2,7 +2,11 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node", "jest"]
+    "types": ["node", "jest"],
+    // Contract tests use the contracts workspace's helpers from source; Jest maps the same name.
+    "paths": {
+      "@matchday/contracts/testing": ["../contracts/src/testing.ts"]
+    }
   },
   "include": ["src", "test"]
 }

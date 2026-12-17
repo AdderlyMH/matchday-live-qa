@@ -25,6 +25,8 @@ const config = {
   // Component tests start a real live-sim from its source: no build step needed.
   moduleNameMapper: {
     '^@matchday/live-sim$': '<rootDir>/../live-sim/src/index.ts',
+    // Contract tests (test/contract) use the contracts workspace's helpers from source.
+    '^@matchday/contracts/testing$': '<rootDir>/../contracts/src/testing.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],

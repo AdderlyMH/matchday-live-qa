@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "vote-service POST /polls/:id/votes 201 (counted) and 200 (idempotent replay, Idempotent-Replay: true, counts nothing). Consumer-side: unknown fields allowed.",
+  "properties": {
+    "accepted_at_seq": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "member_id": {
+      "type": "string"
+    },
+    "option_id": {
+      "type": "string"
+    },
+    "poll_id": {
+      "type": "string"
+    },
+    "vote_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "accepted_at_seq",
+    "member_id",
+    "option_id",
+    "poll_id",
+    "vote_id"
+  ],
+  "title": "vote-service.http.post-vote.accepted (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "loose"
+  }
+}

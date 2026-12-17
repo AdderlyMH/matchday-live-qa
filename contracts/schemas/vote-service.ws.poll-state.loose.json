@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "vote-service GET /live: a poll opened or closed. Consumer-side: unknown fields allowed.",
+  "properties": {
+    "poll_id": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "not_open",
+        "open",
+        "closed"
+      ],
+      "type": "string"
+    },
+    "type": {
+      "const": "poll_state",
+      "type": "string"
+    },
+    "version": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "poll_id",
+    "state",
+    "type",
+    "version"
+  ],
+  "title": "vote-service.ws.poll-state (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "ws",
+    "variant": "loose"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "vote-service: every error response (4xx, 5xx).",
+  "properties": {
+    "details": {},
+    "error": {
+      "type": "string"
+    },
+    "option_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "vote-service.http.error",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "strict"
+  }
+}

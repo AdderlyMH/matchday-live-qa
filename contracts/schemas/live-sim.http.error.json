@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "live-sim: every error response (4xx, 5xx).",
+  "properties": {
+    "details": {},
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "live-sim.http.error",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "http",
+    "variant": "strict"
+  }
+}

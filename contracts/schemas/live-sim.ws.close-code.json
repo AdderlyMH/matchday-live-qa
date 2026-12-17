@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "const": 4001,
+  "description": "live-sim GET /live custom close codes: 4001, a scenario was loaded or reset (a new run).",
+  "title": "live-sim.ws.close-code",
+  "type": "number",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "ws",
+    "variant": "strict"
+  }
+}

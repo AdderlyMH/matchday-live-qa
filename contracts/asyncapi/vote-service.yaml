@@ -1,0 +1,131 @@
+# vote-service GET /live, the tally push. Hand-written; payloads $ref the
+# schemas generated from vote-service's zod schemas (contracts/schemas). Every
+# example is checked against its schema (contracts tests) and produced by
+# vote-service's real code path in the state x-provider-states names for it
+# (vote-service contract tests). Examples follow
+# live-sim/scenarios/vote-003-poll-on-ad-break-end.yaml (poll-1).
+asyncapi: 3.1.0
+info:
+  title: vote-service tally push
+  version: 1.0.0
+  description: >
+    vote-service pushes a tally_snapshot on connect, then poll_state on open and close, a tally after accepted votes (at most one per poll per event-loop turn) and a last tally with final true when the poll closes. version only goes up within a run; clients drop a lower one. Rules: vote-service/README.md. Versioning: contracts/VERSIONING.md.
+
+    Custom close codes (schema vote-service.ws.close-code.json): 4001, a new live-sim run; poll ids and versions start again, so reconnect and take the new tally_snapshot.
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:4100
+    protocol: ws
+    description: vote-service on the dev machine or in the compose stack.
+
+channels:
+  live:
+    address: /live
+    title: Tally push
+    servers:
+      - $ref: '#/servers/local'
+    messages:
+      tallySnapshot:
+        $ref: '#/components/messages/tallySnapshot'
+      pollState:
+        $ref: '#/components/messages/pollState'
+      tally:
+        $ref: '#/components/messages/tally'
+    bindings:
+      ws:
+        method: GET
+        bindingVersion: 0.1.0
+
+operations:
+  sendTallies:
+    action: send
+    channel:
+      $ref: '#/channels/live'
+    summary: vote-service sends poll states and tallies to every connected client.
+    messages:
+      - $ref: '#/channels/live/messages/tallySnapshot'
+      - $ref: '#/channels/live/messages/pollState'
+      - $ref: '#/channels/live/messages/tally'
+
+components:
+  messages:
+    tallySnapshot:
+      name: tally_snapshot
+      title: Tally snapshot
+      summary: The first message; every poll vote-service knows in this run. Replaces client tallies.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/vote-service.ws.tally-snapshot.json'
+      x-provider-states:
+        one-open-poll:
+          name: poll-1 is open and a member voted
+          params: { member_id: member-a, option_id: option-a, idempotency_key: key-a }
+      examples:
+        - name: one-open-poll
+          payload:
+            type: tally_snapshot
+            polls:
+              - poll_id: poll-1
+                state: open
+                counts: { option-a: 1, option-b: 0, option-c: 0 }
+                total: 1
+                version: 1
+
+    pollState:
+      name: poll_state
+      title: Poll state
+      summary: A poll opened or closed.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/vote-service.ws.poll-state.json'
+      x-provider-states:
+        opened:
+          name: poll-1 opens
+        closed:
+          name: poll-1 closes after a vote
+          params: { option_id: option-a }
+      examples:
+        - name: opened
+          payload: { type: poll_state, poll_id: poll-1, state: open, version: 0 }
+        - name: closed
+          payload: { type: poll_state, poll_id: poll-1, state: closed, version: 1 }
+
+    tally:
+      name: tally
+      title: Tally
+      summary: Counts after accepted votes; the last one, on close, has final true.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/vote-service.ws.tally.json'
+      x-provider-states:
+        after-a-vote:
+          name: a vote is accepted in poll-1
+          params: { option_id: option-a }
+        final:
+          name: poll-1 closes after a vote
+          params: { option_id: option-a }
+      examples:
+        - name: after-a-vote
+          payload:
+            type: tally
+            poll_id: poll-1
+            counts: { option-a: 1, option-b: 0, option-c: 0 }
+            total: 1
+            version: 1
+        - name: final
+          summary: Sent when the poll closes, after poll_state closed. Replaces any pending tally.
+          payload:
+            type: tally
+            poll_id: poll-1
+            counts: { option-a: 1, option-b: 0, option-c: 0 }
+            total: 1
+            version: 1
+            final: true

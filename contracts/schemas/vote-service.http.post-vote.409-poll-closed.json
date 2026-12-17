@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "vote-service POST /polls/:id/votes 409: the poll was closed when the vote was committed (R-13); not counted.",
+  "properties": {
+    "details": {},
+    "error": {
+      "const": "poll_closed",
+      "type": "string"
+    },
+    "option_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "vote-service.http.post-vote.409-poll-closed",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "strict"
+  }
+}

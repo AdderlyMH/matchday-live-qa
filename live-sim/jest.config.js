@@ -21,6 +21,10 @@ const config = {
       },
     ],
   },
+  // Contract tests (test/contract) use the contracts workspace's helpers from source.
+  moduleNameMapper: {
+    '^@matchday/contracts/testing$': '<rootDir>/../contracts/src/testing.ts',
+  },
   moduleFileExtensions: ['ts', 'js', 'json'],
   collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
   coverageProvider: 'v8',

@@ -1,0 +1,241 @@
+# live-sim GET /live, the match feed. Hand-written; payloads $ref the schemas
+# generated from live-sim's zod schemas (contracts/schemas). Every example is
+# checked against its schema (contracts tests) and produced by live-sim's real
+# code path in the state x-provider-states names for it (live-sim contract tests).
+# Examples follow live-sim/scenarios/full-match-demo.yaml.
+asyncapi: 3.1.0
+info:
+  title: live-sim live feed
+  version: 1.0.0
+  description: >
+    The simulated match server pushes a snapshot (or a resume), then every event in seq order. Seq numbers restart in each run (a scenario load or reset). Rules: live-sim/README.md. Versioning: contracts/VERSIONING.md.
+
+    Custom close codes (schema live-sim.ws.close-code.json): 4001, a scenario was loaded or reset; reconnect without since and start again from the snapshot.
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:4000
+    protocol: ws
+    description: live-sim on the dev machine or in the compose stack.
+
+channels:
+  live:
+    address: /live
+    title: Match feed
+    description: >
+      No query: a snapshot first. With since and run (together): resumed, then every event after since; a snapshot with reset true instead when run is not the current run.
+    servers:
+      - $ref: '#/servers/local'
+    messages:
+      snapshot:
+        $ref: '#/components/messages/snapshot'
+      resumed:
+        $ref: '#/components/messages/resumed'
+      event:
+        $ref: '#/components/messages/event'
+    bindings:
+      ws:
+        method: GET
+        query:
+          $ref: '../schemas/live-sim.ws.query.json'
+        bindingVersion: 0.1.0
+
+operations:
+  sendMatchFeed:
+    action: send
+    channel:
+      $ref: '#/channels/live'
+    summary: live-sim sends the feed to every connected client.
+    messages:
+      - $ref: '#/channels/live/messages/snapshot'
+      - $ref: '#/channels/live/messages/resumed'
+      - $ref: '#/channels/live/messages/event'
+
+components:
+  messages:
+    snapshot:
+      name: snapshot
+      title: Snapshot
+      summary: Everything a client needs to draw the screen now; replaces client state.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/live-sim.ws.snapshot.json'
+      x-provider-states:
+        half-time-poll-open:
+          name: the half-time poll of full-match-demo is open
+        reset-new-run:
+          name: full-match-demo has a new run and the client was on the previous one
+      examples:
+        - name: half-time-poll-open
+          summary: First connection while the half-time poll is open.
+          payload:
+            type: snapshot
+            snapshot:
+              run: 1
+              virtual_ms: 2760000
+              last_seq: 6
+              match:
+                home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+                away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+                score: { home: 1, away: 0 }
+                period: half_time
+                match_clock_ms: 2700000
+              ad_break: { active: false, started_at_ms: null }
+              poll:
+                id: poll-half-time
+                question: Who had the better first half?
+                options:
+                  - { id: option-a, label: Lumen Bay Lanterns }
+                  - { id: option-b, label: Ironvale Foxes }
+                  - { id: option-c, label: Even }
+                state: open
+                opened_at_ms: 2760000
+                closes_at_ms: 2790000
+              flags: { polls.enabled: true, overlay.v2: false }
+        - name: reset-new-run
+          summary: A client resumes with the run before a reset; it must drop its state.
+          payload:
+            type: snapshot
+            reset: true
+            snapshot:
+              run: 2
+              virtual_ms: 0
+              last_seq: 0
+              match:
+                home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+                away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+                score: { home: 0, away: 0 }
+                period: pre_match
+                match_clock_ms: 0
+              ad_break: { active: false, started_at_ms: null }
+              poll:
+                id: null
+                question: null
+                options: []
+                state: none
+                opened_at_ms: null
+                closes_at_ms: null
+              flags: { polls.enabled: true, overlay.v2: false }
+
+    resumed:
+      name: resumed
+      title: Resumed
+      summary: A resume on the same run; the events after from_seq follow, no snapshot.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/live-sim.ws.resumed.json'
+      x-provider-states:
+        resumed-after-first-goal:
+          name: full-match-demo has emitted events up to the first goal
+      examples:
+        - name: resumed-after-first-goal
+          summary: The client had applied seq 1 (kick-off); the goal (seq 2) follows.
+          payload: { type: resumed, from_seq: 1, run: 1 }
+
+    event:
+      name: event
+      title: Event
+      summary: >
+        One event. event.type is one of the ten event types; clients ignore a type they do not know but still count its seq.
+      contentType: application/json
+      payload:
+        schemaFormat: application/schema+json;version=draft-07
+        schema:
+          $ref: '../schemas/live-sim.ws.event.json'
+      x-provider-states:
+        match_start:
+          name: full-match-demo emits an event
+          params: { type: match_start }
+        goal:
+          name: full-match-demo emits an event
+          params: { type: goal }
+        half_time:
+          name: full-match-demo emits an event
+          params: { type: half_time }
+        ad_break_start:
+          name: full-match-demo emits an event
+          params: { type: ad_break_start }
+        ad_break_end:
+          name: full-match-demo emits an event
+          params: { type: ad_break_end }
+        poll_open:
+          name: full-match-demo emits an event
+          params: { type: poll_open }
+        poll_close:
+          name: full-match-demo emits an event
+          params: { type: poll_close }
+        match_resume:
+          name: full-match-demo emits an event
+          params: { type: match_resume }
+        match_end:
+          name: full-match-demo emits an event
+          params: { type: match_end }
+        flag_change:
+          name: full-match-demo emits an event
+          params: { type: flag_change }
+      examples:
+        - name: match_start
+          payload:
+            type: event
+            event: { id: evt-0001, seq: 1, at: 0, type: match_start, payload: {} }
+        - name: goal
+          payload:
+            type: event
+            event:
+              id: evt-0002
+              seq: 2
+              at: 754000
+              type: goal
+              payload: { team: home, scorer: A. Brightwater }
+        - name: half_time
+          payload:
+            type: event
+            event: { id: evt-0003, seq: 3, at: 2700000, type: half_time, payload: {} }
+        - name: ad_break_start
+          payload:
+            type: event
+            event: { id: evt-0004, seq: 4, at: 2700000, type: ad_break_start, payload: {} }
+        - name: ad_break_end
+          payload:
+            type: event
+            event: { id: evt-0005, seq: 5, at: 2760000, type: ad_break_end, payload: {} }
+        - name: poll_open
+          payload:
+            type: event
+            event:
+              id: evt-0006
+              seq: 6
+              at: 2760000
+              type: poll_open
+              payload: { poll_id: poll-half-time }
+        - name: poll_close
+          payload:
+            type: event
+            event:
+              id: evt-0007
+              seq: 7
+              at: 2790000
+              type: poll_close
+              payload: { poll_id: poll-half-time }
+        - name: match_resume
+          payload:
+            type: event
+            event: { id: evt-0008, seq: 8, at: 3600000, type: match_resume, payload: {} }
+        - name: match_end
+          payload:
+            type: event
+            event: { id: evt-0010, seq: 10, at: 6300000, type: match_end, payload: {} }
+        - name: flag_change
+          payload:
+            type: event
+            event:
+              id: evt-0011
+              seq: 11
+              at: 6300000
+              type: flag_change
+              payload: { name: polls.enabled, enabled: false }

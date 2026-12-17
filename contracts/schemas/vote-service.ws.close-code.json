@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "const": 4001,
+  "description": "vote-service GET /live custom close codes: 4001, a new live-sim run.",
+  "title": "vote-service.ws.close-code",
+  "type": "number",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "ws",
+    "variant": "strict"
+  }
+}

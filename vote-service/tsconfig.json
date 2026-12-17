@@ -5,7 +5,8 @@
     "types": ["node", "jest"],
     // Tests start a real live-sim from its source (no build step); Jest maps the same name.
     "paths": {
-      "@matchday/live-sim": ["../live-sim/src/index.ts"]
+      "@matchday/live-sim": ["../live-sim/src/index.ts"],
+      "@matchday/contracts/testing": ["../contracts/src/testing.ts"]
     }
   },
   "include": ["src", "test"]

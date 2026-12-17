@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "vote-service GET /health 200. Consumer-side: unknown fields allowed.",
+  "properties": {
+    "applied_seq": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "live_sim": {
+      "enum": [
+        "connected",
+        "connecting"
+      ],
+      "type": "string"
+    },
+    "status": {
+      "const": "ok",
+      "type": "string"
+    }
+  },
+  "required": [
+    "applied_seq",
+    "live_sim",
+    "status"
+  ],
+  "title": "vote-service.http.get-health.200 (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "loose"
+  }
+}

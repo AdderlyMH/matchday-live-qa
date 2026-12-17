@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "vote-service: every error response (4xx, 5xx). Consumer-side: unknown fields allowed.",
+  "properties": {
+    "details": {},
+    "error": {
+      "type": "string"
+    },
+    "option_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "vote-service.http.error (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "loose"
+  }
+}

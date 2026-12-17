@@ -3,15 +3,15 @@ import { EVENT_TYPES, FlagNameSchema, KeySchema, PayloadSchemas } from '../domai
 import type { EventType } from '../domain/events';
 import { PERIODS } from '../domain/state';
 
-const TeamSchema = z.strictObject({
+export const TeamSchema = z.strictObject({
   id: KeySchema,
   name: z.string().min(1),
   short_name: z.string().min(2).max(4),
 });
 
-const PollOptionSchema = z.strictObject({ id: KeySchema, label: z.string().min(1) });
+export const PollOptionSchema = z.strictObject({ id: KeySchema, label: z.string().min(1) });
 
-const PollConfigSchema = z.strictObject({
+export const PollConfigSchema = z.strictObject({
   id: KeySchema,
   question: z.string().min(1),
   options: z.array(PollOptionSchema).min(2).max(6),

@@ -17,7 +17,9 @@ export interface Clock {
   reset(): void;
 }
 
-export type ClockMode = 'manual' | 'realtime';
+/** Every clock mode; `GET /time` reports the current one. */
+export const CLOCK_MODES = ['manual', 'realtime'] as const;
+export type ClockMode = (typeof CLOCK_MODES)[number];
 
 /** A wall-clock source in ms. Injected so realtime mode can be tested without waiting. */
 export type TimeSource = () => number;

@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@axe-core/puppeteer": "4.14.1",
+    "@pact-foundation/pact": "17.1.4",
     "@swc/core": "1.16.30",
     "@swc/jest": "0.2.39",
     "@testing-library/dom": "10.4.2",
