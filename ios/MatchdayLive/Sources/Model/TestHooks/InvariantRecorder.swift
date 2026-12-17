@@ -65,30 +65,13 @@
     /// What [screen] puts on screen (the SwiftUI views draw exactly these
     /// ids, MatchScreen), with focus on [focused].
     init(screen: ScreenModel, focused: String?) {
-      var ids = [
-        ElementIds.appRoot, ElementIds.scoreBar, ElementIds.scoreHome, ElementIds.scoreAway,
-        ElementIds.matchClock, ElementIds.matchPeriod, ElementIds.playerSurface, ElementIds.playerState,
-        ElementIds.feedList, ElementIds.announcer,
-      ]
       var focusable: [String] = []
-      if screen.banner != nil { ids.append(ElementIds.connectionBanner) }
-      if screen.adOverlay != nil { ids.append(ElementIds.adOverlay) }
       if let poll = screen.poll {
-        ids += [ElementIds.pollPanel, ElementIds.pollQuestion, ElementIds.pollVoteStatus]
-        if poll.countdown != nil { ids.append(ElementIds.pollCountdown) }
-        if poll.resultsLabel != nil { ids.append(ElementIds.pollResultsLabel) }
-        for row in poll.rows {
-          ids += [row.id, row.countId]
-          if row.selectable { focusable.append(row.id) }
-        }
-        if poll.dismissText != nil {
-          ids.append(ElementIds.pollDismiss)
-          focusable.append(ElementIds.pollDismiss)
-        }
+        focusable += poll.rows.filter(\.selectable).map(\.id)
+        if poll.dismissText != nil { focusable.append(ElementIds.pollDismiss) }
       }
-      ids += screen.feed.map(\.id)
       focusable.append(ElementIds.feedList)
-      self.init(present: ids, focusable: focusable, focused: focused)
+      self.init(present: screen.elementIds, focusable: focusable, focused: focused)
     }
 
     /// The frame's ad / poll state: "ad", "poll", "ad+poll" (an I1 frame) or "-".

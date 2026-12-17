@@ -107,6 +107,120 @@ final class MatchViewModelTests: XCTestCase {
     }
   }
 
+  /// MatchScreen's focus binding, without SwiftUI: the focus it has bound so
+  /// far (what testhook-focus reports and the frame recorder pairs with the
+  /// screen). Requests come two ways, as in the app: the view model's handler
+  /// at once, and `drawn()`, the view's onChange of focusRequestKey once it
+  /// has drawn the new screen.
+  @MainActor
+  private final class ViewFocus {
+    private(set) var bound: String?
+    private var drawnKey: String?
+    private let viewModel: MatchViewModel
+
+    init(_ viewModel: MatchViewModel) {
+      self.viewModel = viewModel
+      viewModel.focusRequestHandler = { [weak self] id in self?.bound = id }
+      drawn()
+    }
+
+    func drawn() {
+      let screen = viewModel.screen
+      guard screen.focusRequestKey != drawnKey else { return }
+      drawnKey = screen.focusRequestKey
+      bound = screen.focus
+    }
+  }
+
+  /// The second iOS CI run, FOCUS-001 (label: product): after OK on
+  /// poll-dismiss the app's frame recorder saw one frame with poll-panel gone
+  /// and focus still on poll-dismiss ("I2 focus is on poll-dismiss, which is
+  /// not on screen; focusable: feed-list"); the next frames had feed-list.
+  /// The store removed the panel and asked for feed-list in one update, but
+  /// the view bound focus only in an onChange after drawing it, so a frame
+  /// sampled in between had the new screen with the old focus. Each sample
+  /// here is taken where the display link took it: after the update, before
+  /// the view drew it.
+  func test_R11_FOCUS_001_dismissMovesFocusToFeedListInTheSameUpdateThatRemovesThePanel() {
+    MainActor.assumeIsolated {
+      let env = Env()
+      let view = ViewFocus(env.viewModel)
+      let recorder = InvariantRecorder()
+      let sample = { recorder.record(screen: env.viewModel.screen, focused: view.bound) }
+
+      env.openPoll()
+      sample()
+      view.drawn()
+      XCTAssertEqual(view.bound, "poll-option--option-a")
+
+      env.live.socket("ws://sim.test")?.send(Fixtures.pollClose)
+      env.scheduler.paint()
+      sample()  // option-a is still on screen, as a result row
+      view.drawn()
+      XCTAssertEqual(view.bound, "poll-dismiss")
+
+      env.viewModel.activate("poll-dismiss")
+      sample()
+      XCTAssertNil(env.viewModel.screen.poll)
+      XCTAssertEqual(view.bound, "feed-list", "focus moved in the same update that removed the panel")
+      view.drawn()
+
+      XCTAssertEqual(recorder.violationsValue, "0")
+      XCTAssertEqual(recorder.timeline(.adAndPoll), ["poll", "-"])
+    }
+  }
+
+  /// Back on the results (FOCUS-001's BACK on a closed poll) and the kill
+  /// switch (FLAG-001) remove the panel the same way.
+  func test_R11_backOnTheResultsAndTheKillSwitchMoveFocusInTheSameUpdateThatRemovesThePanel() {
+    MainActor.assumeIsolated {
+      let env = Env()
+      let view = ViewFocus(env.viewModel)
+      let recorder = InvariantRecorder()
+      env.openPoll()
+      view.drawn()
+      env.live.socket("ws://sim.test")?.send(Fixtures.pollClose)
+      env.scheduler.paint()
+      view.drawn()
+      XCTAssertTrue(env.viewModel.back())
+      recorder.record(screen: env.viewModel.screen, focused: view.bound)
+      XCTAssertEqual(view.bound, "feed-list")
+
+      let flag = Env()
+      let flagView = ViewFocus(flag.viewModel)
+      flag.openPoll()
+      flagView.drawn()
+      XCTAssertEqual(flagView.bound, "poll-option--option-a")
+      flag.live.socket("ws://sim.test")?.send(
+        Fixtures.event(3, "flag_change", payload: #"{"name":"polls.enabled","enabled":false}"#, at: 5000))
+      flag.scheduler.paint()
+      recorder.record(screen: flag.viewModel.screen, focused: flagView.bound)
+      XCTAssertNil(flag.viewModel.screen.poll)
+      XCTAssertEqual(flagView.bound, "feed-list")
+      XCTAssertEqual(recorder.violationsValue, "0")
+    }
+  }
+
+  /// Only those updates go through the handler: when the old target stays
+  /// on screen (a poll opening, closing into results, VoiceOver moving focus)
+  /// the view binds the new one once it has drawn it, as before, because a
+  /// target that is about to appear cannot take focus yet.
+  func test_R11_theHandlerIsUsedOnlyWhenTheUpdateRemovedTheFocusedElement() {
+    MainActor.assumeIsolated {
+      let env = Env()
+      var requests: [String] = []
+      env.viewModel.focusRequestHandler = { requests.append($0) }
+      env.openPoll()
+      env.viewModel.focusMoved("poll-option--option-b")
+      env.live.socket("ws://sim.test")?.send(Fixtures.pollClose)
+      env.scheduler.paint()
+      XCTAssertEqual(env.viewModel.screen.focus, "poll-dismiss")
+      XCTAssertEqual(requests, [], "open, a VoiceOver move and close all keep the old target on screen")
+      env.viewModel.activate("poll-dismiss")
+      XCTAssertEqual(requests, ["feed-list"])
+    }
+  }
+
   func test_startTwiceStartsOnceAndStopClosesBothSockets() {
     MainActor.assumeIsolated {
       let env = Env()

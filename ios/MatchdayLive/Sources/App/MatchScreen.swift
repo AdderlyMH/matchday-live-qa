@@ -50,8 +50,16 @@ struct MatchScreen: View {
       // the results if they show and never leaves the screen.
       .accessibilityAction(.escape) { _ = viewModel.back() }
       .onAppear {
+        // When an update removes the element focus is on (dismiss, the kill
+        // switch), the view model hands over the new target in that same
+        // update, so focus never stays on a removed element for a frame
+        // (R-11, ADR 0011). Every other request is bound below, once drawn.
+        viewModel.focusRequestHandler = { id in bindFocus(id) }
         viewModel.start()
         bindFocus(model.focus)
+      }
+      .onDisappear {
+        viewModel.focusRequestHandler = nil
       }
       .onChange(of: model.focusRequestKey) { _, _ in
         bindFocus(viewModel.screen.focus)
