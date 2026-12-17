@@ -224,6 +224,70 @@
       XCTAssertEqual(forwarded.value, 0)
     }
 
+    // MARK: testhook-votes (phase 4C): what the UI tests read from the app
+
+    private func parsed(_ json: String) throws -> [String: Any] {
+      try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any], json)
+    }
+
+    private func votesIn(_ json: String) throws -> [[String: Any]] {
+      try XCTUnwrap(try parsed(json)["votes"] as? [[String: Any]], json)
+    }
+
+    func test_R03_theVotesJsonListsEachRequestWithItsKeyBodyAndAnswer() throws {
+      let status = StatusBox()
+      wait(for: [send(voteRequest(key: "member-a.poll-1.k1"), session(), into: status)], timeout: 10)
+      let json = hook.votesJSON
+      XCTAssertEqual(try parsed(json)["holding"] as? Bool, false)
+      let votes = try votesIn(json)
+      XCTAssertEqual(votes.count, 1, json)
+      XCTAssertEqual(votes.first?["key"] as? String, "member-a.poll-1.k1")
+      XCTAssertEqual(votes.first?["body"] as? String, voteBody)
+      XCTAssertEqual(votes.first?["status"] as? Int, 201)
+      XCTAssertEqual(votes.first?["replay"] as? Bool, false)
+      XCTAssertTrue(votes.first?["error"] is NSNull, json)
+    }
+
+    func test_R03_aLostAnswerAndAReplayedRetryShowAsTwoAttemptsWithOneKey() throws {
+      let attempts = Counter()
+      hook.reset { request, deliver in
+        attempts.increment()
+        if attempts.value == 1 {
+          deliver(.failure(URLError(.networkConnectionLost)))
+          return
+        }
+        let response = HTTPURLResponse(
+          url: request.url!, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Idempotent-Replay": "true"])
+        deliver(.success((response!, Data(#"{"vote_id":"v1"}"#.utf8))))
+      }
+      let first = StatusBox()
+      wait(for: [send(voteRequest(key: "k-same"), session(), into: first)], timeout: 10)
+      let second = StatusBox()
+      wait(for: [send(voteRequest(key: "k-same"), session(), into: second)], timeout: 10)
+      let votes = try votesIn(hook.votesJSON)
+      XCTAssertEqual(votes.compactMap { $0["key"] as? String }, ["k-same", "k-same"])
+      XCTAssertTrue(votes[0]["status"] is NSNull)
+      XCTAssertNotNil(votes[0]["error"] as? String)
+      XCTAssertEqual(votes[1]["status"] as? Int, 200)
+      XCTAssertEqual(votes[1]["replay"] as? Bool, true)
+    }
+
+    func test_R13_aHeldVoteIsListedWithNoAnswerYetAndHoldingIsShown() throws {
+      hook.hold()
+      let recorded = expectation(description: "recorded")
+      hook.onRecord = { _ in recorded.fulfill() }
+      let status = StatusBox()
+      let answered = send(voteRequest(key: "k-held"), session(), into: status)
+      wait(for: [recorded], timeout: 10)
+      let json = hook.votesJSON
+      XCTAssertEqual(try parsed(json)["holding"] as? Bool, true)
+      XCTAssertEqual(try parsed(json)["held"] as? Int, 1)
+      XCTAssertTrue(try votesIn(json).first?["status"] is NSNull, json)
+      hook.release()
+      wait(for: [answered], timeout: 10)
+      XCTAssertEqual(try votesIn(hook.votesJSON).first?["status"] as? Int, 201)
+    }
+
     func test_theDarwinNotificationNamesAreStable() {
       // Phase 4C's UI tests post these from the test runner (another process).
       XCTAssertEqual(TestHookNames.holdVotes, "org.matchday.live.testhooks.hold-votes")

@@ -204,6 +204,48 @@ describe('plan-check over the fixture repo', () => {
     expect(cell(result, 'VOTE-001', 'ios').tests).toEqual(['test_VOTE_001_aMemberVotesOnce']);
   });
 
+  describe('iOS reports (phase 4C: JUnit written by tools/xcresult-to-junit)', () => {
+    const all: Platform[] = ['tv-web', 'android', 'ios'];
+
+    test('test_<ID>_… names, __a/__b variants, a failed [b], a test for an unlisted scenario and one without an id', () => {
+      const result = check('ios-converted', { activePlatforms: all });
+      expect(cell(result, 'VOTE-001', 'ios')).toMatchObject({
+        status: 'passed',
+        tests: ['test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce'],
+      });
+      expect(cell(result, 'VOTE-003', 'ios')).toMatchObject({
+        status: 'failed',
+        detail: '[b] failed',
+      });
+      // The fixture repo's SYNC-003 lists tv-web and android only: an ios test for it is a warning.
+      expect(cell(result, 'SYNC-003', 'ios')).toMatchObject({
+        status: 'not-applicable',
+        tests: ['test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce'],
+      });
+      expect(codes(result, 'warning')).toEqual(['unlisted-platform']);
+      // R11AccessibilityTests carries a risk id, not a scenario id: plan-check ignores it.
+      expect(cell(result, 'AXE-001', 'ios').status).toBe('not-applicable');
+      expect(cell(result, 'AXE-001', 'ios').tests).toEqual([]);
+      expect(codes(result, 'error')).toEqual([]);
+      // A failed scenario test fails its own CI job; plan-check reports it.
+      expect(result.exitCode).toBe(0);
+    });
+
+    test('names with the parentheses xcresulttool prints lose their __a/__b suffix (why the converter strips them)', () => {
+      const result = check('ios-parentheses', { activePlatforms: all });
+      expect(cell(result, 'VOTE-001', 'ios').status).toBe('passed');
+      expect(cell(result, 'VOTE-003', 'ios').status).toBe('missing');
+      expect(codes(result, 'warning')).toContain('missing-variant-suffix');
+      expect(result.exitCode).toBe(1);
+    });
+
+    test('ios active with no ios report folder fails (a job that never uploaded cannot look green)', () => {
+      const result = check('all-green', { activePlatforms: all });
+      expect(cell(result, 'VOTE-001', 'ios').status).toBe('missing');
+      expect(result.exitCode).toBe(1);
+    });
+  });
+
   test('the platform comes from the report folder, not from the test name style', () => {
     // all-green has android-style names only under android/: with ios active, ios has no folder.
     const result = check('all-green', { activePlatforms: ['tv-web', 'ios'] });

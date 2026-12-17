@@ -149,7 +149,7 @@ plan-check reads **JUnit XML** from every platform. It only sees the test case `
 |---|---|---|---|
 | tv-web (Jest, Puppeteer) | Test title starts with the id and a colon. Reports via `jest-junit`. | `test('VOTE-003: poll opens exactly as the ad break ends', …)` | `VOTE-003: poll opens exactly as the ad break ends` |
 | android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore, and the test is annotated `@Scenario("VOTE-003")`. The Gradle task `verifyScenarioNames` (part of `check`) fails when the annotation and the name disagree, a scenario test has no annotation, or the scenario does not list android. AGP writes the bare method name to the JUnit XML (the device is only in the file name). | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `VOTE_003_pollOpensExactlyAsAdBreakEnds` |
-| ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI (simulator tests, phase 4C). The Linux unit tests of `ios/Core` (phase 4A) use the same names but write to `reports/junit/ios-core/`. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
+| ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI (simulator tests, phase 4C) by `tools/xcresult-to-junit`, which writes the bare method name (xcresulttool's `test_VOTE_003_…__a()` loses its parentheses, so the `__a` / `__b` suffix stays at the end) and the test class as `classname`. `npm run ios:ui:check` (CI job ios-core) fails when a UI test's name disagrees with the scenario files or an ios scenario has no test. The Linux unit tests of `ios/Core` (phase 4A) use the same names but write to `reports/junit/ios-core/`. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
 
 For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name. **`a` is arrival `as_emitted`** (the events reach the client in seq order) and **`b` is arrival `reversed_within_tick`** (same-tick events arrive in reverse; seq unchanged). plan-check counts the scenario as implemented only when both variants are present, and as passed only when both passed. A test for such a scenario without a suffix is not counted, and plan-check warns about it.
 
@@ -157,7 +157,7 @@ plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{
 
 ## Active platforms and the matrix
 
-`test-plan/plan-check.config.yaml` lists the **active platforms**: the ones whose reports must exist and are checked now (phase 2: `tv-web`; Android joins in phase 3, iOS in phase 4). For each scenario and platform plan-check shows one status:
+`test-plan/plan-check.config.yaml` lists the **active platforms**: the ones whose reports must exist and are checked now (phase 2: `tv-web`; Android joins in phase 3C, iOS in phase 4C). For each scenario and platform plan-check shows one status:
 
 | status | meaning |
 | --- | --- |

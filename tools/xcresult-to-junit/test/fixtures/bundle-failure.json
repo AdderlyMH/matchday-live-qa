@@ -1,0 +1,17 @@
+{
+  "devices": [],
+  "testNodes": [
+    {
+      "name": "MatchdayLiveUITests",
+      "nodeType": "UI test bundle",
+      "result": "Failed",
+      "children": [
+        {
+          "name": "Test crashed with signal kill before starting test execution.",
+          "nodeType": "Failure Message"
+        }
+      ]
+    }
+  ],
+  "testPlanConfigurations": []
+}

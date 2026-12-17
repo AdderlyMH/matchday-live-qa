@@ -12,7 +12,8 @@
     "vote-service",
     "tv-web",
     "test-plan/plan-check",
-    "tools/net-switch"
+    "tools/net-switch",
+    "tools/xcresult-to-junit"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -33,9 +34,12 @@
     "android:test:instrumented": "node android/run-instrumented.mjs",
     "ios:test": "node ios/run-swift.mjs test",
     "ios:test:net": "node ios/run-swift.mjs test:net",
+    "ios:ui:check": "node ios/run-swift.mjs ui:check",
     "ios:lint": "node ios/run-swift.mjs lint",
     "ios:format": "node ios/run-swift.mjs format",
-    "ios:project:check": "node ios/run-swift.mjs project:check"
+    "ios:project:check": "node ios/run-swift.mjs project:check",
+    "ios:junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js bundle",
+    "xcresult-to-junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

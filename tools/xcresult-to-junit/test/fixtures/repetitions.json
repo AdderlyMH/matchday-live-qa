@@ -1,0 +1,66 @@
+{
+  "devices": [],
+  "testNodes": [
+    {
+      "name": "MatchdayLiveUITests",
+      "nodeType": "UI test bundle",
+      "result": "Failed",
+      "children": [
+        {
+          "name": "VoteTests",
+          "nodeType": "Test Suite",
+          "result": "Failed",
+          "children": [
+            {
+              "name": "test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce()",
+              "nodeType": "Test Case",
+              "nodeIdentifier": "VoteTests/test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce()",
+              "result": "Failed",
+              "duration": "30s",
+              "children": [
+                {
+                  "name": "Repetition 1",
+                  "nodeType": "Repetition",
+                  "result": "Passed",
+                  "duration": "14s"
+                },
+                {
+                  "name": "Repetition 2",
+                  "nodeType": "Repetition",
+                  "result": "Failed",
+                  "duration": "16s",
+                  "children": [
+                    {
+                      "name": "XCTAssertEqual failed: (\"2\") is not equal to (\"1\") - every attempt carries the same Idempotency-Key",
+                      "nodeType": "Failure Message",
+                      "sourceLocation": {
+                        "filePath": "/Users/runner/work/matchday-live-qa/ios/MatchdayLive/UITests/VoteTests.swift",
+                        "lineNumber": 88
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce()",
+              "nodeType": "Test Case",
+              "result": "Passed",
+              "durationInSeconds": 12.25,
+              "duration": "12s",
+              "children": [
+                {
+                  "name": "iPhone 17",
+                  "nodeType": "Device",
+                  "result": "Passed",
+                  "duration": "12s"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "testPlanConfigurations": []
+}

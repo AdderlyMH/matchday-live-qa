@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Names as xcresulttool prints them, WITHOUT the converter's bareName: what a naive converter would write. -->
+<testsuites name="MatchdayLiveUITests">
+  <testsuite name="Vote003Tests" tests="3">
+    <testcase classname="VoteTests" name="test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce()" time="12.000"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()" time="20.000"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()" time="21.000"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,77 @@
+{
+  "devices": [],
+  "testNodes": [
+    {
+      "name": "MatchdayLiveTests",
+      "nodeType": "Unit test bundle",
+      "result": "Failed",
+      "children": [
+        {
+          "name": "PaletteTests",
+          "nodeType": "Test Suite",
+          "result": "Failed",
+          "children": [
+            {
+              "name": "contrast(of:against:)",
+              "nodeType": "Test Case",
+              "nodeIdentifier": "PaletteTests/contrast(of:against:)",
+              "result": "Failed",
+              "duration": "0.004s",
+              "children": [
+                {
+                  "name": "text, background",
+                  "nodeType": "Arguments",
+                  "result": "Passed"
+                },
+                {
+                  "name": "muted, surface",
+                  "nodeType": "Arguments",
+                  "result": "Failed",
+                  "children": [
+                    {
+                      "name": "Test Case Run 1",
+                      "nodeType": "Test Case Run",
+                      "result": "Failed",
+                      "children": [
+                        {
+                          "name": "Expectation failed: (ratio → 4.1) >= 4.5",
+                          "nodeType": "Failure Message"
+                        },
+                        {
+                          "name": "ratio → 4.1",
+                          "nodeType": "Expression"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Nested",
+          "nodeType": "Test Suite",
+          "result": "Passed",
+          "children": [
+            {
+              "name": "Inner",
+              "nodeType": "Test Suite",
+              "result": "Passed",
+              "children": [
+                {
+                  "name": "test_inner()",
+                  "nodeType": "Test Case",
+                  "result": "Passed",
+                  "duration": "250ms",
+                  "tags": ["fast"]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "testPlanConfigurations": []
+}

@@ -1,0 +1,15 @@
+Mutation d: the client reconnects without since (R-03, R-04).
+Apply with ios/scripts/apply-mutation.sh d (CI: Actions > CI > Run workflow, ios_mutation = d).
+
+diff --git a/ios/Core/Sources/MatchdayCore/LiveClient.swift b/ios/Core/Sources/MatchdayCore/LiveClient.swift
+--- a/ios/Core/Sources/MatchdayCore/LiveClient.swift
++++ b/ios/Core/Sources/MatchdayCore/LiveClient.swift
+@@ -120,7 +120,7 @@
+   private func open(resume: Bool) {
+     if stopped { return }
+     var target = url
+-    if resume, let runId { target = "\(url)?since=\(accepted)&run=\(runId)" }
++    if resume, runId != nil { target = url }
+     connection += 1
+     let token = connection
+     awaitingFirst = true

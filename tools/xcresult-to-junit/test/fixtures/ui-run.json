@@ -1,0 +1,85 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "6F1C2A4E-1B7D-4C2E-9D4A-2E1B3C4D5E6F",
+      "deviceName": "iPhone 17",
+      "modelName": "iPhone 17",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "duration": "20s",
+                  "durationInSeconds": 20,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "Vote003Tests.swift:41: XCTAssertEqual failed: (\"1\") is not equal to (\"0\") - testhook-violations: I1 ad-overlay and poll-panel are present in the same frame",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "21s",
+                  "durationInSeconds": 21,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "Vote003Tests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "0.82s",
+                  "durationInSeconds": 0.82,
+                  "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "nodeIdentifier": "SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "SyncTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "MatchdayLiveUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "MatchdayLiveUITests",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

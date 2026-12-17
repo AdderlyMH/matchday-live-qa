@@ -14,73 +14,171 @@ import UIKit
 /// its one text is its content.
 struct MatchScreen: View {
   let viewModel: MatchViewModel
+  #if DEBUG
+    /// The phase 4C test hooks (ADR 0012), only with -MATCHDAY_TEST_HOOKS.
+    var hooks: TestHookSampler? = nil
+  #endif
 
   /// VoiceOver focus, by shared element id (FocusPlan's target).
   @AccessibilityFocusState private var focused: String?
   /// One full feed row; grows with Dynamic Type (the small-screen rule, R-11).
   @ScaledMetric(relativeTo: .body) private var feedRow: CGFloat = CGFloat(MatchScreenMetrics.standard.feedRow)
 
+  /// The member's text size; MatchScreenLayout decides what changes with it (R-11).
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   private let metrics = MatchScreenMetrics.standard
+
+  private var layout: MatchScreenLayout { .forTextSize(TextSize(dynamicTypeSize)) }
 
   var body: some View {
     let model = viewModel.screen
+    content(model)
+      .padding(.horizontal, CGFloat(metrics.horizontalPadding))
+      .padding(.vertical, CGFloat(metrics.verticalPadding))
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Color(Palette.background).ignoresSafeArea())
+      #if DEBUG
+        // Inside app-root, on top of the layout: the hooks never move a real element.
+        .overlay(alignment: .topLeading) {
+          if let hooks { TestHookElements(sampler: hooks) }
+        }
+      #endif
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ElementIds.appRoot)
+      // VoiceOver's escape gesture is the mobile Back of FOCUS-001: it closes
+      // the results if they show and never leaves the screen.
+      .accessibilityAction(.escape) { _ = viewModel.back() }
+      .onAppear {
+        // When an update removes the element focus is on (dismiss, the kill
+        // switch), the view model hands over the new target in that same
+        // update, so focus never stays on a removed element for a frame
+        // (R-11, ADR 0011). Every other request is bound below, once drawn.
+        viewModel.focusRequestHandler = { id in bindFocus(id) }
+        viewModel.start()
+        bindFocus(model.focus)
+      }
+      .onDisappear {
+        viewModel.focusRequestHandler = nil
+      }
+      .onChange(of: model.focusRequestKey) { _, _ in
+        bindFocus(viewModel.screen.focus)
+      }
+      .onChange(of: focused) { _, now in
+        // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
+        if let now { userMovedFocus(to: now) }
+      }
+      .onChange(of: model.announcement) { _, text in
+        Announcer.post(text)
+      }
+      .onChange(of: model.banner) { _, text in
+        if let text { Announcer.post(text) }
+      }
+      #if DEBUG
+        .onChange(of: hooks?.commandSerial ?? 0) { _, _ in
+          runHookCommand()
+        }
+      #endif
+  }
+
+  /// The screen's blocks, in one ScrollView at every text size, so a size
+  /// change re-lays out the same elements and never rebuilds them (the third
+  /// iOS CI run: the audit, which changes the size itself, could no longer
+  /// name a single element while the tree was swapped). Up to xxxLarge the
+  /// blocks are exactly one viewport high, the ScrollView does not scroll,
+  /// and the poll and the feed share what is left (phase 3D). At
+  /// accessibility sizes the banner, score bar and player scroll away and the
+  /// poll and the feed share one full viewport below them. The heights come
+  /// from MatchScreenLayout.
+  private func content(_ model: ScreenModel) -> some View {
+    GeometryReader { viewport in
+      ScrollView(.vertical) {
+        blocks(model, viewport: Double(viewport.size.height))
+      }
+      .scrollDisabled(!layout.scrolls)
+      .scrollBounceBehavior(.basedOnSize)
+    }
+  }
+
+  private func blocks(_ model: ScreenModel, viewport: Double) -> some View {
     VStack(spacing: CGFloat(metrics.spacing)) {
       if let banner = model.banner {
         ConnectionBanner(text: banner)
       }
-      ScoreBarView(model: model)
-      PlayerView(model: model)
+      ScoreBarView(model: model, layout: layout)
+      PlayerView(model: model, layout: layout)
       PollFeedLayout(feedMin: feedRow, gap: CGFloat(metrics.pollFeedGap)) {
         if let poll = model.poll {
-          ScrollingPollPanel(poll: poll, focus: $focused) { viewModel.activate($0) }
+          ScrollingPollPanel(poll: poll, layout: layout, focus: $focused) { viewModel.activate($0) }
         }
         FeedView(model: model, focus: $focused)
       }
+      .frame(height: layout.pollAndFeedHeight(viewport: viewport).map { CGFloat($0) })
       Announcer(text: model.announcement)
     }
-    .padding(.horizontal, CGFloat(metrics.horizontalPadding))
-    .padding(.vertical, CGFloat(metrics.verticalPadding))
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color(Palette.background).ignoresSafeArea())
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(ElementIds.appRoot)
-    // VoiceOver's escape gesture is the mobile Back of FOCUS-001: it closes
-    // the results if they show and never leaves the screen.
-    .accessibilityAction(.escape) { _ = viewModel.back() }
-    .onAppear {
-      viewModel.start()
-      focused = model.focus
-    }
-    .onChange(of: model.focusRequestKey) { _, _ in
-      focused = viewModel.screen.focus
-    }
-    .onChange(of: focused) { _, now in
-      // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
-      if let now, now != viewModel.screen.focus { viewModel.focusMoved(now) }
-    }
-    .onChange(of: model.announcement) { _, text in
-      Announcer.post(text)
-    }
-    .onChange(of: model.banner) { _, text in
-      if let text { Announcer.post(text) }
-    }
+    .frame(height: layout.blocksHeight(viewport: viewport).map { CGFloat($0) }, alignment: .top)
   }
+
+  /// Binds VoiceOver focus to [id] (the store's FocusPlan target).
+  private func bindFocus(_ id: String) {
+    focused = id
+    #if DEBUG
+      hooks?.focusOn(id)
+    #endif
+  }
+
+  /// VoiceOver focus is on [id] because the member moved it there.
+  private func userMovedFocus(to id: String) {
+    #if DEBUG
+      hooks?.focusOn(id)
+    #endif
+    if id != viewModel.screen.focus { viewModel.focusMoved(id) }
+  }
+
+  #if DEBUG
+    /// A command from the UI test (TestHooksControl): a VoiceOver swipe or
+    /// the escape gesture, through the same code VoiceOver's own would run.
+    private func runHookCommand() {
+      guard let hooks, let command = hooks.lastCommand else { return }
+      switch command {
+      case .focusNext, .focusPrevious:
+        let order = FrameSample(screen: viewModel.screen, focused: nil).focusable
+        let current = hooks.focus.isEmpty ? nil : hooks.focus
+        guard let next = HookFocus.step(from: current, in: order, forward: command == .focusNext) else { return }
+        focused = next
+        userMovedFocus(to: next)
+      case .escape:
+        _ = viewModel.back()
+      }
+    }
+  #endif
 }
 
-/// The poll panel at its natural height when it fits, scrolling when the
-/// layout gives it less (ViewThatFits picks the first child that fits).
+/// The poll panel, built once, inside one ScrollView that scrolls only when
+/// PollFeedLayout gives it less than its natural height (the feed keeps its
+/// row). One panel structure: the first iOS CI run's audit reported every
+/// poll text as "Dynamic Type partially unsupported" when a second copy of
+/// the panel replaced the first at large sizes (ADR 0011).
 struct ScrollingPollPanel: View {
   let poll: PollPanelModel
+  var layout: MatchScreenLayout = .standard
   let focus: AccessibilityFocusState<String?>.Binding
   let onActivate: @MainActor (String) -> Void
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      PollPanelView(poll: poll, focus: focus, onActivate: onActivate)
-      ScrollView(.vertical) {
-        PollPanelView(poll: poll, focus: focus, onActivate: onActivate)
-      }
+    ScrollView(.vertical) {
+      PollPanelView(poll: poll, layout: layout, focus: focus, onActivate: onActivate)
     }
+    .scrollBounceBehavior(.basedOnSize)
+  }
+}
+
+extension TextSize {
+  /// SwiftUI's size, by its position in DynamicTypeSize.allCases (xSmall up
+  /// to accessibility5, the same order as TextSize).
+  init(_ size: DynamicTypeSize) {
+    let position = Array(DynamicTypeSize.allCases).firstIndex(of: size) ?? TextSize.large.rawValue
+    self = TextSize(rawValue: position) ?? (size.isAccessibilitySize ? .accessibility5 : .large)
   }
 }
 

@@ -67,6 +67,34 @@ struct ScreenModel: Equatable {
   /// Shared id of the element that should have focus.
   let focus: String
 
+  /// The periods match-period can show once a match is known (element-ids.md).
+  static let periods: Set<String> = ["Pre-match", "First half", "Half time", "Second half", "Full time"]
+
+  /// Connected, with a real match period: what the UI tests wait for after
+  /// launch, and from when the frame recorder checks focus (I2).
+  var isReady: Bool { banner == nil && Self.periods.contains(period) }
+
+  /// Every shared id this screen shows: MatchScreen draws exactly these. The
+  /// frame recorder's "on screen", and how the view model knows an update
+  /// removed the element focus was on.
+  var elementIds: [String] {
+    var ids = [
+      ElementIds.appRoot, ElementIds.scoreBar, ElementIds.scoreHome, ElementIds.scoreAway,
+      ElementIds.matchClock, ElementIds.matchPeriod, ElementIds.playerSurface, ElementIds.playerState,
+      ElementIds.feedList, ElementIds.announcer,
+    ]
+    if banner != nil { ids.append(ElementIds.connectionBanner) }
+    if adOverlay != nil { ids.append(ElementIds.adOverlay) }
+    if let poll {
+      ids += [ElementIds.pollPanel, ElementIds.pollQuestion, ElementIds.pollVoteStatus]
+      if poll.countdown != nil { ids.append(ElementIds.pollCountdown) }
+      if poll.resultsLabel != nil { ids.append(ElementIds.pollResultsLabel) }
+      for row in poll.rows { ids += [row.id, row.countId] }
+      if poll.dismissText != nil { ids.append(ElementIds.pollDismiss) }
+    }
+    return ids + feed.map(\.id)
+  }
+
   /// Changes exactly when VoiceOver focus should be moved: the focus target
   /// changed, or the poll panel appeared, disappeared or turned into results
   /// (android MatchContent's focus key). A ticking countdown does not change it.

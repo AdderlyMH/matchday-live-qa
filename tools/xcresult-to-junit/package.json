@@ -1,0 +1,28 @@
+{
+  "name": "@matchday/xcresult-to-junit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns the JSON of `xcrun xcresulttool get test-results tests` into JUnit XML, so plan-check can read the iOS UI tests (phase 4C).",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "xcresult-to-junit": "dist/main.js"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage"
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0"
+  }
+}
