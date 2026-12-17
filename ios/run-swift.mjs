@@ -100,6 +100,7 @@ const tasks = {
       'rules="$(swift build --scratch-path /build/core --show-bin-path)/matchday-source-rules"',
       '"$rules" names ../MatchdayLive/UITests ../../test-plan/scenarios',
       '"$rules" sleeps ../MatchdayLive/UITests',
+      '"$rules" queries ../MatchdayLive/UITests',
     ],
   },
   lint: { workdir: '/repo/ios', script: [`swift format lint --strict --recursive ${formatPaths}`] },

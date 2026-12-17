@@ -109,6 +109,35 @@ final class SourceRulesTests: XCTestCase {
     )
   }
 
+  /// FOCUS-001's first CI run: matching(identifier: "poll-dismiss") found the
+  /// 1 pt testhook-focus element, whose label was "poll-dismiss", and tapped it.
+  /// matching(identifier:) and query subscripts also match labels; the UI tests
+  /// find elements by the identifier predicate only.
+  func test_elementQueriesThatAlsoMatchLabelsAreFound() {
+    let text = """
+      app.descendants(matching: .any).matching(identifier: id)
+      XCTAssertFalse(app.buttons[id].exists)
+      app.staticTexts["announcer"].label
+      app.descendants(matching: .any)["poll-panel"]
+      app.children(matching: .button) ["x"]
+      // app.buttons[id] in a comment is fine
+      app.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@", id))
+      let after = frames[lastAd + 1]
+      held = object["held"] as? Int ?? 0
+      app.buttons.element(boundBy: 0)
+      """
+    XCTAssertEqual(
+      ElementQueries.check(files: ["A.swift": text]),
+      [
+        "A.swift:1 matching(identifier:)",
+        "A.swift:2 a query subscript",
+        "A.swift:3 a query subscript",
+        "A.swift:4 a query subscript",
+        "A.swift:5 a query subscript",
+      ]
+    )
+  }
+
   func test_scenarioFilesAreReadForIdPlatformsAndOrderBoth() throws {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("scenarios-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -127,7 +156,7 @@ final class SourceRulesTests: XCTestCase {
     )
   }
 
-  func test_theCommandLineRunsBothChecksOnFolders() throws {
+  func test_theCommandLineRunsEachCheckOnFolders() throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("rules-\(UUID().uuidString)")
     let tests = root.appendingPathComponent("UITests/Scenarios")
     let plan = root.appendingPathComponent("scenarios")
@@ -143,7 +172,24 @@ final class SourceRulesTests: XCTestCase {
     let uiTests = root.appendingPathComponent("UITests").path
     XCTAssertEqual(SourceRules.run(["names", uiTests, plan.path]) { printed.append($0) }, 0)
     XCTAssertEqual(SourceRules.run(["sleeps", uiTests]) { printed.append($0) }, 0)
-    XCTAssertEqual(printed, ["scenario-names: OK (1 scenario tests)", "no-fixed-sleeps: OK (1 files)"])
+    XCTAssertEqual(SourceRules.run(["queries", uiTests]) { printed.append($0) }, 0)
+    XCTAssertEqual(
+      printed,
+      ["scenario-names: OK (1 scenario tests)", "no-fixed-sleeps: OK (1 files)", "element-queries: OK (1 files)"])
+
+    try "func test_VOTE_001_once() { app.buttons[\"poll-dismiss\"].tap() }\n".write(
+      to: tests.appendingPathComponent("VoteTests.swift"), atomically: true, encoding: .utf8)
+    printed = []
+    XCTAssertEqual(SourceRules.run(["queries", uiTests]) { printed.append($0) }, 1)
+    XCTAssertEqual(
+      printed,
+      [
+        "element-queries: Scenarios/VoteTests.swift:1 a query subscript"
+          + " (it also matches labels: find elements with the identifier predicate)"
+      ])
+    printed = []
+    XCTAssertEqual(SourceRules.run(["queries", root.appendingPathComponent("empty").path]) { printed.append($0) }, 1)
+    XCTAssertEqual(printed, ["element-queries: no Swift files found (wrong folder?)"])
 
     try "func test_VOTE_001_once() { sleep(1) }\n".write(
       to: tests.appendingPathComponent("VoteTests.swift"), atomically: true, encoding: .utf8)
@@ -161,6 +207,6 @@ final class SourceRulesTests: XCTestCase {
     XCTAssertEqual(printed, ["no-fixed-sleeps: no Swift files found (wrong folder?)"])
     printed = []
     XCTAssertEqual(SourceRules.run(["what"]) { printed.append($0) }, 2)
-    XCTAssertEqual(printed, ["usage: names <UI test sources> <scenarios dir> | sleeps <dir>..."])
+    XCTAssertEqual(printed, ["usage: names <UI test sources> <scenarios dir> | sleeps <dir>... | queries <dir>..."])
   }
 }

@@ -34,7 +34,8 @@ extension MatchdayUITestCase {
     for option in ["a", "b", "c"] {
       let id = "poll-option--option-\(option)"
       XCTAssertTrue(exists(id), "\(id) is still shown as a result row", file: file, line: line)
-      XCTAssertFalse(app.buttons[id].exists, "\(id) can no longer be selected", file: file, line: line)
+      let button = app.buttons.matching(MatchdayUITestCase.byIdentifier(id)).firstMatch
+      XCTAssertFalse(button.exists, "\(id) can no longer be selected", file: file, line: line)
     }
   }
 

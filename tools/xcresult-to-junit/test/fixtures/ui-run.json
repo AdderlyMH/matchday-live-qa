@@ -12,74 +12,68 @@
   ],
   "testNodes": [
     {
-      "name": "MatchdayLiveUITests",
-      "nodeType": "Test Plan",
-      "result": "Failed",
       "children": [
         {
-          "name": "MatchdayLiveUITests",
-          "nodeType": "UI test bundle",
-          "result": "Failed",
-          "duration": "1m 52s",
           "children": [
             {
-              "name": "Vote003Tests",
-              "nodeType": "Test Suite",
-              "nodeIdentifier": "Vote003Tests",
-              "result": "Failed",
-              "duration": "41s",
               "children": [
                 {
-                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
-                  "nodeType": "Test Case",
-                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
-                  "result": "Passed",
                   "duration": "20s",
-                  "children": [
-                    {
-                      "name": "Screenshot of the app",
-                      "nodeType": "Attachment"
-                    }
-                  ]
+                  "durationInSeconds": 20,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
                 },
                 {
-                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
-                  "nodeType": "Test Case",
-                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
-                  "result": "Failed",
-                  "duration": "21s",
                   "children": [
                     {
                       "name": "Vote003Tests.swift:41: XCTAssertEqual failed: (\"1\") is not equal to (\"0\") - testhook-violations: I1 ad-overlay and poll-panel are present in the same frame",
                       "nodeType": "Failure Message"
-                    },
-                    {
-                      "name": "hierarchy.txt",
-                      "nodeType": "Attachment"
                     }
-                  ]
+                  ],
+                  "duration": "21s",
+                  "durationInSeconds": 21,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
                 }
-              ]
+              ],
+              "name": "Vote003Tests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
             },
             {
-              "name": "SyncTests",
-              "nodeType": "Test Suite",
-              "nodeIdentifier": "SyncTests",
-              "result": "Passed",
-              "duration": "1m 11.5s",
               "children": [
                 {
+                  "duration": "0.82s",
+                  "durationInSeconds": 0.82,
                   "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
-                  "nodeType": "Test Case",
                   "nodeIdentifier": "SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
-                  "result": "Passed",
-                  "duration": "0.82s"
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
                 }
-              ]
+              ],
+              "name": "SyncTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
             }
-          ]
+          ],
+          "name": "MatchdayLiveUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
         }
-      ]
+      ],
+      "name": "MatchdayLiveUITests",
+      "nodeType": "Test Plan",
+      "result": "Failed"
     }
   ],
   "testPlanConfigurations": [

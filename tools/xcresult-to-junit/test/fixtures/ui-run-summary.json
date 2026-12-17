@@ -1,16 +1,45 @@
 {
-  "title": "Test - MatchdayLive",
-  "startTime": 1797000000.0,
-  "finishTime": 1797000112.0,
-  "environmentDescription": "MatchdayLive · Built with iOS 26.5 Simulator",
-  "topInsights": [],
-  "result": "Failed",
-  "totalTestCount": 3,
-  "passedTests": 2,
-  "failedTests": 1,
-  "skippedTests": 0,
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "6F1C2A4E-1B7D-4C2E-9D4A-2E1B3C4D5E6F",
+        "deviceName": "iPhone 17",
+        "modelName": "iPhone 17",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 1,
+      "passedTests": 2,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "MatchdayLiveUITests · Built with macOS 26.7.3",
   "expectedFailures": 0,
+  "failedTests": 1,
+  "finishTime": 1797000112,
+  "passedTests": 2,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1797000000,
   "statistics": [],
-  "devicesAndConfigurations": [],
-  "testFailures": []
+  "testFailures": [
+    {
+      "failureText": "XCTAssertEqual failed: (\"1\") is not equal to (\"0\") - testhook-violations: I1 ad-overlay and poll-panel are present in the same frame",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 2,
+      "testIdentifierString": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+      "testName": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()"
+    }
+  ],
+  "title": "Test - MatchdayLiveUITests",
+  "topInsights": [],
+  "totalTestCount": 3
 }

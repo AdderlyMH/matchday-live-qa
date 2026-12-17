@@ -124,7 +124,15 @@ class MatchdayUITestCase: XCTestCase {
 
   // MARK: elements, by shared id
 
-  func query(_ id: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(identifier: id) }
+  /// Elements whose accessibility identifier is [id], and nothing else:
+  /// matching(identifier:) and query subscripts also match labels (on the
+  /// first CI run, "poll-dismiss" found testhook-focus, whose label it was).
+  /// `ios:ui:check` (element-queries) keeps the other forms out.
+  static func byIdentifier(_ id: String) -> NSPredicate { NSPredicate(format: "identifier == %@", id) }
+
+  func query(_ id: String) -> XCUIElementQuery {
+    app.descendants(matching: .any).matching(MatchdayUITestCase.byIdentifier(id))
+  }
 
   func element(_ id: String) -> XCUIElement { query(id).firstMatch }
 
@@ -138,12 +146,13 @@ class MatchdayUITestCase: XCTestCase {
     return found.exists ? found.label : nil
   }
 
-  /// A hook element's data: its accessibilityValue (its label carries the same text).
+  /// A hook element's data: its accessibilityValue ("" when the app reports none).
   func hookValue(_ id: String) -> String {
     let found = element(id)
     guard found.exists else { return "(no \(id) element: was the app launched with \(Hook.launchArgument)?)" }
-    if let value = found.value as? String, !value.isEmpty { return value }
-    return found.label
+    // The first CI run showed XCUITest reports the value (the label is now only the id).
+    guard let value = found.value else { return "" }
+    return "\(value)"
   }
 
   var hookVotes: HookVotes { HookVotes(json: hookValue(Hook.votes)) }

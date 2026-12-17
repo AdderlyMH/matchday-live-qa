@@ -1,0 +1,93 @@
+{
+  "devicesAndConfigurations": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "00000000-0000-4000-8000-000000000000",
+        "deviceName": "iPhone 17",
+        "modelName": "iPhone 17",
+        "osBuildNumber": "23F77",
+        "osVersion": "26.5",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 7,
+      "passedTests": 9,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription": "MatchdayLiveUITests · Built with macOS 26.7.3",
+  "expectedFailures": 0,
+  "failedTests": 7,
+  "finishTime": 1797484441.727,
+  "passedTests": 9,
+  "result": "Failed",
+  "skippedTests": 0,
+  "startTime": 1797483569.684,
+  "statistics": [],
+  "testFailures": [
+    {
+      "failureText": "XCTAssertTrue failed - accessibility audit (ad break), 4 issue(s):\nad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 3,
+      "testIdentifierString": "R11AccessibilityTests/test_adBreakHasNoAccessibilityIssues()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_adBreakHasNoAccessibilityIssues",
+      "testName": "test_adBreakHasNoAccessibilityIssues()"
+    },
+    {
+      "failureText": "failed: caught error: \"POST http://127.0.0.1:5900/up: network error: The request timed out.\"",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 1,
+      "testIdentifierString": "FlagAndFocusTests/test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/FlagAndFocusTests/test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+      "testName": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting()"
+    },
+    {
+      "failureText": "failed - poll-panel gone: not within 20 s. ",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 2,
+      "testIdentifierString": "FlagAndFocusTests/test_FOCUS_001_focusFollowsThePollAndIsNeverLost()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/FlagAndFocusTests/test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+      "testName": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - accessibility audit (poll open), 17 issue(s):\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\nannouncer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-countdown: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\npoll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nannouncer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 4,
+      "testIdentifierString": "R11AccessibilityTests/test_pollOpenHasNoAccessibilityIssues()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_pollOpenHasNoAccessibilityIssues",
+      "testName": "test_pollOpenHasNoAccessibilityIssues()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - accessibility audit (pre-match), 3 issue(s):\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 5,
+      "testIdentifierString": "R11AccessibilityTests/test_preMatchHasNoAccessibilityIssues()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_preMatchHasNoAccessibilityIssues",
+      "testName": "test_preMatchHasNoAccessibilityIssues()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - accessibility audit (reconnecting), 5 issue(s):\nad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nconnection-banner: Label not human-readable. The accessibilityLabel of this SwiftUI.AccessibilityNode is not human-readable.",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 6,
+      "testIdentifierString": "R11AccessibilityTests/test_reconnectingHasNoAccessibilityIssues()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_reconnectingHasNoAccessibilityIssues",
+      "testName": "test_reconnectingHasNoAccessibilityIssues()"
+    },
+    {
+      "failureText": "XCTAssertTrue failed - accessibility audit (results), 18 issue(s):\npoll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-results-label: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-dismiss: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\nannouncer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\npoll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nannouncer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+      "targetName": "MatchdayLiveUITests",
+      "testIdentifier": 7,
+      "testIdentifierString": "R11AccessibilityTests/test_resultsHaveNoAccessibilityIssues()",
+      "testIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_resultsHaveNoAccessibilityIssues",
+      "testName": "test_resultsHaveNoAccessibilityIssues()"
+    }
+  ],
+  "title": "Test - MatchdayLiveUITests",
+  "topInsights": [],
+  "totalTestCount": 16
+}

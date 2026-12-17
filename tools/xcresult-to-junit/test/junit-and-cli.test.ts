@@ -88,6 +88,29 @@ describe('runCli', () => {
     ]);
   });
 
+  test('convert: the first real run gives exactly the JUnit file CI produced from it', async () => {
+    const target = path.join(dir, 'MatchdayLiveUITests.xml');
+    const code = await runCli(
+      [
+        'convert',
+        path.join(FIXTURES, 'xcode-26.6-run.json'),
+        target,
+        '--summary',
+        path.join(FIXTURES, 'xcode-26.6-run-summary.json'),
+        '--strict',
+      ],
+      io,
+    );
+    expect([code, err]).toEqual([0, []]);
+    const lf = (text: string) => text.replace(/\r\n/g, '\n');
+    expect(lf(readFileSync(target, 'utf8'))).toBe(
+      lf(readFileSync(path.join(FIXTURES, 'xcode-26.6-run.junit.xml'), 'utf8')),
+    );
+    expect(out).toEqual([
+      `xcresult-to-junit: 16 tests (9 passed, 7 failed, 0 skipped) -> ${target}`,
+    ]);
+  });
+
   test('convert: a shape it does not know is exit 1 and no report', async () => {
     const bad = path.join(dir, 'bad.json');
     writeFileSync(bad, JSON.stringify({ testNodes: [{ name: 'x', nodeType: 'Gadget' }] }));

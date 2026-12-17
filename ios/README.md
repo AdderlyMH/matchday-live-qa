@@ -88,9 +88,9 @@ To debug a failed `ios-app` run: open `ios-app-reports`, read `xcodebuild-test.l
 | `Vote003Tests` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a` (arrival `as_emitted`) and `__b` (`reversed_within_tick`) |
 | `SyncTests` | `test_SYNC_001_…`, `test_SYNC_002_…`, `test_SYNC_003_…` |
 | `FlagAndFocusTests` | `test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting`, `test_FOCUS_001_focusFollowsThePollAndIsNeverLost` |
-| `R11AccessibilityTests` | `performAccessibilityAudit(for: .all)` on pre-match, ad break, poll open, results and reconnecting; any issue fails (only `testhook-*` elements are excluded) |
+| `R11AccessibilityTests` | `performAccessibilityAudit(for: .all)` on pre-match, ad break, poll open, results and reconnecting; any issue fails (excluded: `testhook-*` elements, and the hidden 1 pt announcer's Dynamic Type and text-clipped issues) |
 
-Each test (`MatchdayUITestCase`) loads its live-sim scenario (a new run, so vote-service starts with no votes), waits until vote-service follows the run, launches the app with `-MATCHDAY_TEST_HOOKS -LIVE_URL http://127.0.0.1:5000 -VOTE_URL http://127.0.0.1:5100 -MEMBER member-a`, waits for `app-root`, no banner and a real match period, then follows the scenario's steps: `advanceTo(t)` moves the virtual clock and waits on vote-service's wait-for-seq; every expect line is an assertion on shared ids, the hook elements or the control APIs. It ends by asserting `testhook-violations` is `0`. Waits are `XCTNSPredicateExpectation`s whose bound (20 s, 30 s for a reconnect) only limits a hang; nothing sleeps and nothing retries.
+Each test (`MatchdayUITestCase`) loads its live-sim scenario (a new run, so vote-service starts with no votes), waits until vote-service follows the run, launches the app with `-MATCHDAY_TEST_HOOKS -LIVE_URL http://127.0.0.1:5000 -VOTE_URL http://127.0.0.1:5100 -MEMBER member-a`, waits for `app-root`, no banner and a real match period, then follows the scenario's steps: `advanceTo(t)` moves the virtual clock and waits on vote-service's wait-for-seq; every expect line is an assertion on shared ids, the hook elements or the control APIs. It ends by asserting `testhook-violations` is `0`. Waits are `XCTNSPredicateExpectation`s whose bound (20 s, 30 s for a reconnect) only limits a hang; nothing sleeps and nothing retries. Elements are found by an `identifier == %@` predicate only: `matching(identifier:)` and query subscripts also match labels (`npm run ios:ui:check` rejects them).
 
 **Steps not followed literally** (the closest honest thing):
 
@@ -100,7 +100,9 @@ Each test (`MatchdayUITestCase`) loads its live-sim scenario (a new run, so vote
 - **SYNC-003**: XCUITest cannot see the socket (Android reads a wire tap), so after the duplicate the test advances to half time (t+2700000ms, past the scenario's last step) and waits for it: the duplicate, sent earlier on the same ordered socket, was handled by then.
 - **VOTE-001 / 002 / 003** hold the vote request for a moment, as Android does, so "Vote sent" is observable as a condition before the answer.
 
-**What only the macOS runner can prove**, and where the first runs will most likely complain (APIs and constructs not compiled here):
+**The first CI run** (Xcode 26.6, iPhone 17 simulator, iOS 26.5) compiled the UI tests with no warning and settled the list below: 1, 2, 3 (the value is reported), 5, 6 (the predicate is evaluated about once a second, so every wait takes at least about 1.1 s), 7, 8, 9 and 10 (the converter took the real JSON under `--strict`) work as written. Item 4 works and reported real findings (ADR 0012, decision 10). It also found a test bug (a query by identifier that matched a hook element's label) and an environment one (the first control call from a just-booted simulator got no answer).
+
+**What only the macOS runner can prove** (the list written before the first run):
 
 1. `@AccessibilityFocusState` with VoiceOver off: whether SwiftUI writes nil back (the hooks ignore nil, by design) and whether `onChange(of:)` still fires for our own writes.
 2. Darwin notifications from the XCUITest runner to the app on the same simulator (`CFNotificationCenterPostNotification` in the runner, `CFNotificationCenterAddObserver` with a C callback in the app) and on which thread the callback runs (the app hops to the main queue).

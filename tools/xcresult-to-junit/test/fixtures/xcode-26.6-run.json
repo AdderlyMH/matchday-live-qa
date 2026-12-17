@@ -1,0 +1,262 @@
+{
+  "devices": [
+    {
+      "architecture": "arm64",
+      "deviceId": "00000000-0000-4000-8000-000000000000",
+      "deviceName": "iPhone 17",
+      "modelName": "iPhone 17",
+      "osBuildNumber": "23F77",
+      "osVersion": "26.5",
+      "platform": "iOS Simulator"
+    }
+  ],
+  "testNodes": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Http.swift:111: failed: caught error: \"POST http://127.0.0.1:5900/up: network error: The request timed out.\"",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "53s",
+                  "durationInSeconds": 53.13362002372742,
+                  "name": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting()",
+                  "nodeIdentifier": "FlagAndFocusTests/test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/FlagAndFocusTests/test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "FlagAndFocusTests.swift:93: failed - poll-panel gone: not within 20 s. ",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "1m 16s",
+                  "durationInSeconds": 76.52588593959808,
+                  "name": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost()",
+                  "nodeIdentifier": "FlagAndFocusTests/test_FOCUS_001_focusFollowsThePollAndIsNeverLost()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/FlagAndFocusTests/test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "FlagAndFocusTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/FlagAndFocusTests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (ad break), 4 issue(s):\nad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "1m 16s",
+                  "durationInSeconds": 76.69384610652924,
+                  "name": "test_adBreakHasNoAccessibilityIssues()",
+                  "nodeIdentifier": "R11AccessibilityTests/test_adBreakHasNoAccessibilityIssues()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_adBreakHasNoAccessibilityIssues",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (poll open), 17 issue(s):\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\nannouncer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-countdown: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\npoll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nannouncer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "19s",
+                  "durationInSeconds": 19.75347101688385,
+                  "name": "test_pollOpenHasNoAccessibilityIssues()",
+                  "nodeIdentifier": "R11AccessibilityTests/test_pollOpenHasNoAccessibilityIssues()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_pollOpenHasNoAccessibilityIssues",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (pre-match), 3 issue(s):\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "1m 9s",
+                  "durationInSeconds": 69.67455399036407,
+                  "name": "test_preMatchHasNoAccessibilityIssues()",
+                  "nodeIdentifier": "R11AccessibilityTests/test_preMatchHasNoAccessibilityIssues()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_preMatchHasNoAccessibilityIssues",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (reconnecting), 5 issue(s):\nad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nconnection-banner: Label not human-readable. The accessibilityLabel of this SwiftUI.AccessibilityNode is not human-readable.",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "21s",
+                  "durationInSeconds": 21.760448932647705,
+                  "name": "test_reconnectingHasNoAccessibilityIssues()",
+                  "nodeIdentifier": "R11AccessibilityTests/test_reconnectingHasNoAccessibilityIssues()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_reconnectingHasNoAccessibilityIssues",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (results), 18 issue(s):\npoll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-results-label: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-dismiss: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\nannouncer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\npoll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nmatch-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\npoll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\nannouncer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.\n(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.",
+                      "nodeType": "Failure Message"
+                    }
+                  ],
+                  "duration": "28s",
+                  "durationInSeconds": 28.333685994148254,
+                  "name": "test_resultsHaveNoAccessibilityIssues()",
+                  "nodeIdentifier": "R11AccessibilityTests/test_resultsHaveNoAccessibilityIssues()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests/test_resultsHaveNoAccessibilityIssues",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ],
+              "name": "R11AccessibilityTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/R11AccessibilityTests",
+              "nodeType": "Test Suite",
+              "result": "Failed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "26s",
+                  "durationInSeconds": 26.737786054611206,
+                  "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "nodeIdentifier": "SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests/test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "24s",
+                  "durationInSeconds": 24.486152052879333,
+                  "name": "test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting()",
+                  "nodeIdentifier": "SyncTests/test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests/test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "16s",
+                  "durationInSeconds": 16.286532044410706,
+                  "name": "test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce()",
+                  "nodeIdentifier": "SyncTests/test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests/test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "SyncTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/SyncTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "29s",
+                  "durationInSeconds": 29.374258995056152,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "24s",
+                  "durationInSeconds": 24.14495301246643,
+                  "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifier": "Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests/test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "Vote003Tests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/Vote003Tests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            },
+            {
+              "children": [
+                {
+                  "duration": "22s",
+                  "durationInSeconds": 22.735352993011475,
+                  "name": "test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce()",
+                  "nodeIdentifier": "VoteTests/test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/VoteTests/test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "20s",
+                  "durationInSeconds": 20.91696000099182,
+                  "name": "test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce()",
+                  "nodeIdentifier": "VoteTests/test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/VoteTests/test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "29s",
+                  "durationInSeconds": 29.432400941848755,
+                  "name": "test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold()",
+                  "nodeIdentifier": "VoteTests/test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/VoteTests/test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                },
+                {
+                  "duration": "15s",
+                  "durationInSeconds": 15.816268920898438,
+                  "name": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds()",
+                  "nodeIdentifier": "VoteTests/test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds()",
+                  "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/VoteTests/test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ],
+              "name": "VoteTests",
+              "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests/VoteTests",
+              "nodeType": "Test Suite",
+              "result": "Passed"
+            }
+          ],
+          "name": "MatchdayLiveUITests",
+          "nodeIdentifierURL": "test://com.apple.xcode/MatchdayLive/MatchdayLiveUITests",
+          "nodeType": "UI test bundle",
+          "result": "Failed"
+        }
+      ],
+      "name": "MatchdayLiveUITests",
+      "nodeType": "Test Plan",
+      "result": "Failed"
+    }
+  ],
+  "testPlanConfigurations": [
+    {
+      "configurationId": "1",
+      "configurationName": "Test Scheme Action"
+    }
+  ]
+}

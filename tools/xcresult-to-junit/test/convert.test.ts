@@ -85,6 +85,37 @@ describe('convertTests', () => {
     expect(cases.some((c) => c.name.includes('iPhone'))).toBe(false);
   });
 
+  test('the first real run (Xcode 26.6, iOS 26.5 simulator): 16 cases, 7 failed, real times, file:line messages', () => {
+    const cases = convertTests(fixture('xcode-26.6-run.json'), { strict: true });
+    expect(cases).toHaveLength(16);
+    expect(cases.filter((c) => c.outcome === 'failed').map((c) => c.name)).toEqual([
+      'test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting',
+      'test_FOCUS_001_focusFollowsThePollAndIsNeverLost',
+      'test_adBreakHasNoAccessibilityIssues',
+      'test_pollOpenHasNoAccessibilityIssues',
+      'test_preMatchHasNoAccessibilityIssues',
+      'test_reconnectingHasNoAccessibilityIssues',
+      'test_resultsHaveNoAccessibilityIssues',
+    ]);
+    expect(new Set(cases.map((c) => c.classname))).toEqual(
+      new Set([
+        'FlagAndFocusTests',
+        'R11AccessibilityTests',
+        'SyncTests',
+        'Vote003Tests',
+        'VoteTests',
+      ]),
+    );
+    // durationInSeconds, not the rounded "53s".
+    expect(cases[0]?.time).toBeCloseTo(53.1336, 4);
+    // Xcode 26.6 puts the location at the start of the message (no sourceLocation).
+    expect(cases[0]?.message).toBe(
+      'Http.swift:111: failed: caught error: "POST http://127.0.0.1:5900/up: network error: The request timed out."',
+    );
+    expect(cases.some((c) => c.name.endsWith(')'))).toBe(false);
+    expect(() => checkSummary(cases, fixture('xcode-26.6-run-summary.json'))).not.toThrow();
+  });
+
   test('skipped, a skip message, a skip without one, and an expected failure (which passed)', () => {
     const cases = convertTests(fixture('skipped.json'));
     expect(brief(cases)).toEqual([

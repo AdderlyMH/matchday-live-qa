@@ -80,8 +80,9 @@
   }
 
   /// The hook elements the UI tests read by id: 1 pt, inside app-root, with
-  /// the data in accessibilityValue (and in the label, in case XCUITest
-  /// reports no value for static text).
+  /// the data in accessibilityValue only. The label stays the id: a label equal
+  /// to a shared id (testhook-focus once read "poll-dismiss") made XCUITest find
+  /// the hook element for that id (first CI run, FOCUS-001).
   struct TestHookElements: View {
     let sampler: TestHookSampler
 
@@ -100,7 +101,6 @@
         .foregroundStyle(Color(Palette.background))
         .frame(width: 1, height: 1)
         .clipped()
-        .accessibilityLabel(value)
         .accessibilityValue(value)
         .accessibilityIdentifier(id)
     }

@@ -133,6 +133,40 @@ public enum NoFixedSleeps {
   }
 }
 
+/// The UI tests find elements by identifier only. XCUITest's
+/// matching(identifier:) and query subscripts (app.buttons["x"],
+/// descendants(matching:)["x"]) also match an element's label: on the first CI
+/// run, matching(identifier: "poll-dismiss") found the 1 pt testhook-focus
+/// element, whose label was "poll-dismiss", and FOCUS-001 tapped that instead
+/// of the button. Use matching(NSPredicate(format: "identifier == %@", id)).
+/// Text after `//` is ignored.
+public enum ElementQueries {
+  private static let queryTypes =
+    "buttons|staticTexts|otherElements|cells|scrollViews|switches|textFields|secureTextFields|images|links|tables"
+    + "|collectionViews|windows|alerts|navigationBars|tabBars|sheets"
+  private static let banned: [(NSRegularExpression, String)] = [
+    (try! NSRegularExpression(pattern: #"\bmatching\s*\(\s*identifier\s*:"#), "matching(identifier:)"),
+    (try! NSRegularExpression(pattern: #"\b(?:"# + queryTypes + #")\s*\["#), "a query subscript"),
+    (
+      try! NSRegularExpression(pattern: #"\b(?:descendants|children)\s*\(\s*matching\s*:[^)]*\)\s*\["#),
+      "a query subscript"
+    ),
+  ]
+
+  public static func check(files: [String: String]) -> [String] {
+    files.sorted(by: { $0.key < $1.key }).flatMap { path, text in
+      text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated().compactMap {
+        index, raw -> String? in
+        let line = raw.components(separatedBy: "//").first ?? ""
+        let found = banned.first { regex, _ in
+          regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil
+        }
+        return found.map { "\(path):\(index + 1) \($0.1)" }
+      }
+    }
+  }
+}
+
 /// The command line (`matchday-source-rules`, `npm run ios:ui:check`).
 public enum SourceRules {
   /// Every .swift file under [dir], by path relative to it.
@@ -148,7 +182,7 @@ public enum SourceRules {
     return files
   }
 
-  /// `names <UI test sources> <scenarios dir>` or `sleeps <dir>...`. Returns the exit code.
+  /// `names <UI test sources> <scenarios dir>`, `sleeps <dir>...` or `queries <dir>...`. Returns the exit code.
   public static func run(_ args: [String], print: (String) -> Void) -> Int32 {
     switch args.first {
     case "names" where args.count == 3:
@@ -175,8 +209,21 @@ public enum SourceRules {
       for problem in problems { print("no-fixed-sleeps: \(problem) (CLAUDE.md rule 4: wait on a condition)") }
       if problems.isEmpty { print("no-fixed-sleeps: OK (\(files.count) files)") }
       return problems.isEmpty ? 0 : 1
+    case "queries" where args.count > 1:
+      var files: [String: String] = [:]
+      for dir in args.dropFirst() { files.merge(sources(URL(fileURLWithPath: dir))) { $1 } }
+      if files.isEmpty {
+        print("element-queries: no Swift files found (wrong folder?)")
+        return 1
+      }
+      let problems = ElementQueries.check(files: files)
+      for problem in problems {
+        print("element-queries: \(problem) (it also matches labels: find elements with the identifier predicate)")
+      }
+      if problems.isEmpty { print("element-queries: OK (\(files.count) files)") }
+      return problems.isEmpty ? 0 : 1
     default:
-      print("usage: names <UI test sources> <scenarios dir> | sleeps <dir>...")
+      print("usage: names <UI test sources> <scenarios dir> | sleeps <dir>... | queries <dir>...")
       return 2
     }
   }

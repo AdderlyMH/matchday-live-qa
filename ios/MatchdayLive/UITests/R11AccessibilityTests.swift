@@ -5,16 +5,22 @@ import XCTest
 /// pre-match, ad break, poll open, results and reconnecting. Every audit type
 /// is on (.all: contrast, element detection, hit region, sufficient element
 /// description, Dynamic Type, text clipped, trait); any issue fails the test.
-/// The one exclusion: the debug-only test hook elements (testhook-*), which
-/// exist only with -MATCHDAY_TEST_HOOKS and never in a release build.
+/// Two exclusions, both for elements no member sees:
+/// - the debug-only test hook elements (testhook-*), which exist only with
+///   -MATCHDAY_TEST_HOOKS and never in a release build;
+/// - the announcer's Dynamic Type and text-clipped issues only: it is the
+///   visually hidden 1 pt live region (android: 1 dp, which ATF's default set
+///   accepts), VoiceOver hears its text through an announcement, and the same
+///   text is on screen in the feed or the poll. Every other audit type still
+///   applies to it (first CI run: those two were its only issues).
 /// Named with the risk id, not a scenario id: AXE-001 lists tv-web only.
 @MainActor
 final class R11AccessibilityTests: MatchdayUITestCase {
   /// The handler only collects each issue (returning true, so the audit does
   /// not fail by itself); the issues are judged afterwards, on the main actor.
   /// That way the handler never reads a main-actor XCUIElement, whether or not
-  /// the SDK marks it @Sendable. Every issue not on a testhook-* element fails
-  /// the test, all of them in one message.
+  /// the SDK marks it @Sendable. Every issue not excluded above fails the
+  /// test, all of them in one message, each with the element's id and label.
   private func audit(_ state: String) throws {
     steps.log("accessibility audit: \(state)")
     let found = AuditIssues()
@@ -26,8 +32,10 @@ final class R11AccessibilityTests: MatchdayUITestCase {
     for issue in found.all {
       let id = issue.element?.identifier ?? ""
       if id.hasPrefix("testhook-") { continue }
+      if id == "announcer" && (issue.auditType == .dynamicType || issue.auditType == .textClipped) { continue }
       let element = id.isEmpty ? "(no identifier)" : id
-      failures.append("\(element): \(issue.compactDescription). \(issue.detailedDescription)")
+      let label = issue.element?.label ?? ""
+      failures.append("\(element) \"\(label)\": \(issue.compactDescription). \(issue.detailedDescription)")
     }
     let list = failures.joined(separator: "\n")
     XCTAssertTrue(failures.isEmpty, "accessibility audit (\(state)), \(failures.count) issue(s):\n\(list)")

@@ -368,13 +368,14 @@ jobs:
 
       # The UI tests compile only on macOS; their names and the no-sleep rule are
       # checked here, on Linux (npm run ios:ui:check, MatchdayTestKit.SourceRules).
-      - name: UI test sources (scenario test names, no fixed sleeps)
+      - name: UI test sources (scenario test names, no fixed sleeps, elements found by identifier only)
         working-directory: ios/Core
         run: |
           swift build --product matchday-source-rules -Xswiftc -warnings-as-errors
           rules="$(swift build --show-bin-path)/matchday-source-rules"
           "$rules" names ../MatchdayLive/UITests ../../test-plan/scenarios
           "$rules" sleeps ../MatchdayLive/UITests
+          "$rules" queries ../MatchdayLive/UITests
 
       # --parallel: on Linux SwiftPM writes the XCTest xUnit file only in parallel mode.
       - name: Core and network tests with coverage (JUnit to reports/junit/ios-core/)
@@ -683,6 +684,28 @@ jobs:
             grep -E "error:" "$log" | sort -u || echo "(no 'error:' line: read the full log)"
           fi
           exit "$status"
+
+      # Environment, not a test step: the first CI run's first control call from
+      # the simulator (FLAG-001's net.up, 30 s after xcodebuild booted the
+      # simulator) got no answer in 20 s while the same call took 144 ms a minute
+      # later, and the first app launches spent 27-64 s setting up automation.
+      # Boot the destination and wait until the boot has finished (a condition;
+      # the job timeout bounds it) before the first test, and log how long it took.
+      - name: Boot the simulator and wait until it has finished booting
+        run: |
+          name=$(printf '%s' "$SIMULATOR" | sed -n 's/.*name=\([^,]*\).*/\1/p')
+          os=$(printf '%s' "$SIMULATOR" | sed -n 's/.*OS=\([^,]*\).*/\1/p')
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${os//./-}"
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r --arg rt "$runtime" --arg name "$name" '.devices[$rt][]? | select(.name == $name) | .udid' | head -n 1)
+          if [ -z "$udid" ]; then
+            echo "::error::no available simulator '$name' with runtime $runtime"
+            exit 1
+          fi
+          echo "booting $name ($runtime) $udid"
+          start=$(date +%s)
+          xcrun simctl bootstatus "$udid" -b
+          echo "booted in $(( $(date +%s) - start )) s"
 
       # UI tests only (the MatchdayLiveUITests scheme has no other test target;
       # -only-testing says it again). Serial, no retries: one failure is a failure.
