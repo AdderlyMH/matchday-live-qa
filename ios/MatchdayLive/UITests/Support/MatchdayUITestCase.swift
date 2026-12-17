@@ -184,10 +184,18 @@ class MatchdayUITestCase: XCTestCase {
     line: UInt = #line,
     _ condition: @escaping () -> Bool
   ) {
-    let predicate = NSPredicate { _, _ in condition() }
-    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
-    let result = steps.timed("wait \(what)") { XCTWaiter().wait(for: [expectation], timeout: timeout) }
-    if result != .completed {
+    // Checked once first (ConditionWait): the predicate expectation evaluates
+    // about once a second, so a condition that already holds would still cost
+    // a second. Only if it does not hold yet does polling start, with the
+    // same bound.
+    let outcome = steps.timed("wait \(what)") {
+      ConditionWait.run(bound: timeout, condition: condition) { bound in
+        let predicate = NSPredicate { _, _ in condition() }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: nil)
+        return XCTWaiter().wait(for: [expectation], timeout: bound) == .completed
+      }
+    }
+    if !outcome.held {
       XCTFail("\(what): not within \(Int(timeout)) s. \(detail())", file: file, line: line)
     }
   }

@@ -2,9 +2,12 @@ import MatchdayCore
 import SwiftUI
 
 /// The poll: question, countdown or the Results label, one row per option,
-/// the vote status and, after close, the dismiss button.
+/// the vote status and, after close, the dismiss button. At accessibility
+/// sizes (MatchScreenLayout) the countdown or the Results label goes on its
+/// own line under the question, and the question wraps.
 struct PollPanelView: View {
   let poll: PollPanelModel
+  var layout: MatchScreenLayout = .standard
   let focus: AccessibilityFocusState<String?>.Binding
   let onActivate: @MainActor (String) -> Void
 
@@ -12,24 +15,7 @@ struct PollPanelView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Text(poll.question)
-          .font(.title3.bold())
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityAddTraits(.isHeader)
-          .accessibilityIdentifier(ElementIds.pollQuestion)
-        if let countdown = poll.countdown {
-          Text(countdown)
-            .font(.body.monospacedDigit())
-            .accessibilityIdentifier(ElementIds.pollCountdown)
-        }
-        if let results = poll.resultsLabel {
-          Text(results)
-            .font(.body)
-            .foregroundStyle(Color(Palette.accent))
-            .accessibilityIdentifier(ElementIds.pollResultsLabel)
-        }
-      }
+      header
       ForEach(poll.rows) { row in
         OptionRowView(row: row, focus: focus, onActivate: onActivate)
       }
@@ -57,6 +43,46 @@ struct PollPanelView: View {
     .background(Color(Palette.surface), in: RoundedRectangle(cornerRadius: 12))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(ElementIds.pollPanel)
+  }
+
+  /// The question, then the countdown or the Results label: side by side,
+  /// or one under the other at accessibility sizes (same element order).
+  @ViewBuilder private var header: some View {
+    switch layout.pollHeader {
+    case .row:
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        question
+        status
+      }
+    case .stacked:
+      VStack(alignment: .leading, spacing: 4) {
+        question
+        status
+      }
+    }
+  }
+
+  private var question: some View {
+    Text(poll.question)
+      .font(.title3.bold())
+      .wrapsWhen(layout.wrapsLongText)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityIdentifier(ElementIds.pollQuestion)
+  }
+
+  @ViewBuilder private var status: some View {
+    if let countdown = poll.countdown {
+      Text(countdown)
+        .font(.body.monospacedDigit())
+        .accessibilityIdentifier(ElementIds.pollCountdown)
+    }
+    if let results = poll.resultsLabel {
+      Text(results)
+        .font(.body)
+        .foregroundStyle(Color(Palette.accent))
+        .accessibilityIdentifier(ElementIds.pollResultsLabel)
+    }
   }
 }
 

@@ -5,14 +5,19 @@ import XCTest
 /// pre-match, ad break, poll open, results and reconnecting. Every audit type
 /// is on (.all: contrast, element detection, hit region, sufficient element
 /// description, Dynamic Type, text clipped, trait); any issue fails the test.
-/// Two exclusions, both for elements no member sees:
+/// Three exclusions, each scoped as narrowly as the audit allows (ADR 0012):
 /// - the debug-only test hook elements (testhook-*), which exist only with
 ///   -MATCHDAY_TEST_HOOKS and never in a release build;
 /// - the announcer's Dynamic Type and text-clipped issues only: it is the
 ///   visually hidden 1 pt live region (android: 1 dp, which ATF's default set
 ///   accepts), VoiceOver hears its text through an announcement, and the same
 ///   text is on screen in the feed or the poll. Every other audit type still
-///   applies to it (first CI run: those two were its only issues).
+///   applies to it (first CI run: those two were its only issues);
+/// - connection-banner's "Label not human-readable" only (audit type
+///   sufficient element description): its text "Reconnecting..." is the
+///   shared scenario text of every platform (SYNC-002, element-ids.md), and
+///   the UI tests read it from the label. Every other issue on the banner,
+///   and every other element's description issues, still fail.
 /// Named with the risk id, not a scenario id: AXE-001 lists tv-web only.
 @MainActor
 final class R11AccessibilityTests: MatchdayUITestCase {
@@ -33,12 +38,28 @@ final class R11AccessibilityTests: MatchdayUITestCase {
       let id = issue.element?.identifier ?? ""
       if id.hasPrefix("testhook-") { continue }
       if id == "announcer" && (issue.auditType == .dynamicType || issue.auditType == .textClipped) { continue }
+      if id == "connection-banner" && issue.auditType == .sufficientElementDescription
+        && issue.compactDescription == "Label not human-readable"
+      {
+        continue
+      }
       let element = id.isEmpty ? "(no identifier)" : id
       let label = issue.element?.label ?? ""
-      failures.append("\(element) \"\(label)\": \(issue.compactDescription). \(issue.detailedDescription)")
+      let type = Self.name(of: issue.auditType)
+      failures.append("\(element) \"\(label)\" [\(type)]: \(issue.compactDescription). \(issue.detailedDescription)")
     }
     let list = failures.joined(separator: "\n")
     XCTAssertTrue(failures.isEmpty, "accessibility audit (\(state)), \(failures.count) issue(s):\n\(list)")
+  }
+
+  /// The audit type's name for the failure message (its raw value if it is none of these).
+  private static func name(of type: XCUIAccessibilityAuditType) -> String {
+    let names: [(XCUIAccessibilityAuditType, String)] = [
+      (.contrast, "contrast"), (.elementDetection, "elementDetection"), (.hitRegion, "hitRegion"),
+      (.sufficientElementDescription, "sufficientElementDescription"), (.dynamicType, "dynamicType"),
+      (.textClipped, "textClipped"), (.trait, "trait"),
+    ]
+    return names.first { $0.0 == type }?.1 ?? "type \(type.rawValue)"
   }
 
   func test_preMatchHasNoAccessibilityIssues() throws {

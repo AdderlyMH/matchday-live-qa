@@ -24,61 +24,89 @@ struct MatchScreen: View {
   /// One full feed row; grows with Dynamic Type (the small-screen rule, R-11).
   @ScaledMetric(relativeTo: .body) private var feedRow: CGFloat = CGFloat(MatchScreenMetrics.standard.feedRow)
 
+  /// The member's text size; MatchScreenLayout decides what changes with it (R-11).
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   private let metrics = MatchScreenMetrics.standard
+
+  private var layout: MatchScreenLayout { .forTextSize(TextSize(dynamicTypeSize)) }
 
   var body: some View {
     let model = viewModel.screen
+    content(model)
+      .padding(.horizontal, CGFloat(metrics.horizontalPadding))
+      .padding(.vertical, CGFloat(metrics.verticalPadding))
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Color(Palette.background).ignoresSafeArea())
+      #if DEBUG
+        // Inside app-root, on top of the layout: the hooks never move a real element.
+        .overlay(alignment: .topLeading) {
+          if let hooks { TestHookElements(sampler: hooks) }
+        }
+      #endif
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ElementIds.appRoot)
+      // VoiceOver's escape gesture is the mobile Back of FOCUS-001: it closes
+      // the results if they show and never leaves the screen.
+      .accessibilityAction(.escape) { _ = viewModel.back() }
+      .onAppear {
+        viewModel.start()
+        bindFocus(model.focus)
+      }
+      .onChange(of: model.focusRequestKey) { _, _ in
+        bindFocus(viewModel.screen.focus)
+      }
+      .onChange(of: focused) { _, now in
+        // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
+        if let now { userMovedFocus(to: now) }
+      }
+      .onChange(of: model.announcement) { _, text in
+        Announcer.post(text)
+      }
+      .onChange(of: model.banner) { _, text in
+        if let text { Announcer.post(text) }
+      }
+      #if DEBUG
+        .onChange(of: hooks?.commandSerial ?? 0) { _, _ in
+          runHookCommand()
+        }
+      #endif
+  }
+
+  /// The screen's blocks. Up to the largest non-accessibility text size they
+  /// fit one screen and the poll and the feed share what is left (phase 3D).
+  /// At accessibility sizes the screen scrolls: the banner, score bar and
+  /// player scroll away, and the poll and the feed share one full viewport
+  /// below them by the same rule (MatchScreenLayout.Screen). The blocks and
+  /// their order are the same either way.
+  @ViewBuilder
+  private func content(_ model: ScreenModel) -> some View {
+    switch layout.screen {
+    case .fitsViewport:
+      blocks(model, pollAndFeedFillViewport: false)
+    case .scrollsWithPollAndFeedFillingViewport:
+      ScrollView(.vertical) {
+        blocks(model, pollAndFeedFillViewport: true)
+      }
+    }
+  }
+
+  private func blocks(_ model: ScreenModel, pollAndFeedFillViewport: Bool) -> some View {
     VStack(spacing: CGFloat(metrics.spacing)) {
       if let banner = model.banner {
         ConnectionBanner(text: banner)
       }
-      ScoreBarView(model: model)
-      PlayerView(model: model)
+      ScoreBarView(model: model, layout: layout)
+      PlayerView(model: model, layout: layout)
       PollFeedLayout(feedMin: feedRow, gap: CGFloat(metrics.pollFeedGap)) {
         if let poll = model.poll {
-          ScrollingPollPanel(poll: poll, focus: $focused) { viewModel.activate($0) }
+          ScrollingPollPanel(poll: poll, layout: layout, focus: $focused) { viewModel.activate($0) }
         }
         FeedView(model: model, focus: $focused)
       }
+      .fillsViewportWhen(pollAndFeedFillViewport)
       Announcer(text: model.announcement)
     }
-    .padding(.horizontal, CGFloat(metrics.horizontalPadding))
-    .padding(.vertical, CGFloat(metrics.verticalPadding))
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(Color(Palette.background).ignoresSafeArea())
-    #if DEBUG
-      // Inside app-root, on top of the layout: the hooks never move a real element.
-      .overlay(alignment: .topLeading) {
-        if let hooks { TestHookElements(sampler: hooks) }
-      }
-    #endif
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(ElementIds.appRoot)
-    // VoiceOver's escape gesture is the mobile Back of FOCUS-001: it closes
-    // the results if they show and never leaves the screen.
-    .accessibilityAction(.escape) { _ = viewModel.back() }
-    .onAppear {
-      viewModel.start()
-      bindFocus(model.focus)
-    }
-    .onChange(of: model.focusRequestKey) { _, _ in
-      bindFocus(viewModel.screen.focus)
-    }
-    .onChange(of: focused) { _, now in
-      // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
-      if let now { userMovedFocus(to: now) }
-    }
-    .onChange(of: model.announcement) { _, text in
-      Announcer.post(text)
-    }
-    .onChange(of: model.banner) { _, text in
-      if let text { Announcer.post(text) }
-    }
-    #if DEBUG
-      .onChange(of: hooks?.commandSerial ?? 0) { _, _ in
-        runHookCommand()
-      }
-    #endif
   }
 
   /// Binds VoiceOver focus to [id] (the store's FocusPlan target).
@@ -116,20 +144,44 @@ struct MatchScreen: View {
   #endif
 }
 
-/// The poll panel at its natural height when it fits, scrolling when the
-/// layout gives it less (ViewThatFits picks the first child that fits).
+/// The poll panel, built once, inside one ScrollView that scrolls only when
+/// PollFeedLayout gives it less than its natural height (the feed keeps its
+/// row). One panel structure: the first iOS CI run's audit reported every
+/// poll text as "Dynamic Type partially unsupported" when a second copy of
+/// the panel replaced the first at large sizes (ADR 0011).
 struct ScrollingPollPanel: View {
   let poll: PollPanelModel
+  var layout: MatchScreenLayout = .standard
   let focus: AccessibilityFocusState<String?>.Binding
   let onActivate: @MainActor (String) -> Void
 
   var body: some View {
-    ViewThatFits(in: .vertical) {
-      PollPanelView(poll: poll, focus: focus, onActivate: onActivate)
-      ScrollView(.vertical) {
-        PollPanelView(poll: poll, focus: focus, onActivate: onActivate)
-      }
+    ScrollView(.vertical) {
+      PollPanelView(poll: poll, layout: layout, focus: focus, onActivate: onActivate)
     }
+    .scrollBounceBehavior(.basedOnSize)
+  }
+}
+
+extension View {
+  /// At accessibility sizes the poll and the feed together are one viewport
+  /// high (the nearest container is the screen's ScrollView). Otherwise unchanged.
+  @ViewBuilder
+  func fillsViewportWhen(_ fills: Bool) -> some View {
+    if fills {
+      containerRelativeFrame(.vertical)
+    } else {
+      self
+    }
+  }
+}
+
+extension TextSize {
+  /// SwiftUI's size, by its position in DynamicTypeSize.allCases (xSmall up
+  /// to accessibility5, the same order as TextSize).
+  init(_ size: DynamicTypeSize) {
+    let position = Array(DynamicTypeSize.allCases).firstIndex(of: size) ?? TextSize.large.rawValue
+    self = TextSize(rawValue: position) ?? (size.isAccessibilitySize ? .accessibility5 : .large)
   }
 }
 

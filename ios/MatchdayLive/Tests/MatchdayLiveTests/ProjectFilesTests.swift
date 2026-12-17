@@ -58,6 +58,26 @@ final class ProjectFilesTests: XCTestCase {
       XCTAssertGreaterThan(scanned, 10)
       XCTAssertEqual(offenders, [])
     }
+
+    /// R-11, the first iOS CI run's audit: every poll text was "Dynamic Type
+    /// partially unsupported" while the same text styles elsewhere were not.
+    /// ViewThatFits built the panel twice (as is, and again inside a
+    /// ScrollView) and showed the second at large sizes, so the audited
+    /// elements were replaced. The panel is built once, in one ScrollView.
+    func test_R11_thePollPanelIsBuiltOnceInsideOneScrollViewWithNoViewThatFits() throws {
+      let app = appDir.appendingPathComponent("Sources/App")
+      var panels = 0
+      var viewThatFits: [String] = []
+      for case let url as URL in FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)?.allObjects
+        ?? [] where url.pathExtension == "swift"
+      {
+        let text = try String(contentsOf: url, encoding: .utf8)
+        panels += text.components(separatedBy: "PollPanelView(poll:").count - 1
+        if text.contains("ViewThatFits") { viewThatFits.append(url.lastPathComponent) }
+      }
+      XCTAssertEqual(panels, 1, "PollPanelView is built in exactly one place")
+      XCTAssertEqual(viewThatFits, [])
+    }
   #else
     /// In the app (simulator, Debug): the Info.plist the app runs with is the debug one.
     func test_theDebugAppAllowsOnlyLocalNetworkingCleartext() throws {
