@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "live-sim GET /live: a snapshot, the first message without since; with reset: true when the client is on another run. Consumer-side: unknown fields allowed.",
+  "properties": {
+    "reset": {
+      "const": true,
+      "type": "boolean"
+    },
+    "snapshot": {
+      "properties": {
+        "ad_break": {
+          "properties": {
+            "active": {
+              "type": "boolean"
+            },
+            "started_at_ms": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "active",
+            "started_at_ms"
+          ],
+          "type": "object"
+        },
+        "flags": {
+          "additionalProperties": {
+            "type": "boolean"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$",
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "last_seq": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "match": {
+          "properties": {
+            "away": {
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "short_name": {
+                  "maxLength": 4,
+                  "minLength": 2,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "short_name"
+              ],
+              "type": "object"
+            },
+            "home": {
+              "properties": {
+                "id": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                },
+                "name": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "short_name": {
+                  "maxLength": 4,
+                  "minLength": 2,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "short_name"
+              ],
+              "type": "object"
+            },
+            "match_clock_ms": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "period": {
+              "enum": [
+                "pre_match",
+                "first_half",
+                "half_time",
+                "second_half",
+                "full_time"
+              ],
+              "type": "string"
+            },
+            "score": {
+              "properties": {
+                "away": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "home": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "away",
+                "home"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "away",
+            "home",
+            "match_clock_ms",
+            "period",
+            "score"
+          ],
+          "type": "object"
+        },
+        "poll": {
+          "properties": {
+            "closes_at_ms": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "id": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "opened_at_ms": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "options": {
+              "items": {
+                "properties": {
+                  "id": {
+                    "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                    "type": "string"
+                  },
+                  "label": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "question": {
+              "anyOf": [
+                {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "enum": [
+                "none",
+                "open",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "closes_at_ms",
+            "id",
+            "opened_at_ms",
+            "options",
+            "question",
+            "state"
+          ],
+          "type": "object"
+        },
+        "run": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "virtual_ms": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ad_break",
+        "flags",
+        "last_seq",
+        "match",
+        "poll",
+        "run",
+        "virtual_ms"
+      ],
+      "type": "object"
+    },
+    "type": {
+      "const": "snapshot",
+      "type": "string"
+    }
+  },
+  "required": [
+    "snapshot",
+    "type"
+  ],
+  "title": "live-sim.ws.snapshot (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "ws",
+    "variant": "loose"
+  }
+}

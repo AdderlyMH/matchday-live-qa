@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "live-sim GET /live: a resume on the same run; every event after from_seq follows.",
+  "properties": {
+    "from_seq": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "run": {
+      "maximum": 9007199254740991,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "type": {
+      "const": "resumed",
+      "type": "string"
+    }
+  },
+  "required": [
+    "from_seq",
+    "run",
+    "type"
+  ],
+  "title": "live-sim.ws.resumed",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "ws",
+    "variant": "strict"
+  }
+}

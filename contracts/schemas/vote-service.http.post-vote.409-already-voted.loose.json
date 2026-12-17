@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "vote-service POST /polls/:id/votes 409: the member already voted; option_id is the first vote. Consumer-side: unknown fields allowed.",
+  "properties": {
+    "details": {},
+    "error": {
+      "const": "already_voted",
+      "type": "string"
+    },
+    "option_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error",
+    "option_id"
+  ],
+  "title": "vote-service.http.post-vote.409-already-voted (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "loose"
+  }
+}

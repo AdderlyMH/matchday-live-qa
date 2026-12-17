@@ -11,6 +11,10 @@ export const PERIODS = [
 ] as const;
 export type Period = (typeof PERIODS)[number];
 
+/** The current poll's state in a snapshot (`none`: no poll yet in this run). */
+export const SNAPSHOT_POLL_STATES = ['none', 'open', 'closed'] as const;
+export type SnapshotPollState = (typeof SNAPSHOT_POLL_STATES)[number];
+
 export interface TeamInfo {
   id: string;
   name: string;
@@ -50,7 +54,7 @@ export interface Snapshot {
     id: string | null;
     question: string | null;
     options: PollOption[];
-    state: 'none' | 'open' | 'closed';
+    state: SnapshotPollState;
     opened_at_ms: number | null;
     closes_at_ms: number | null;
   };

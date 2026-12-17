@@ -1,4 +1,4 @@
-# Prettier checks live-sim, vote-service, tv-web, CI and root config. Phase 0 docs and other parts
+# Prettier checks live-sim, vote-service, tv-web, contracts, CI and root config. Phase 0 docs and other parts
 # are not formatted by it yet (their Markdown tables are hand-aligned).
 node_modules/
 package-lock.json
@@ -11,7 +11,9 @@ test-plan/*.md
 agents/
 android/
 chaos/
-contracts/
+# Generated: contracts:generate and Pact write them in their own stable form.
+contracts/schemas/
+contracts/pacts/
 ios/
 metrics/
 .idea/

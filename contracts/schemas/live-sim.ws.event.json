@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "live-sim GET /live: one event, one schema per event type (oneOf on event.type).",
+  "properties": {
+    "event": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "match_start",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {
+                "scorer": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "team": {
+                  "enum": [
+                    "home",
+                    "away"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "team"
+              ],
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "goal",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "half_time",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "match_resume",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "match_end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "ad_break_start",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {},
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "ad_break_end",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {
+                "poll_id": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "poll_id"
+              ],
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "poll_open",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {
+                "poll_id": {
+                  "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "poll_id"
+              ],
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "poll_close",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "at": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "pattern": "^evt-\\d{4,}$",
+              "type": "string"
+            },
+            "payload": {
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "name": {
+                  "pattern": "^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)*$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "enabled",
+                "name"
+              ],
+              "type": "object"
+            },
+            "seq": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "type": {
+              "const": "flag_change",
+              "type": "string"
+            }
+          },
+          "required": [
+            "at",
+            "id",
+            "payload",
+            "seq",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "type": {
+      "const": "event",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event",
+    "type"
+  ],
+  "title": "live-sim.ws.event",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "ws",
+    "variant": "strict"
+  }
+}

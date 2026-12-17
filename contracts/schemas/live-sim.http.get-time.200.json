@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "live-sim GET /time 200: server virtual time and clock mode.",
+  "properties": {
+    "mode": {
+      "enum": [
+        "manual",
+        "realtime"
+      ],
+      "type": "string"
+    },
+    "running": {
+      "type": "boolean"
+    },
+    "virtual_ms": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "mode",
+    "running",
+    "virtual_ms"
+  ],
+  "title": "live-sim.http.get-time.200",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "http",
+    "variant": "strict"
+  }
+}

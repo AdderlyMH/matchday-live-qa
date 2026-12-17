@@ -27,6 +27,11 @@ export const KeySchema = z
   .string()
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'must be lowercase kebab-case, for example poll-1');
 
+/** Event ids are derived from seq: `evt-0001`, `evt-0002`, … (see `eventId`). */
+export const EventIdSchema = z
+  .string()
+  .regex(/^evt-\d{4,}$/, 'must be an event id, for example evt-0001');
+
 const Empty = z.strictObject({});
 
 /** Payload schema per event type. Unknown payload fields are rejected. */

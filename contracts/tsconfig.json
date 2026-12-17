@@ -1,0 +1,13 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node", "jest"],
+    // The providers' contract entry points, read from source (no build step); Jest maps the same names.
+    "paths": {
+      "@matchday/live-sim/contract": ["../live-sim/src/contract.ts"],
+      "@matchday/vote-service/contract": ["../vote-service/src/contract.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

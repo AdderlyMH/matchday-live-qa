@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "live-sim: every error response (4xx, 5xx). Consumer-side: unknown fields allowed.",
+  "properties": {
+    "details": {},
+    "error": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "live-sim.http.error (loose)",
+  "type": "object",
+  "x-contract": {
+    "direction": "sent",
+    "provider": "live-sim",
+    "transport": "http",
+    "variant": "loose"
+  }
+}

@@ -1,0 +1,164 @@
+# Worked examples of the HTTP side (the AsyncAPI documents cover only the
+# WebSocket channels; ADR 0013). Each example names its schema file, the
+# request and the answer. contracts tests validate every body against its
+# schema; the providers' contract tests send the request in the named
+# x-provider-state and check the real answer has the same status and shape.
+examples:
+  # ------------------------------------------------------------ live-sim
+  - schema: live-sim.http.get-polls.200
+    name: polls
+    x-provider-state: { name: full-match-demo is loaded }
+    request: { method: GET, path: /polls }
+    status: 200
+    body:
+      polls:
+        - id: poll-half-time
+          question: Who had the better first half?
+          options:
+            - { id: option-a, label: Lumen Bay Lanterns }
+            - { id: option-b, label: Ironvale Foxes }
+            - { id: option-c, label: Even }
+          duration_ms: 30000
+
+  - schema: live-sim.http.get-poll.200
+    name: poll-open
+    x-provider-state: { name: the half-time poll of full-match-demo is open }
+    request: { method: GET, path: /polls/poll-half-time }
+    status: 200
+    body:
+      id: poll-half-time
+      question: Who had the better first half?
+      options:
+        - { id: option-a, label: Lumen Bay Lanterns }
+        - { id: option-b, label: Ironvale Foxes }
+        - { id: option-c, label: Even }
+      duration_ms: 30000
+      run: 1
+      state: open
+      opened_at_ms: 2760000
+      closed_at_ms: null
+      opened_seq: 6
+      closed_seq: null
+
+  - schema: live-sim.http.get-time.200
+    name: time
+    x-provider-state: { name: full-match-demo is loaded }
+    request: { method: GET, path: /time }
+    status: 200
+    body: { virtual_ms: 0, running: false, mode: manual }
+
+  - schema: live-sim.http.error
+    name: unknown-poll
+    x-provider-state: { name: full-match-demo is loaded }
+    request: { method: GET, path: /polls/no-such-poll }
+    status: 404
+    body: { error: unknown poll no-such-poll }
+
+  # ------------------------------------------------------------ vote-service
+  - schema: vote-service.http.post-vote.request
+    name: vote
+    request:
+      method: POST
+      path: /polls/poll-1/votes
+      headers: { idempotency-key: member-a.poll-1.0f3c9a7e, content-type: application/json }
+      body: { member_id: member-a, option_id: option-a }
+    body:
+      headers: { idempotency-key: member-a.poll-1.0f3c9a7e, content-type: application/json }
+      body: { member_id: member-a, option_id: option-a }
+
+  - schema: vote-service.http.post-vote.accepted
+    name: counted
+    x-provider-state: { name: poll-1 is open }
+    request:
+      method: POST
+      path: /polls/poll-1/votes
+      headers: { idempotency-key: member-a.poll-1.0f3c9a7e }
+      body: { member_id: member-a, option_id: option-a }
+    status: 201
+    body:
+      vote_id: vote-000001
+      poll_id: poll-1
+      member_id: member-a
+      option_id: option-a
+      accepted_at_seq: 2
+
+  - schema: vote-service.http.post-vote.accepted
+    name: idempotent-replay
+    summary: The same key and body again (a retry after a lost answer); counts nothing.
+    x-provider-state:
+      name: poll-1 is open and a member voted
+      params:
+        { member_id: member-a, option_id: option-a, idempotency_key: member-a.poll-1.0f3c9a7e }
+    request:
+      method: POST
+      path: /polls/poll-1/votes
+      headers: { idempotency-key: member-a.poll-1.0f3c9a7e }
+      body: { member_id: member-a, option_id: option-a }
+    status: 200
+    body:
+      vote_id: vote-000001
+      poll_id: poll-1
+      member_id: member-a
+      option_id: option-a
+      accepted_at_seq: 2
+
+  - schema: vote-service.http.post-vote.409-already-voted
+    name: already-voted
+    summary: Another key for a member who already voted; option_id is the first vote.
+    x-provider-state:
+      name: poll-1 is open and a member voted
+      params:
+        { member_id: member-a, option_id: option-a, idempotency_key: member-a.poll-1.0f3c9a7e }
+    request:
+      method: POST
+      path: /polls/poll-1/votes
+      headers: { idempotency-key: member-a.poll-1.5b21d4c8 }
+      body: { member_id: member-a, option_id: option-b }
+    status: 409
+    body: { error: already_voted, option_id: option-a }
+
+  - schema: vote-service.http.post-vote.409-poll-closed
+    name: poll-closed
+    x-provider-state: { name: poll-1 is closed }
+    request:
+      method: POST
+      path: /polls/poll-1/votes
+      headers: { idempotency-key: member-b.poll-1.77d0e2a1 }
+      body: { member_id: member-b, option_id: option-b }
+    status: 409
+    body: { error: poll_closed }
+
+  - schema: vote-service.http.get-poll.200
+    name: poll-with-a-vote
+    x-provider-state:
+      name: poll-1 is open and a member voted
+      params:
+        { member_id: member-a, option_id: option-a, idempotency_key: member-a.poll-1.0f3c9a7e }
+    request: { method: GET, path: /polls/poll-1 }
+    status: 200
+    body:
+      id: poll-1
+      state: open
+      question: Who will score next?
+      options:
+        - { id: option-a, label: Lumen Bay Lanterns }
+        - { id: option-b, label: Ironvale Foxes }
+        - { id: option-c, label: No more goals }
+      counts: { option-a: 1, option-b: 0, option-c: 0 }
+      total: 1
+      version: 1
+      applied_seq: 2
+
+  - schema: vote-service.http.get-health.200
+    name: health
+    x-provider-state: { name: poll-1 is open }
+    request: { method: GET, path: /health }
+    status: 200
+    body: { status: ok, live_sim: connected, applied_seq: 2 }
+
+  - schema: vote-service.http.error
+    name: unknown-poll
+    x-provider-state: { name: poll-1 is open }
+    request: { method: GET, path: /polls/no-such-poll }
+    status: 404
+    body: { error: unknown_poll }

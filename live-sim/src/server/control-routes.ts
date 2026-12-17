@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { FlagNameSchema } from '../domain/events';
+import { EventIdSchema, FlagNameSchema } from '../domain/events';
 import { ARRIVALS } from '../engine/engine';
 import type { MatchEngine } from '../engine/engine';
 import { UnknownFlagError } from '../flags/flag-store';
@@ -43,7 +43,7 @@ const FlagParams = z.strictObject({ name: FlagNameSchema });
 const FlagBody = z.strictObject({ enabled: z.boolean() });
 
 const DuplicateBody = z.strictObject({
-  event_id: z.string().regex(/^evt-\d{4,}$/, 'must be an event id, for example evt-0001'),
+  event_id: EventIdSchema,
 });
 
 /**

@@ -1,0 +1,35 @@
+{
+  "name": "@matchday/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Message and API contracts between Matchday Live parts: JSON Schemas generated from the providers' zod schemas, AsyncAPI documents, consumer pacts, the drift and compatibility checks.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage",
+    "generate": "tsx src/cli/generate.ts",
+    "check": "tsx src/cli/generate.ts --check",
+    "compat": "tsx src/cli/compat.ts",
+    "mutations": "tsx src/cli/mutations.ts"
+  },
+  "dependencies": {
+    "ajv": "8.20.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@asyncapi/parser": "3.6.6",
+    "@pact-foundation/pact": "17.1.4",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0",
+    "tsx": "4.23.16"
+  }
+}

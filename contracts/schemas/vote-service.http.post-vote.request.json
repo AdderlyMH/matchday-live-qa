@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "vote-service POST /polls/:id/votes request: the Idempotency-Key header and the JSON body.",
+  "properties": {
+    "body": {
+      "additionalProperties": false,
+      "properties": {
+        "member_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        "option_id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "member_id",
+        "option_id"
+      ],
+      "type": "object"
+    },
+    "headers": {
+      "additionalProperties": {},
+      "properties": {
+        "idempotency-key": {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^[\\x21-\\x7e]+$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "idempotency-key"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "body",
+    "headers"
+  ],
+  "title": "vote-service.http.post-vote.request",
+  "type": "object",
+  "x-contract": {
+    "direction": "received",
+    "provider": "vote-service",
+    "transport": "http",
+    "variant": "strict"
+  }
+}

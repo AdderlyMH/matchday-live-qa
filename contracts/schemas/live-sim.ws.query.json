@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "dependentRequired": {
+    "run": [
+      "since"
+    ],
+    "since": [
+      "run"
+    ]
+  },
+  "description": "live-sim GET /live query: since and run together to resume, or neither for a snapshot.",
+  "properties": {
+    "run": {
+      "pattern": "^[1-9]\\d*$",
+      "type": "string"
+    },
+    "since": {
+      "pattern": "^\\d+$",
+      "type": "string"
+    }
+  },
+  "title": "live-sim.ws.query",
+  "type": "object",
+  "x-contract": {
+    "direction": "received",
+    "provider": "live-sim",
+    "transport": "ws",
+    "variant": "strict"
+  }
+}

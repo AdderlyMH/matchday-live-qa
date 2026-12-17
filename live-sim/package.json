@@ -23,6 +23,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@pact-foundation/pact": "17.1.4",
     "@swc/core": "1.16.30",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",

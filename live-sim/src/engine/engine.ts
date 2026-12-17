@@ -22,7 +22,9 @@ export type DeliveryListener = (events: readonly LiveEvent[], kind: DeliveryKind
 /** The snapshot as served: the folded state plus the run it belongs to. */
 export type LiveSnapshot = { run: number } & Snapshot;
 
-export type PollLifecycle = 'not_open' | 'open' | 'closed';
+/** A poll's state in the current run, as `GET /polls/:id` reports it. */
+export const POLL_LIFECYCLES = ['not_open', 'open', 'closed'] as const;
+export type PollLifecycle = (typeof POLL_LIFECYCLES)[number];
 
 /** A poll's configuration plus its state in the current run (`GET /polls/:id`). */
 export type PollStatus = PollConfig & {

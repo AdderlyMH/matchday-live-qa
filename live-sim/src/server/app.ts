@@ -7,6 +7,7 @@ import type { MatchEngine } from '../engine/engine';
 import { registerControlRoutes } from './control-routes';
 import { parseInput, sendError } from './errors';
 import { LiveHub } from './live-hub';
+import { LiveQuerySchema } from './live-query';
 
 export interface AppOptions {
   engine: MatchEngine;
@@ -21,25 +22,6 @@ export interface AppOptions {
   tickIntervalMs?: number;
   logger?: FastifyServerOptions['logger'];
 }
-
-const LiveQuerySchema = z
-  .strictObject({
-    since: z.string().regex(/^\d+$/, 'must be a whole number >= 0').transform(Number).optional(),
-    run: z
-      .string()
-      .regex(/^[1-9]\d*$/, 'must be a whole number >= 1')
-      .transform(Number)
-      .optional(),
-  })
-  .superRefine((query, ctx) => {
-    if ((query.since === undefined) !== (query.run === undefined)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [query.since === undefined ? 'since' : 'run'],
-        message: 'since and run go together: send both to resume, or neither for a snapshot',
-      });
-    }
-  });
 
 function httpError(statusCode: number, message: string): Error {
   return Object.assign(new Error(message), { statusCode });
