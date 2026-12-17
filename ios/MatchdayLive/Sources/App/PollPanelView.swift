@@ -46,26 +46,23 @@ struct PollPanelView: View {
   }
 
   /// The question, then the countdown or the Results label: side by side,
-  /// or one under the other at accessibility sizes (same element order).
-  @ViewBuilder private var header: some View {
-    switch layout.pollHeader {
-    case .row:
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        question
-        status
-      }
-    case .stacked:
-      VStack(alignment: .leading, spacing: 4) {
-        question
-        status
-      }
+  /// or one under the other at accessibility sizes (same element order). One
+  /// view whose arrangement is a parameter (AnyLayout), as in the score bar.
+  private var header: some View {
+    let arrangement =
+      layout.pollHeader == .row
+      ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+    return arrangement {
+      question
+      status
     }
   }
 
   private var question: some View {
     Text(poll.question)
       .font(.title3.bold())
-      .wrapsWhen(layout.wrapsLongText)
+      .fixedSize(horizontal: false, vertical: layout.wrapsLongText)
       .frame(maxWidth: .infinity, alignment: .leading)
       .accessibilityAddTraits(.isHeader)
       .accessibilityIdentifier(ElementIds.pollQuestion)

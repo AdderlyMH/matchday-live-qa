@@ -55,6 +55,28 @@ final class AccessibleLayoutTests: XCTestCase {
 
   // MARK: the player
 
+  // MARK: one view structure at every size (the third iOS CI run)
+
+  /// The screen is one ScrollView at every size, so changing the text size
+  /// never rebuilds the view tree (the audit changes it, and lost every
+  /// element when the tree was swapped). Up to xxxLarge the blocks are exactly
+  /// one viewport high and the poll and the feed share what the other blocks
+  /// leave (phase 3D, unchanged); at accessibility sizes the blocks take their
+  /// natural height and the poll and the feed share one viewport.
+  func test_atStandardSizesTheBlocksAreOneViewportHighAndThePollAndFeedTakeWhatIsLeft() {
+    XCTAssertEqual(MatchScreenLayout.standard.blocksHeight(viewport: 780), 780)
+    XCTAssertNil(MatchScreenLayout.standard.pollAndFeedHeight(viewport: 780))
+    XCTAssertFalse(MatchScreenLayout.standard.scrolls)
+  }
+
+  func test_atAccessibilitySizesTheBlocksGrowAndThePollAndFeedAreOneViewportHigh() {
+    XCTAssertNil(MatchScreenLayout.accessibility.blocksHeight(viewport: 780))
+    XCTAssertEqual(MatchScreenLayout.accessibility.pollAndFeedHeight(viewport: 780), 780)
+    XCTAssertTrue(MatchScreenLayout.accessibility.scrolls)
+    XCTAssertEqual(MatchScreenLayout.accessibility.pollAndFeedHeight(viewport: -1), 0, "never negative")
+    XCTAssertEqual(MatchScreenLayout.standard.blocksHeight(viewport: -1), 0, "never negative")
+  }
+
   func test_theStandardPlayerStays16by9WhateverItsTextNeeds() {
     XCTAssertEqual(MatchScreenLayout.standard.playerHeight(width: 370, textHeight: 50), 370 * 9 / 16)
     XCTAssertEqual(MatchScreenLayout.standard.playerHeight(width: 370, textHeight: 900), 370 * 9 / 16)

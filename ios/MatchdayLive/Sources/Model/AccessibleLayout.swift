@@ -101,3 +101,18 @@ extension MatchScreenMetrics {
     max(0, screenHeight - safeTop - safeBottom - 2 * verticalPadding)
   }
 }
+
+extension MatchScreenLayout {
+  /// The screen is one ScrollView at every size (so a text size change never
+  /// rebuilds the view tree); it scrolls only at accessibility sizes.
+  var scrolls: Bool { screen == .scrollsWithPollAndFeedFillingViewport }
+
+  /// The height of the screen's blocks inside the ScrollView: exactly one
+  /// viewport up to xxxLarge (the phase 3D layout), their natural height
+  /// (nil) at accessibility sizes.
+  func blocksHeight(viewport: Double) -> Double? { scrolls ? nil : max(0, viewport) }
+
+  /// The height the poll and the feed share: what the other blocks leave
+  /// (nil) up to xxxLarge, one full viewport at accessibility sizes.
+  func pollAndFeedHeight(viewport: Double) -> Double? { scrolls ? max(0, viewport) : nil }
+}

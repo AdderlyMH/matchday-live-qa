@@ -43,10 +43,16 @@ final class R11AccessibilityTests: MatchdayUITestCase {
       {
         continue
       }
-      let element = id.isEmpty ? "(no identifier)" : id
-      let label = issue.element?.label ?? ""
       let type = Self.name(of: issue.auditType)
-      failures.append("\(element) \"\(label)\" [\(type)]: \(issue.compactDescription). \(issue.detailedDescription)")
+      let what = "[\(type)]: \(issue.compactDescription). \(issue.detailedDescription)"
+      guard let found = issue.element else {
+        // The audit names no element: it found the issue on something it
+        // could not map back to the screen (runs 2 and 3: every issue).
+        failures.append("(the audit gave no element) \(what)")
+        continue
+      }
+      let element = id.isEmpty ? "(no identifier)" : id
+      failures.append("\(element) \"\(found.label)\" frame \(found.frame) \(what)")
     }
     let list = failures.joined(separator: "\n")
     XCTAssertTrue(failures.isEmpty, "accessibility audit (\(state)), \(failures.count) issue(s):\n\(list)")

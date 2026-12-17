@@ -81,25 +81,26 @@ struct MatchScreen: View {
       #endif
   }
 
-  /// The screen's blocks. Up to the largest non-accessibility text size they
-  /// fit one screen and the poll and the feed share what is left (phase 3D).
-  /// At accessibility sizes the screen scrolls: the banner, score bar and
-  /// player scroll away, and the poll and the feed share one full viewport
-  /// below them by the same rule (MatchScreenLayout.Screen). The blocks and
-  /// their order are the same either way.
-  @ViewBuilder
+  /// The screen's blocks, in one ScrollView at every text size, so a size
+  /// change re-lays out the same elements and never rebuilds them (the third
+  /// iOS CI run: the audit, which changes the size itself, could no longer
+  /// name a single element while the tree was swapped). Up to xxxLarge the
+  /// blocks are exactly one viewport high, the ScrollView does not scroll,
+  /// and the poll and the feed share what is left (phase 3D). At
+  /// accessibility sizes the banner, score bar and player scroll away and the
+  /// poll and the feed share one full viewport below them. The heights come
+  /// from MatchScreenLayout.
   private func content(_ model: ScreenModel) -> some View {
-    switch layout.screen {
-    case .fitsViewport:
-      blocks(model, pollAndFeedFillViewport: false)
-    case .scrollsWithPollAndFeedFillingViewport:
+    GeometryReader { viewport in
       ScrollView(.vertical) {
-        blocks(model, pollAndFeedFillViewport: true)
+        blocks(model, viewport: Double(viewport.size.height))
       }
+      .scrollDisabled(!layout.scrolls)
+      .scrollBounceBehavior(.basedOnSize)
     }
   }
 
-  private func blocks(_ model: ScreenModel, pollAndFeedFillViewport: Bool) -> some View {
+  private func blocks(_ model: ScreenModel, viewport: Double) -> some View {
     VStack(spacing: CGFloat(metrics.spacing)) {
       if let banner = model.banner {
         ConnectionBanner(text: banner)
@@ -112,9 +113,10 @@ struct MatchScreen: View {
         }
         FeedView(model: model, focus: $focused)
       }
-      .fillsViewportWhen(pollAndFeedFillViewport)
+      .frame(height: layout.pollAndFeedHeight(viewport: viewport).map { CGFloat($0) })
       Announcer(text: model.announcement)
     }
+    .frame(height: layout.blocksHeight(viewport: viewport).map { CGFloat($0) }, alignment: .top)
   }
 
   /// Binds VoiceOver focus to [id] (the store's FocusPlan target).
@@ -168,19 +170,6 @@ struct ScrollingPollPanel: View {
       PollPanelView(poll: poll, layout: layout, focus: focus, onActivate: onActivate)
     }
     .scrollBounceBehavior(.basedOnSize)
-  }
-}
-
-extension View {
-  /// At accessibility sizes the poll and the feed together are one viewport
-  /// high (the nearest container is the screen's ScrollView). Otherwise unchanged.
-  @ViewBuilder
-  func fillsViewportWhen(_ fills: Bool) -> some View {
-    if fills {
-      containerRelativeFrame(.vertical)
-    } else {
-      self
-    }
   }
 }
 

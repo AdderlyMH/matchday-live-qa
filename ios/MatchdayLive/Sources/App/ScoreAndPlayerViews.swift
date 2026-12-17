@@ -18,29 +18,26 @@ struct ScoreBarView: View {
       .accessibilityIdentifier(ElementIds.scoreBar)
   }
 
-  @ViewBuilder private var columns: some View {
-    switch layout.scoreBar {
-    case .row:
-      HStack(alignment: .center, spacing: 16) {
-        names
-        scores
-        clockAndPeriod
-      }
-    case .stacked:
-      VStack(alignment: .leading, spacing: 8) {
-        names
-        scores
-        clockAndPeriod
-      }
+  /// One view whose arrangement is a parameter (AnyLayout): a text size
+  /// change re-arranges the same elements instead of building new ones.
+  private var columns: some View {
+    let arrangement =
+      layout.scoreBar == .row
+      ? AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+    return arrangement {
+      names
+      scores
+      clockAndPeriod
     }
   }
 
   private var names: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(model.homeName)
-        .wrapsWhen(layout.wrapsLongText)
+        .fixedSize(horizontal: false, vertical: layout.wrapsLongText)
       Text(model.awayName)
-        .wrapsWhen(layout.wrapsLongText)
+        .fixedSize(horizontal: false, vertical: layout.wrapsLongText)
     }
     .font(.body)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -64,7 +61,7 @@ struct ScoreBarView: View {
       Text(model.period)
         .font(.callout)
         .foregroundStyle(Color(Palette.textMuted))
-        .wrapsWhen(layout.wrapsLongText)
+        .fixedSize(horizontal: false, vertical: layout.wrapsLongText)
         .accessibilityIdentifier(ElementIds.matchPeriod)
     }
   }
@@ -77,20 +74,14 @@ struct PlayerView: View {
   let model: ScreenModel
   var layout: MatchScreenLayout = .standard
 
+  /// One structure at every size: PlayerLayout asks MatchScreenLayout for the
+  /// height (exactly 16:9 up to xxxLarge, at least 16:9 and as tall as the
+  /// text needs at accessibility sizes).
   var body: some View {
-    switch layout.player {
-    case .fixed16by9:
-      content
-        .frame(maxWidth: .infinity)
-        .aspectRatio(16 / 9, contentMode: .fit)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(ElementIds.playerSurface)
-    case .growsToFitText:
-      GrowingPlayerLayout(layout: layout) { content }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(ElementIds.playerSurface)
-    }
+    PlayerLayout(layout: layout) { content }
+      .frame(maxWidth: .infinity)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ElementIds.playerSurface)
   }
 
   private var content: some View {
@@ -114,7 +105,7 @@ struct PlayerView: View {
             .font(.title3.bold())
             .foregroundStyle(Color(Palette.onAccent))
             .multilineTextAlignment(.center)
-            .wrapsWhen(layout.wrapsLongText)
+            .fixedSize(horizontal: false, vertical: layout.wrapsLongText)
             .padding(16)
         }
         // One element: its text is its label, and it keeps the ad-overlay id.
@@ -125,9 +116,9 @@ struct PlayerView: View {
   }
 }
 
-/// The player at accessibility sizes: the proposed width, and the height
+/// The player at every size: the proposed width, and the height
 /// MatchScreenLayout gives for what the content needs at that width.
-struct GrowingPlayerLayout: Layout {
+struct PlayerLayout: Layout {
   let layout: MatchScreenLayout
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -139,18 +130,5 @@ struct GrowingPlayerLayout: Layout {
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
-  }
-}
-
-extension View {
-  /// At accessibility sizes (MatchScreenLayout.wrapsLongText): the text takes
-  /// as many lines as it needs instead of being truncated. Otherwise unchanged.
-  @ViewBuilder
-  func wrapsWhen(_ wraps: Bool) -> some View {
-    if wraps {
-      fixedSize(horizontal: false, vertical: true)
-    } else {
-      self
-    }
   }
 }

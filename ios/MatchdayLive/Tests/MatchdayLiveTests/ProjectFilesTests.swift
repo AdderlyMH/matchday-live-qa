@@ -64,6 +64,33 @@ final class ProjectFilesTests: XCTestCase {
     /// ViewThatFits built the panel twice (as is, and again inside a
     /// ScrollView) and showed the second at large sizes, so the audited
     /// elements were replaced. The panel is built once, in one ScrollView.
+    /// The third iOS CI run: every audit issue came with no element ("Text of
+    /// this element", no id, no label), where the first run, before the
+    /// accessibility-size layout, named them. The views chose between two
+    /// view trees by text size (`switch layout.…`, `if` modifiers), so each
+    /// size change the audit makes rebuilt every element with a new identity.
+    /// Text size now only changes parameters (AnyLayout, fixedSize's flags,
+    /// frame sizes), never the structure.
+    func test_R11_textSizeChangesParametersNeverTheViewStructure() throws {
+      let app = appDir.appendingPathComponent("Sources/App")
+      let banned = try NSRegularExpression(
+        pattern: #"switch\s+layout\.|if\s+layout\.|\bif\s+(wraps|fills)\b|wrapsWhen|fillsViewportWhen"#)
+      var offenders: [String] = []
+      for case let url as URL in FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)?.allObjects
+        ?? [] where url.pathExtension == "swift"
+      {
+        let lines = try String(contentsOf: url, encoding: .utf8).split(
+          separator: "\n", omittingEmptySubsequences: false)
+        for (index, line) in lines.enumerated() {
+          let code = String(line.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+          if banned.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil {
+            offenders.append("\(url.lastPathComponent):\(index + 1)")
+          }
+        }
+      }
+      XCTAssertEqual(offenders, [])
+    }
+
     func test_R11_thePollPanelIsBuiltOnceInsideOneScrollViewWithNoViewThatFits() throws {
       let app = appDir.appendingPathComponent("Sources/App")
       var panels = 0
