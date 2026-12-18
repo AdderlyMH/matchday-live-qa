@@ -89,13 +89,16 @@ describe('messages sent by vote-service', () => {
 
 describe('messages received from live-sim (consumer side, R-08)', () => {
   test('parses what a real live-sim sends: snapshot, events, resumed, poll configuration', async () => {
-    const { app, engine } = await createLiveSim({
-      control: true,
-      clock: 'manual',
-      rate: 1,
-      scenario: 'vote-003-poll-on-ad-break-end',
-      scenariosDir: DEFAULT_SCENARIOS_DIR,
-    });
+    const { app, engine } = await createLiveSim(
+      {
+        control: true,
+        clock: 'manual',
+        rate: 1,
+        scenario: 'vote-003-poll-on-ad-break-end',
+        scenariosDir: DEFAULT_SCENARIOS_DIR,
+      },
+      { runClock: () => 0 }, // runs count 1, 2, 3 … so the test can name them
+    );
     try {
       engine.advance(30_000);
       expect(

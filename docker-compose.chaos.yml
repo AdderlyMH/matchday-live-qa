@@ -1,0 +1,48 @@
+# TEST STACK ONLY. Both services run with their test control APIs on
+# (LIVE_SIM_CONTROL=1, VOTE_CONTROL=1), and Toxiproxy's API is unauthenticated
+# and can proxy to any address: anyone who can reach them can reset matches,
+# inject failures, read every vote and open new proxies. Never expose them.
+# Ports are published on 127.0.0.1 only; do not change that, and do not use
+# this file for a real deployment.
+#
+# The chaos stack (phase 6A, docs/adr/0014-chaos-toxiproxy.md): the default
+# stack from docker-compose.yml plus Toxiproxy, as a separate Compose project
+# (matchday-chaos), so it never joins the default stack:
+#
+#   npm run chaos:up      # build, start and wait until all three are healthy
+#   npm run chaos         # the experiments (brings the stack up and down itself)
+#   npm run chaos:down    # stop and delete the vote volume
+#
+# Clients in the experiments reach the services only through the proxies:
+#   live-sim      127.0.0.1:6000 -> live-sim:4000
+#   vote-service  127.0.0.1:6100 -> vote-service:4100
+# Toxiproxy's API is 127.0.0.1:8474. The experiments' own control-API calls
+# go straight to 127.0.0.1:4000 and :4100, so a toxic never cuts them.
+
+name: matchday-chaos
+
+services:
+  toxiproxy:
+    # Pinned: the release the experiments' numbers were measured with
+    # (v2.13.0, 2026-10-14). Bump it deliberately and re-measure (chaos/README.md).
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    # A fixed seed makes the random toxics (jitter, slicer sizes) repeat.
+    command: ['-host=0.0.0.0', '-config=/config/toxiproxy.json', '-seed=6001']
+    volumes:
+      - ./chaos/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - '127.0.0.1:8474:8474'
+      - '127.0.0.1:6000:6000'
+      - '127.0.0.1:6100:6100'
+    depends_on:
+      live-sim:
+        condition: service_healthy
+      vote-service:
+        condition: service_healthy
+    healthcheck:
+      # The image has no shell: its own CLI asks the API on localhost:8474.
+      test: ['CMD', '/toxiproxy-cli', 'list']
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 5

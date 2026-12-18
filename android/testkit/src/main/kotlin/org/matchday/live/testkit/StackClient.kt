@@ -71,14 +71,14 @@ class StackClient(
     private fun obj(text: String): JsonObject = json.parseToJsonElement(text).jsonObject
 
     /** Loads a live-sim scenario: a new run, rewound to just before t+0. Returns the run id. */
-    fun load(scenario: String): Int {
+    fun load(scenario: String): Long {
         val body = buildJsonObject { put("scenario", scenario) }.toString()
         val answer = obj(http.call("POST", "$liveSimUrl/control/load", body))
         return answer
             .getValue("snapshot")
             .jsonObject
             .getValue("run")
-            .jsonPrimitive.int
+            .jsonPrimitive.long
     }
 
     /** Moves live-sim's virtual clock forward by [ms] (a delta); returns what it emitted. */
@@ -101,7 +101,7 @@ class StackClient(
     /** Waits (server side, bounded) until vote-service has applied [seq] of run [minRun] or later. Returns the applied seq. */
     fun waitForSeq(
         seq: Long,
-        minRun: Int,
+        minRun: Long,
         timeoutMs: Int = 10_000,
     ): Long {
         val body =

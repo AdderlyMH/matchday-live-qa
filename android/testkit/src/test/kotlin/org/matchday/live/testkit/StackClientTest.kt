@@ -21,6 +21,25 @@ class StackClientTest {
     }
 
     @Test
+    fun `R-02 load returns a wall-clock run id beyond 32 bits exactly, and waitForSeq sends it back`() {
+        // live-sim's run ids are wall-clock ms (docs/adr/0014): 13 digits.
+        val (server, client) =
+            stack { seen ->
+                if (seen.path == "/control/load") {
+                    200 to """{"snapshot":{"run":1797000005000,"last_seq":0}}"""
+                } else {
+                    200 to """{"applied_seq":0,"run":1797000005000}"""
+                }
+            }
+        server.use {
+            val run = client.load("vote-003-poll-on-ad-break-end")
+            assertEquals(1_797_000_005_000L, run)
+            client.waitForSeq(0, minRun = run)
+            assertEquals("""{"seq":0,"min_run":1797000005000,"timeout_ms":10000}""", server.seen.last().body)
+        }
+    }
+
+    @Test
     fun `advance sends the delta and the arrival and returns the emitted events`() {
         val (server, client) =
             stack {

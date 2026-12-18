@@ -23,7 +23,11 @@ import type { ErrorBody } from './errors';
 import { CLOSE_SCENARIO_RESET } from './live-hub';
 import type { LiveMessage } from './live-hub';
 
-/** A live-sim run: 1, 2, … (one per load or reset of a scenario). */
+/**
+ * A live-sim run: one per load or reset of a scenario. Wall-clock ms at the
+ * load, or one above the last run (engine.ts), so it only goes up, also across
+ * a restart of live-sim.
+ */
 const RunSchema = z.int().min(1);
 /** Virtual ms. Whole numbers: the clocks only ever produce integers. */
 const Ms = z.int().min(0);

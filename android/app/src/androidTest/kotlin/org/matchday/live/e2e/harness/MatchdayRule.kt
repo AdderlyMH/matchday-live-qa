@@ -188,7 +188,7 @@ class MatchdayRule : TestRule {
     class Session(
         val rule: MatchdayRule,
         val scenario: ActivityScenario<MainActivity>,
-        val run: Int,
+        val run: Long,
         private val arrival: Arrival,
         private val timeline: VirtualTimeline,
         val member: String,

@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  // Only the runner and what it needs: the protocol clients and the harness
+  // run under Jest (swc), which maps the providers' schemas from source.
+  "include": ["src/runner", "src/stack", "src/toxiproxy"]
+}

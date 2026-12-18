@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 5B (consumer pacts from vote-service, android and ios; the pact file checks; the contracts CI job; stale-pact checks).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 6A (chaos with Toxiproxy: experiments CH-001 to CH-007, the chaos workflow, the CH-007 finding).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -19,6 +19,7 @@
   - [0011](adr/0011-ios-app.md): iOS app (MVVM with @Observable over the core, the main-actor bridge, MatchdayNet: URLSession adapters tested on Linux and why WebSockets are proven only on macOS, the app's model compiled and tested on Linux, XcodeGen and why the project is not committed, launch configuration, the Debug-only ATS exception, debug-only test hooks and their Darwin-notification control channel, accessibility focus and announcements, small screens, the ios-app CI job, why no Docker on macOS runners matters in 4C).
   - [0012](adr/0012-ios-ui-tests.md): iOS UI tests (live-sim, vote-service and net-switch as Node processes on the macOS runner, MatchdayTestKit, in-app hooks because XCUITest cannot see frames or VoiceOver focus, the Darwin-notification controls, xcresult to JUnit and its strictness, the naming rule and its check, the accessibility audits, failure attachments, the Swift 5 UI test target, mutation runs through workflow_dispatch, what differs from Android).
   - [0013](adr/0013-contracts.md): contracts (what a contract is here, schemas generated from zod, AsyncAPI and Pact roles, strict providers and loose consumers, the versioning rule, Pact's own verifier with messages from the real code, documented examples verified by the providers, the mutation table, the limits; 5B: the other consumers, Pact JVM, the iOS pact writer, the provider-state list, the Pact V4 schema check, the contracts CI job).
+  - [0014](adr/0014-chaos-toxiproxy.md): chaos with Toxiproxy (why next to net-switch, the chaos Compose project, protocol-level test clients instead of the product clients, providers' strict schemas on the wire, the toxic guard, the experiments and their measured numbers, the CH-003 bound, the CH-007 finding, the nightly workflow, what chaos does not cover).
 
 Per-part docs live next to the code:
 
@@ -28,6 +29,7 @@ Per-part docs live next to the code:
 - [android/README.md](../android/README.md): building and testing the Android client on Windows, running it on the emulator, the instrumented tests (stack, net-switch, permissions, failure artifacts), intent extras, element ids, versions.
 - [ios/README.md](../ios/README.md): the iOS client: layout (MatchdayCore, MatchdayNet, the app), what runs on Windows through Docker (tests, lint, the integration tests against the stack, the XcodeGen check) and what only the macOS runner proves, the test suites and coverage, the CI jobs, the UI tests (steps not followed literally, the uncertain APIs), the mutation runs and how to start them.
 - [contracts/README.md](../contracts/README.md): the contracts: generated schemas, AsyncAPI documents, pacts, commands, what checks what; [VERSIONING.md](../contracts/VERSIONING.md): the compatibility rules and the version rule.
+- [chaos/README.md](../chaos/README.md): the chaos experiments: running them, reading a result and labelling a failure, clearing leftover toxics, the experiment table, the protocol-level test clients.
 - [tools/net-switch/README.md](../tools/net-switch/README.md): the network switch: switchable proxies in front of live-sim and vote-service, its CLI and control API.
 - [tools/xcresult-to-junit/README.md](../tools/xcresult-to-junit/README.md): the iOS UI test results (xcresulttool JSON) as JUnit for plan-check: commands, what it accepts, why it is strict.
 - [tv-web/e2e/README.md](../tv-web/e2e/README.md): the end-to-end suite: running it (headless or visible), the harness, recorder invariants, the network switch, adding a scenario test, reading failure artifacts.

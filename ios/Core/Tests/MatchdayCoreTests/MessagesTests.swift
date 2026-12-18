@@ -21,6 +21,16 @@ final class MessagesTests: XCTestCase {
     XCTAssertEqual(parseLiveMessage(Msg.event(goal(3, "home"))), .event(goal(3, "home")))
   }
 
+  /// live-sim's run ids are wall-clock ms since phase 6A (docs/adr/0014): 13 digits, beyond 32 bits.
+  func test_R02_aWallClockRunIdBeyond32BitsParsesExactly() {
+    let run = 1_797_000_005_000
+    guard case .snapshot(let parsed, _)? = parseLiveMessage(Msg.snapshot(snapshotJson(run: run))) else {
+      return XCTFail("not a snapshot")
+    }
+    XCTAssertEqual(parsed.run, run)
+    XCTAssertEqual(parseLiveMessage(Msg.resumed(3, run: run)), .resumed(fromSeq: 3, run: run))
+  }
+
   func test_R08_unknownFieldsAreIgnoredAtEveryLevel() {
     let text =
       #"{"type":"event","trace":"x","event":{"id":"evt-0001","seq":1,"at":0,"type":"ad_break_end","payload":{},"source":"studio-2"}}"#

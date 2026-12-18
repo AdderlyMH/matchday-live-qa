@@ -57,7 +57,7 @@ private class LiveEnv(
     /** Starts and answers the first socket with a snapshot, then forgets that batch. */
     fun connected(
         lastSeq: Long = 0,
-        run: Int = 1,
+        run: Long = 1,
     ): FakeSocket {
         val socket = start()
         socket.send(Msg.snapshot(snapshotJson(lastSeq = lastSeq, run = run)))
@@ -253,6 +253,31 @@ class LiveClientTest {
             env.time.paint()
             assertEquals(LiveBatch(null, listOf(goal(3, "away"))), env.batches.last())
             assertEquals(ConnectionStatus.CONNECTED, env.statuses.last())
+        }
+
+    @Test
+    fun `R-02 across a live-sim restart a wall-clock run id is sent back exactly and the reset snapshot replaces it`() =
+        runTest {
+            // live-sim's run ids are wall-clock ms (docs/adr/0014): 13 digits, beyond 32 bits.
+            val env = LiveEnv(this)
+            val socket = env.start()
+            socket.send(Msg.snapshot(snapshotJson(lastSeq = 3)).replace("\"run\":1,", "\"run\":1797000000000,"))
+            env.time.paint()
+            assertEquals(ConnectionStatus.CONNECTED, env.statuses.last())
+            socket.drop(1006) // the old live-sim process is gone
+            env.time.advance(250)
+            val next = env.transport.last()
+            assertEquals(mapOf("since" to "3", "run" to "1797000000000"), next.query)
+            next.send(Msg.snapshot(snapshotJson(lastSeq = 7), reset = true).replace("\"run\":1,", "\"run\":1797000005000,"))
+            env.time.paint()
+            assertEquals(
+                true,
+                env.batches
+                    .last()
+                    .snapshot
+                    ?.reset,
+            )
+            assertEquals(1_797_000_005_000L, env.client.run)
         }
 
     @Test

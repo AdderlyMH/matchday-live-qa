@@ -61,8 +61,10 @@ describe('MatchEngine', () => {
     expect(engine.pollConfigs()).toEqual([]);
   });
 
-  test('R-02: run starts at 1 and goes up by one on every load and reset; the snapshot carries it', () => {
-    const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003));
+  test('R-02: with a run clock that reads 0, run starts at 1 and goes up by one on every load and reset; the snapshot carries it', () => {
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003), {
+      runClock: () => 0,
+    });
     expect(engine.run).toBe(1);
     expect(engine.snapshot().run).toBe(1);
     engine.load(shippedScenario(FULL_MATCH));
@@ -72,8 +74,49 @@ describe('MatchEngine', () => {
     expect(engine.snapshot().run).toBe(3);
   });
 
+  test('R-02: each run is the run clock (wall ms) at its load, or one above the last run, whichever is higher', () => {
+    let wall = 1_797_000_000_000;
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003), {
+      runClock: () => wall,
+    });
+    expect(engine.run).toBe(1_797_000_000_000);
+    engine.reset(); // the same ms: one above the last run
+    expect(engine.run).toBe(1_797_000_000_001);
+    engine.load(shippedScenario(FULL_MATCH)); // still the same ms
+    expect(engine.run).toBe(1_797_000_000_002);
+    wall += 60_000; // a minute later: the clock is ahead again
+    engine.reset();
+    expect(engine.run).toBe(1_797_000_060_000);
+    wall -= 3_600_000; // the wall clock is set back an hour: runs still only go up
+    engine.reset();
+    expect(engine.run).toBe(1_797_000_060_001);
+    expect(engine.snapshot().run).toBe(1_797_000_060_001);
+  });
+
+  test('R-02: by default the run clock is the wall clock', () => {
+    const before = Date.now();
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003));
+    expect(engine.run).toBeGreaterThanOrEqual(before);
+    expect(engine.run).toBeLessThanOrEqual(Date.now());
+  });
+
+  test('R-02: two engines (a process before and after a restart) never share a run after the same load sequence', () => {
+    const first = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003), {
+      runClock: () => 1_797_000_000_000,
+    });
+    first.load(shippedScenario(FULL_MATCH));
+    const second = new MatchEngine(new ManualClock(), shippedScenario(VOTE_003), {
+      runClock: () => 1_797_000_002_000, // started 2 s later
+    });
+    second.load(shippedScenario(FULL_MATCH));
+    expect(second.run).not.toBe(first.run);
+    expect(second.run).toBeGreaterThan(first.run);
+  });
+
   test('R-02: pollStatus is derived from the current run log, for every poll', () => {
-    const engine = new MatchEngine(new ManualClock(), shippedScenario(FULL_MATCH));
+    const engine = new MatchEngine(new ManualClock(), shippedScenario(FULL_MATCH), {
+      runClock: () => 0,
+    });
     expect(engine.pollStatus('poll-1')).toBeUndefined();
     expect(engine.pollStatus('poll-half-time')).toMatchObject({
       run: 1,

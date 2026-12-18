@@ -53,18 +53,25 @@ export interface LiveSimHandle {
   close(): Promise<void>;
 }
 
-/** A real live-sim (control API on, manual clock) on a random port. */
+/**
+ * A real live-sim (control API on, manual clock) on a random port. Its run
+ * clock reads 0, so runs count 1, 2, 3 … and tests can name them; the product
+ * default (wall-clock ms) is tested in test/component/live-sim-restart.test.ts.
+ */
 export async function startLiveSim(
   scenario = VOTE_003,
   scenariosDir = DEFAULT_SCENARIOS_DIR,
 ): Promise<LiveSimHandle> {
-  const sim = await createLiveSim({
-    control: true,
-    clock: 'manual',
-    rate: 1,
-    scenario,
-    scenariosDir,
-  });
+  const sim = await createLiveSim(
+    {
+      control: true,
+      clock: 'manual',
+      rate: 1,
+      scenario,
+      scenariosDir,
+    },
+    { runClock: () => 0 },
+  );
   await sim.app.listen({ port: 0, host: '127.0.0.1' });
   const url = `http://127.0.0.1:${address(sim.app)}`;
   return {

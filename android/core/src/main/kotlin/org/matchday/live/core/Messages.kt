@@ -112,7 +112,7 @@ data class SnapshotPoll(
 
 @Serializable
 private data class SnapshotWire(
-    val run: Int,
+    val run: Long,
     @SerialName("virtual_ms") val virtualMs: Long,
     @SerialName("last_seq") val lastSeq: Long,
     val match: SnapshotMatch,
@@ -122,7 +122,7 @@ private data class SnapshotWire(
 )
 
 data class Snapshot(
-    val run: Int,
+    val run: Long,
     val virtualMs: Long,
     val lastSeq: Long,
     val match: SnapshotMatch,
@@ -153,7 +153,7 @@ sealed interface LiveMessage {
 
     data class Resumed(
         val fromSeq: Long,
-        val run: Int,
+        val run: Long,
     ) : LiveMessage
 
     data class Event(
@@ -170,7 +170,7 @@ private data class SnapshotMessageWire(
 @Serializable
 private data class ResumedWire(
     @SerialName("from_seq") val fromSeq: Long,
-    val run: Int,
+    val run: Long,
 )
 
 @Serializable

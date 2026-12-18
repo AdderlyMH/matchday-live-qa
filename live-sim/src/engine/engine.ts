@@ -17,6 +17,18 @@ export const ARRIVALS = ['as_emitted', 'reversed_within_tick'] as const;
 export type Arrival = (typeof ARRIVALS)[number];
 
 export type DeliveryKind = 'live' | 'duplicate';
+
+/**
+ * Where run ids come from: wall-clock ms (`Date.now`) by default. Only the
+ * run id reads it, never the event path, so event logs and their determinism
+ * hashes are unchanged (the run is not in the envelope).
+ */
+export type RunClock = () => number;
+
+export interface EngineOptions {
+  /** Tests that compare run numbers pass `() => 0`: runs then count 1, 2, 3 … */
+  runClock?: RunClock;
+}
 export type DeliveryListener = (events: readonly LiveEvent[], kind: DeliveryKind) => void;
 
 /** The snapshot as served: the folded state plus the run it belongs to. */
@@ -67,18 +79,26 @@ export class MatchEngine {
   private state!: Snapshot;
   private log: LiveEvent[] = [];
   /**
-   * Identifies one play-through: 1 for the first scenario loaded, plus one on
-   * every load and reset. Seq numbers restart in each run, so a client needs
-   * the run to tell a resume from a new run. Not part of the event envelope.
+   * Identifies one play-through. Seq numbers restart in each run, so a client
+   * needs the run to tell a resume from a new run. Not part of the event
+   * envelope. Each load or reset takes the run clock's reading (wall-clock ms)
+   * or one above the last run, whichever is higher, so runs only go up within
+   * a process, and a restarted process starts above every run of the one
+   * before (it would have to have made more than one load per ms, or the wall
+   * clock set back by more than the restart took, to meet one of them). Within
+   * JavaScript's safe integers until the year 285 000 (chaos CH-007, ADR 0014).
    */
   private currentRun = 0;
+  private readonly runClock: RunClock;
   private cursor = 0;
   private readonly listeners = new Set<DeliveryListener>();
 
   constructor(
     private readonly clock: Clock,
     scenario: Scenario,
+    options: EngineOptions = {},
   ) {
+    this.runClock = options.runClock ?? Date.now;
     this.load(scenario);
   }
 
@@ -119,7 +139,7 @@ export class MatchEngine {
     });
     this.log = [];
     this.cursor = 0;
-    this.currentRun += 1;
+    this.currentRun = Math.max(this.currentRun + 1, Math.floor(this.runClock()));
   }
 
   /** Rewinds the current scenario to just before t+0. */

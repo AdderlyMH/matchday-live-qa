@@ -1,0 +1,90 @@
+name: Chaos
+
+# Fault injection with Toxiproxy (docs/adr/0014-chaos-toxiproxy.md,
+# chaos/README.md). Not part of ci.yml and not a required check: it runs
+# nightly, by hand, and on a pull request that changes the chaos suite itself,
+# so that pull request proves the workflow works on GitHub.
+on:
+  schedule:
+    # 03:37 UTC. An odd minute, away from :00 and :30: GitHub queues scheduled
+    # runs and delays or drops them most at the top of the hour, when most
+    # cron jobs fire. Before Europe's working day, after the Americas' evening.
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+    inputs:
+      experiments:
+        description: 'Experiment ids, space-separated (for example CH-003 CH-004). Empty: all.'
+        type: string
+        required: false
+        default: ''
+      repeat:
+        description: 'Runs of the selected experiments on one stack (1-20); 5 for a flakiness check.'
+        type: string
+        required: false
+        default: '1'
+  pull_request:
+    paths:
+      - 'chaos/**'
+      - 'docker-compose.chaos.yml'
+      - '.github/workflows/chaos.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaos-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  chaos:
+    name: Chaos experiments (Toxiproxy against the Compose stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+
+      # Started here rather than by the runner, so the logs can be dumped and
+      # uploaded after every run, passed or failed.
+      - name: Start the chaos stack (build, wait until live-sim, vote-service and Toxiproxy are healthy)
+        run: npm run chaos:up
+
+      # The runner refuses to start on leftover toxics, writes JUnit, the
+      # experiments' numbers and summary.md to chaos/reports, and appends the
+      # summary to the job summary. Ids are checked by the runner (CH-nnn only).
+      - name: Run the experiments
+        env:
+          EXPERIMENTS: ${{ inputs.experiments || '' }}
+          REPEAT: ${{ inputs.repeat || '1' }}
+        # $EXPERIMENTS is unquoted on purpose: the ids split into arguments.
+        run: npm run chaos -- $EXPERIMENTS --repeat "$REPEAT" --keep-stack
+
+      - name: Dump the compose logs and the proxy state
+        if: ${{ always() }}
+        run: |
+          mkdir -p chaos/reports
+          docker compose -p matchday-chaos -f docker-compose.yml -f docker-compose.chaos.yml logs --no-color --timestamps > chaos/reports/compose-logs.txt 2>&1 || true
+          docker compose -p matchday-chaos -f docker-compose.yml -f docker-compose.chaos.yml ps --all > chaos/reports/compose-ps.txt 2>&1 || true
+          curl -fsS http://127.0.0.1:8474/proxies > chaos/reports/proxies.json 2>&1 || true
+
+      - name: Upload the chaos reports and logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: chaos-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: chaos/reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: npm run chaos:down

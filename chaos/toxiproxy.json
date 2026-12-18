@@ -1,0 +1,14 @@
+[
+  {
+    "name": "live-sim",
+    "listen": "0.0.0.0:6000",
+    "upstream": "live-sim:4000",
+    "enabled": true
+  },
+  {
+    "name": "vote-service",
+    "listen": "0.0.0.0:6100",
+    "upstream": "vote-service:4100",
+    "enabled": true
+  }
+]
