@@ -28,11 +28,18 @@ export interface ArtifactSource {
   controlCalls: readonly ControlCall[];
 }
 
-function composeLogs(): Promise<string> {
+export interface ArtifactOptions {
+  /** Parent folder; the test's folder goes inside it. Default reports/e2e. */
+  dir?: string;
+  /** docker arguments before `logs` (for another Compose project). Default `['compose']`. */
+  composeArgs?: readonly string[];
+}
+
+function composeLogs(composeArgs: readonly string[]): Promise<string> {
   return new Promise((resolve) => {
     execFile(
       'docker',
-      ['compose', 'logs', '--since', '1m', '--no-color', '--timestamps'],
+      [...composeArgs, 'logs', '--since', '1m', '--no-color', '--timestamps'],
       { cwd: REPO_ROOT, timeout: 20_000, maxBuffer: 20 * 1024 * 1024 },
       (error, stdout, stderr) =>
         resolve(error ? `docker compose logs failed: ${error.message}\n${stderr}` : stdout),
@@ -45,8 +52,9 @@ export async function dumpArtifacts(
   title: string,
   error: unknown,
   sources: readonly ArtifactSource[],
+  options: ArtifactOptions = {},
 ): Promise<string> {
-  const dir = path.join(ARTIFACTS_DIR, artifactFolderName(title));
+  const dir = path.join(options.dir ?? ARTIFACTS_DIR, artifactFolderName(title));
   mkdirSync(dir, { recursive: true });
   const note = async (file: string, produce: () => Promise<string | Buffer>) => {
     try {
@@ -75,6 +83,6 @@ export async function dumpArtifacts(
       Promise.resolve(JSON.stringify(source.controlCalls, null, 2)),
     );
   }
-  await note('compose.log', composeLogs);
+  await note('compose.log', () => composeLogs(options.composeArgs ?? ['compose']));
   return dir;
 }

@@ -39,6 +39,8 @@ const RESET_STATE = {
   toxicity: 1,
   attributes: { timeout: 0 },
 };
+/** live-sim's proxy as GET /proxies/live-sim answers once it is clean. */
+const LIVE = CLEAN['live-sim'];
 const noContent: Answer = (_req, res) => {
   res.writeHead(204).end();
 };
@@ -186,7 +188,7 @@ describe('the guard', () => {
   });
 
   test('a scope removes what it added, refuses to remove what it did not, and checks the proxy is clean', async () => {
-    server.script(json(200, RESET_STATE), noContent, json(200, []));
+    server.script(json(200, RESET_STATE), noContent, json(200, LIVE));
     const scope = new ToxicScope(client);
     await scope.add('live-sim', RESET);
     expect(scope.active).toEqual([{ proxy: 'live-sim', name: 'cut' }]);
@@ -196,12 +198,12 @@ describe('the guard', () => {
     expect(server.requests.map((r) => `${r.method} ${r.url}`)).toEqual([
       'POST /proxies/live-sim/toxics',
       'DELETE /proxies/live-sim/toxics/cut',
-      'GET /proxies/live-sim/toxics',
+      'GET /proxies/live-sim',
     ]);
   });
 
   test('cleanup accepts a toxic that is already gone, but fails on any other error or a toxic left behind', async () => {
-    server.script(json(200, RESET_STATE), json(404, { error: 'toxic not found' }), json(200, []));
+    server.script(json(200, RESET_STATE), json(404, { error: 'toxic not found' }), json(200, LIVE));
     const gone = new ToxicScope(client);
     await gone.add('live-sim', RESET);
     await expect(gone.cleanup()).resolves.toBeUndefined();
@@ -209,7 +211,7 @@ describe('the guard', () => {
     server.script(
       json(200, RESET_STATE),
       json(500, { error: 'boom' }),
-      json(200, [{ ...RESET_STATE, name: 'stray' }]),
+      json(200, { ...LIVE, toxics: [{ ...RESET_STATE, name: 'stray' }] }),
     );
     const broken = new ToxicScope(client);
     await broken.add('live-sim', RESET);
@@ -220,12 +222,12 @@ describe('the guard', () => {
   });
 
   test('withToxics cleans up after the body, whether it returns or throws', async () => {
-    server.script(json(200, RESET_STATE), noContent, json(200, []));
+    server.script(json(200, RESET_STATE), noContent, json(200, LIVE));
     await expect(
       withToxics(client, async (scope) => (await scope.add('live-sim', RESET), 'done')),
     ).resolves.toBe('done');
 
-    server.script(json(200, RESET_STATE), noContent, json(200, []));
+    server.script(json(200, RESET_STATE), noContent, json(200, LIVE));
     const bodyError = new Error('experiment failed');
     await expect(
       withToxics(client, async (scope) => {
@@ -237,7 +239,7 @@ describe('the guard', () => {
   });
 
   test('withToxics reports both errors when the body and the cleanup fail', async () => {
-    server.script(json(200, RESET_STATE), json(500, 'no'), json(200, []));
+    server.script(json(200, RESET_STATE), json(500, 'no'), json(200, LIVE));
     const error = await withToxics(client, async (scope) => {
       await scope.add('live-sim', RESET);
       throw new Error('experiment failed');
@@ -250,9 +252,46 @@ describe('the guard', () => {
   });
 
   test('a cleanup failure after a body that succeeded is thrown', async () => {
-    server.script(json(200, RESET_STATE), noContent, json(200, [RESET_STATE]));
+    server.script(json(200, RESET_STATE), noContent, json(200, { ...LIVE, toxics: [RESET_STATE] }));
     await expect(withToxics(client, async (scope) => scope.add('live-sim', RESET))).rejects.toThrow(
       ToxicGuardError,
     );
+  });
+
+  test('a scope takes a proxy down and brings it back up, and cleanup brings up one it left down', async () => {
+    server.script(
+      json(200, { ...LIVE, enabled: false }), // disable
+      json(200, LIVE), // enable
+      json(200, { ...LIVE, enabled: false }), // disable again
+      json(200, LIVE), // cleanup: enable
+      json(200, LIVE), // cleanup: check
+    );
+    const scope = new ToxicScope(client);
+    await scope.disableProxy('live-sim');
+    await scope.enableProxy('live-sim');
+    await expect(scope.enableProxy('live-sim')).rejects.toThrow(/was not taken down here/);
+    await scope.disableProxy('live-sim');
+    await scope.cleanup();
+    expect(server.requests.map((r) => [r.method, r.url, r.body])).toEqual([
+      ['POST', '/proxies/live-sim', '{"enabled":false}'],
+      ['POST', '/proxies/live-sim', '{"enabled":true}'],
+      ['POST', '/proxies/live-sim', '{"enabled":false}'],
+      ['POST', '/proxies/live-sim', '{"enabled":true}'],
+      ['GET', '/proxies/live-sim', ''],
+    ]);
+  });
+
+  test('cleanup fails when a proxy stays down or cannot be enabled', async () => {
+    server.script(
+      json(200, { ...LIVE, enabled: false }),
+      json(500, { error: 'boom' }), // cleanup: enable fails
+      json(200, { ...LIVE, enabled: false }), // cleanup: still down
+    );
+    const scope = new ToxicScope(client);
+    await scope.disableProxy('live-sim');
+    const error = await scope.cleanup().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ToxicGuardError);
+    expect(String(error)).toContain('live-sim could not be enabled');
+    expect(String(error)).toContain('proxy live-sim is still disabled');
   });
 });

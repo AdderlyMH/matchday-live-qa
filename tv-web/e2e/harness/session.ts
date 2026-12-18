@@ -13,14 +13,20 @@
  * e2eTest wraps a test body: after it, every page must have no recorder
  * violations; on any failure the artifacts are written, then the error is
  * rethrown. Browser contexts are always closed.
+ *
+ * openSession, newOwned and closeOwned are also the entry point the chaos
+ * experiments use (index.ts): they pass their own SessionEnv (a preview behind
+ * Toxiproxy, no network switch) instead of the one global setup writes.
  */
 import puppeteer from 'puppeteer';
 import type { Browser, BrowserContext, Page } from 'puppeteer';
 import { dumpArtifacts } from './artifacts';
 import { recorderLog, waitForGone, waitForTestId } from './dom';
 import { readHarnessEnv, WAIT_MS } from './env';
+import type { HarnessEnv } from './env';
 import { netSwitch } from '@matchday/net-switch';
 import type { NetSwitch } from '@matchday/net-switch';
+import { noNetSwitch } from './net-stub';
 import { formatViolations, installRecorder } from './recorder';
 import { StackClient, VirtualTimeline } from './stack-client';
 import type { Arrival, LiveEvent } from './stack-client';
@@ -36,6 +42,36 @@ export interface SessionOptions {
   arrival?: Arrival;
   /** Advance live-sim to this virtual time BEFORE the app opens (a member who joins late). */
   startAt?: number;
+  /**
+   * Runs once the page exists and before tv-web is loaded, so anything it
+   * installs with page.evaluateOnNewDocument runs before the app's first
+   * script (the chaos experiments patch the device clock here).
+   */
+  beforeLoad?: (page: Page) => Promise<void>;
+}
+
+/**
+ * Where a session runs. The e2e suite's global setup provides all of it; a
+ * caller without tools/net-switch leaves netControlUrl out, and session.net
+ * then throws when used.
+ */
+export type SessionEnv = Omit<HarnessEnv, 'netControlUrl'> & { netControlUrl?: string };
+
+/** What a test opened, so it can be checked and closed afterwards. */
+export interface Owned {
+  browser: Browser | null;
+  contexts: BrowserContext[];
+  sessions: Session[];
+}
+
+export function newOwned(): Owned {
+  return { browser: null, contexts: [], sessions: [] };
+}
+
+/** Closes every browser context a test opened and disconnects (never closes) the shared browser. */
+export async function closeOwned(owned: Owned): Promise<void> {
+  for (const context of owned.contexts) await context.close().catch(() => undefined);
+  await owned.browser?.disconnect().catch(() => undefined);
 }
 
 export interface Session {
@@ -70,11 +106,15 @@ export interface TestContext {
   startSession(options: SessionOptions): Promise<Session>;
 }
 
-async function openSession(
+/**
+ * Opens one member's session (see the file comment). `env` defaults to what
+ * the e2e suite's global setup wrote.
+ */
+export async function openSession(
   options: SessionOptions,
-  owned: { browser: Browser | null; contexts: BrowserContext[]; sessions: Session[] },
+  owned: Owned,
+  env: SessionEnv = readHarnessEnv(),
 ): Promise<Session> {
-  const env = readHarnessEnv();
   const stack = new StackClient(env.liveSimUrl, env.voteUrl);
   const member = options.member ?? 'member-a';
   const arrival = options.arrival ?? 'as_emitted';
@@ -129,12 +169,13 @@ async function openSession(
       frameWaiters.add(check);
       check();
     });
+  await options.beforeLoad?.(page);
   await page.evaluateOnNewDocument(installRecorder);
 
   const session: Session = {
     page,
     stack,
-    net: netSwitch(env.netControlUrl),
+    net: env.netControlUrl === undefined ? noNetSwitch() : netSwitch(env.netControlUrl),
     run,
     member,
     timeline,
@@ -177,11 +218,7 @@ export async function expectNoInvariantViolations(page: Page): Promise<void> {
 /** A scenario test: `title` must start with the scenario id and a colon (FORMAT.md). */
 export function e2eTest(title: string, body: (t: TestContext) => Promise<void>): void {
   test(title, async () => {
-    const owned = {
-      browser: null as Browser | null,
-      contexts: [] as BrowserContext[],
-      sessions: [] as Session[],
-    };
+    const owned = newOwned();
     try {
       await body({ startSession: (options) => openSession(options, owned) });
       for (const session of owned.sessions) await expectNoInvariantViolations(session.page);
@@ -198,8 +235,7 @@ export function e2eTest(title: string, body: (t: TestContext) => Promise<void>):
       if (error instanceof Error) error.message = `${error.message}\n\nFailure artifacts: ${dir}`;
       throw error;
     } finally {
-      for (const context of owned.contexts) await context.close().catch(() => undefined);
-      await owned.browser?.disconnect().catch(() => undefined);
+      await closeOwned(owned);
     }
   });
 }

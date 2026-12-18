@@ -6,12 +6,9 @@
  * 4. one Puppeteer browser (each test opens its own isolated context).
  * Everything is stopped in global teardown, or here if a step fails.
  */
-import { existsSync } from 'node:fs';
-import net from 'node:net';
-import type { AddressInfo } from 'node:net';
-import path from 'node:path';
-import { ENV_KEY, LIVE_SIM_URL, TV_WEB_DIR, VOTE_URL } from './env';
+import { ENV_KEY, LIVE_SIM_URL, VOTE_URL } from './env';
 import type { HarnessEnv } from './env';
+import { launchBrowser, startPreview } from './preview';
 import { startNetControl, SwitchableProxy } from '@matchday/net-switch';
 
 export interface HarnessHandles {
@@ -36,22 +33,9 @@ async function assertHealthy(name: string, base: string): Promise<void> {
   }
 }
 
-async function freePort(): Promise<number> {
-  const server = net.createServer();
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
-  const { port } = server.address() as AddressInfo;
-  await new Promise<void>((resolve) => server.close(() => resolve()));
-  return port;
-}
-
 export default async function globalSetup(): Promise<void> {
   await assertHealthy('live-sim', LIVE_SIM_URL);
   await assertHealthy('vote-service', VOTE_URL);
-  if (!existsSync(path.join(TV_WEB_DIR, 'dist', 'index.html'))) {
-    throw new Error(
-      'tv-web is not built (no tv-web/dist). Run: npm run build --workspace @matchday/tv-web',
-    );
-  }
 
   const closers: (() => Promise<void>)[] = [];
   const close = async () => {
@@ -67,30 +51,18 @@ export default async function globalSetup(): Promise<void> {
     const control = await startNetControl([liveProxy, voteProxy]);
     closers.push(control.close);
 
-    // vite.config.mts reads these when it loads: the preview proxy targets.
-    process.env.LIVE_SIM_URL = `http://127.0.0.1:${livePort}`;
-    process.env.VOTE_URL = `http://127.0.0.1:${votePort}`;
-    const { preview } = await import('vite');
-    const port = await freePort();
-    const server = await preview({
-      root: TV_WEB_DIR,
-      configFile: path.join(TV_WEB_DIR, 'vite.config.mts'),
-      logLevel: 'warn',
-      preview: { host: '127.0.0.1', port, strictPort: true, open: false },
+    // The preview proxies /live-sim and /vote to the switchable proxies.
+    const preview = await startPreview({
+      liveSimTarget: `http://127.0.0.1:${livePort}`,
+      voteTarget: `http://127.0.0.1:${votePort}`,
     });
-    closers.push(() => server.close());
+    closers.push(() => preview.close());
 
-    const puppeteer = (await import('puppeteer')).default;
-    const browser = await puppeteer.launch({
-      headless: process.env.HEADED !== '1',
-      // Ubuntu runners restrict unprivileged user namespaces; locally the sandbox stays on.
-      args: process.env.CI ? ['--no-sandbox'] : [],
-      defaultViewport: null,
-    });
+    const browser = await launchBrowser();
     closers.push(() => browser.close());
 
     const env: HarnessEnv = {
-      previewUrl: `http://127.0.0.1:${port}`,
+      previewUrl: preview.url,
       browserWSEndpoint: browser.wsEndpoint(),
       netControlUrl: control.url,
       liveSimUrl: LIVE_SIM_URL,

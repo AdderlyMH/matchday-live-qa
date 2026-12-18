@@ -160,22 +160,83 @@ function firstLine(text: string, maxLength = 300): string {
 
 const VERDICT = { pass: 'PASS', fail: 'FAIL', flaky: 'FLAKY' } as const;
 
-export function renderMarkdown(
-  summaries: ExperimentSummary[],
-  meta: { started: string; repeat: number; toxiproxy: string },
-): string {
+/** A previous run's verdicts to compare with, or why there are none. */
+export interface PreviousRun {
+  /** Where it came from, for the reader (a run URL, a file). */
+  label: string;
+  summaries: Pick<ExperimentSummary, 'id' | 'verdict' | 'passed' | 'iterations'>[] | null;
+  /** Why summaries is null (not fetched, not found, unreadable). */
+  note?: string;
+}
+
+/** Memory peaks per batch (src/runner/memory.ts). */
+export type MemoryReport = Record<
+  string,
+  {
+    dockerMiB: number;
+    chromeMiB: number;
+    chromeProcesses: number;
+    systemUsedMiB: number;
+    systemTotalMiB: number;
+    samples: number;
+  }
+>;
+
+export interface SummaryMeta {
+  started: string;
+  repeat: number;
+  toxiproxy: string;
+  previous?: PreviousRun;
+  memory?: MemoryReport;
+}
+
+function previousCell(previous: PreviousRun | undefined, id: string): string {
+  const match = previous?.summaries?.find((p) => p.id === id);
+  if (!match) return 'none';
+  return `${VERDICT[match.verdict]} ${match.passed}/${match.iterations.length}`;
+}
+
+export function renderMarkdown(summaries: ExperimentSummary[], meta: SummaryMeta): string {
+  const withPrevious = meta.previous?.summaries !== null && meta.previous?.summaries !== undefined;
   const lines = [
     '# Chaos run',
     '',
     `Started ${meta.started}, ${meta.repeat} iteration(s), Toxiproxy ${meta.toxiproxy}. Experiments and how to read this: chaos/README.md.`,
     '',
-    '| id | risk | hypothesis | result | key numbers (last iteration) |',
-    '|---|---|---|---|---|',
   ];
+  if (meta.previous) {
+    lines.push(
+      withPrevious
+        ? `Previous run: ${meta.previous.label}.`
+        : `Previous run: not shown (${meta.previous.note ?? 'not available'}).`,
+      '',
+    );
+  }
+  lines.push(
+    withPrevious
+      ? '| id | risk | hypothesis | result | previous | key numbers (last iteration) |'
+      : '| id | risk | hypothesis | result | key numbers (last iteration) |',
+    withPrevious ? '|---|---|---|---|---|---|' : '|---|---|---|---|---|',
+  );
   for (const s of summaries) {
     const last = s.iterations.at(-1);
+    const result = `${VERDICT[s.verdict]} ${s.passed}/${s.iterations.length}`;
+    const prev = withPrevious ? ` ${previousCell(meta.previous, s.id)} |` : '';
     lines.push(
-      `| ${s.id} | ${cell(s.risk)} | ${cell(s.hypothesis)} | ${VERDICT[s.verdict]} ${s.passed}/${s.iterations.length} | ${cell(keyNumbers(last?.numbers ?? {}))} |`,
+      `| ${s.id} | ${cell(s.risk)} | ${cell(s.hypothesis)} | ${result} |${prev} ${cell(keyNumbers(last?.numbers ?? {}))} |`,
+    );
+  }
+  if (meta.memory && Object.keys(meta.memory).length > 0) {
+    lines.push(
+      '',
+      '## Memory (peaks while each batch ran)',
+      '',
+      '| batch | Docker (chaos stack) | Chrome | Chrome processes | machine in use / total | samples |',
+      '|---|---|---|---|---|---|',
+      ...Object.entries(meta.memory).map(
+        ([batch, m]) =>
+          `| ${batch} | ${m.dockerMiB} MiB | ${m.chromeMiB} MiB | ${m.chromeProcesses} | ${m.systemUsedMiB} / ${m.systemTotalMiB} MiB | ${m.samples} |`,
+      ),
     );
   }
   const failures = summaries.flatMap((s) =>
@@ -196,4 +257,29 @@ export function renderMarkdown(
     );
   }
   return `${lines.join('\n')}\n`;
+}
+
+/** Reads a previous run's summary.json; a missing or unreadable file is a note, never an error. */
+export function readPrevious(label: string, read: () => string): PreviousRun {
+  let text: string;
+  try {
+    text = read();
+  } catch (error) {
+    return {
+      label,
+      summaries: null,
+      note: `no summary at ${label}: ${(error as Error).message.split('\n')[0]}`,
+    };
+  }
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (!Array.isArray(parsed)) throw new Error('not a list of experiments');
+    return { label, summaries: parsed as PreviousRun['summaries'] };
+  } catch (error) {
+    return {
+      label,
+      summaries: null,
+      note: `unreadable summary at ${label}: ${(error as Error).message}`,
+    };
+  }
 }

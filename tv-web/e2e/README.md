@@ -36,6 +36,10 @@ Reports: JUnit in `reports/junit/tv-web/e2e.xml` (test titles carry the scenario
 
 Every wait is on a condition (a selector, a page function, `wait-for-seq`, a WebSocket frame, a vote request); `WAIT_MS` (20 s) only bounds a hang. There are no sleeps (ESLint rejects them in `e2e/`, `page.waitForTimeout` included) and no retries.
 
+## The harness as a library (phase 6B)
+
+`e2e/harness/index.ts` exports the harness for other suites: `startPreview({ liveSimTarget, voteTarget })` (`preview.ts`: vite preview with its proxy targets as parameters; global setup uses it with the network switch's proxies), `launchBrowser()`, `openSession(options, owned, env)` with `newOwned` / `closeOwned` and a `beforeLoad(page)` hook that runs before tv-web's first script, `expectNoInvariantViolations`, `dumpArtifacts` (with another folder and Compose project), the DOM, vote and stack helpers. A session without a network switch gets `noNetSwitch()` (`net-stub.ts`), which rejects any use with a message. Its first user is chaos (CH-1nn experiments: the real tv-web behind Toxiproxy, [ADR 0014](../../docs/adr/0014-chaos-toxiproxy.md)). Vite must start outside Jest's test sandbox (its bundler rejects objects from Jest's VM realm), so a suite starts the preview in its global setup, as this one does. Unit tests of the parts that need no browser: `test/e2e-harness/entry.test.ts`.
+
 ## The recorder invariants
 
 Installed with `evaluateOnNewDocument` before tv-web loads; it checks every committed DOM state (each MutationObserver batch):

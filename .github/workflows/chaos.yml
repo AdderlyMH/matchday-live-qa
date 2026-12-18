@@ -1,7 +1,8 @@
 name: Chaos
 
 # Fault injection with Toxiproxy (docs/adr/0014-chaos-toxiproxy.md,
-# chaos/README.md). Not part of ci.yml and not a required check: it runs
+# chaos/README.md): the protocol experiments (CH-0nn, phase 6A) and the real
+# tv-web in Chrome behind Toxiproxy (CH-1nn, phase 6B). Not part of ci.yml and not a required check: it runs
 # nightly, by hand, and on a pull request that changes the chaos suite itself,
 # so that pull request proves the workflow works on GitHub.
 on:
@@ -13,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       experiments:
-        description: 'Experiment ids, space-separated (for example CH-003 CH-004). Empty: all.'
+        description: 'Experiment ids or prefixes, space-separated (CH-003 CH-104; CH-1 = every browser experiment). Empty: all.'
         type: string
         required: false
         default: ''
@@ -27,9 +28,13 @@ on:
       - 'chaos/**'
       - 'docker-compose.chaos.yml'
       - '.github/workflows/chaos.yml'
+      # The browser experiments import the e2e harness (phase 6B).
+      - 'tv-web/e2e/harness/**'
 
 permissions:
   contents: read
+  # Read the previous chaos run and its reports artifact for the summary.
+  actions: read
 
 concurrency:
   group: chaos-${{ github.event.pull_request.number || github.ref }}
@@ -39,7 +44,7 @@ jobs:
   chaos:
     name: Chaos experiments (Toxiproxy against the Compose stack)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
@@ -48,25 +53,70 @@ jobs:
           node-version: 24
           cache: npm
 
+      # The browser is installed explicitly below, never by a postinstall script.
       - name: Install
         env:
           PUPPETEER_SKIP_DOWNLOAD: 'true'
         run: npm ci
+
+      # Not cached: a nightly job can afford the download, and a stale cached
+      # browser would be one more thing to rule out when a browser experiment fails.
+      - name: Install Chrome for Puppeteer
+        run: npx puppeteer browsers install chrome
+
+      - name: Chrome starts on this runner
+        env:
+          CI: 'true'
+        run: |
+          node --input-type=module -e "import p from 'puppeteer'; const b = await p.launch({ args: ['--no-sandbox'] }); console.log('Chrome', await b.version()); await b.close();"
+
+      # The previous run's verdicts, for the summary. Cheap: one API call and one
+      # artifact download with the workflow token. Skipped (with the reason in
+      # the summary) when there is no earlier run or its artifact is gone.
+      - name: Fetch the previous chaos run's summary
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set +e
+          mkdir -p "$RUNNER_TEMP/previous"
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow chaos.yml --status completed --limit 10             --json databaseId,url --jq "[.[] | select(.databaseId != $RUN_ID)][0] // empty")
+          if [ -z "$run" ]; then
+            echo "note=no earlier completed chaos run" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          id=$(echo "$run" | jq -r .databaseId)
+          url=$(echo "$run" | jq -r .url)
+          name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts"             --jq '[.artifacts[] | select(.name | startswith("chaos-reports-")) | .name][0] // empty')
+          if [ -z "$name" ] || ! gh run download "$id" --repo "$GITHUB_REPOSITORY" -n "$name" -D "$RUNNER_TEMP/previous"; then
+            echo "note=run $id has no chaos-reports artifact to read (expired, or it failed before writing reports)" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -f "$RUNNER_TEMP/previous/summary.json" ]; then
+            echo "file=$RUNNER_TEMP/previous/summary.json" >> "$GITHUB_OUTPUT"
+            echo "label=run $id ($url)" >> "$GITHUB_OUTPUT"
+          else
+            echo "note=run $id's artifact has no summary.json" >> "$GITHUB_OUTPUT"
+          fi
 
       # Started here rather than by the runner, so the logs can be dumped and
       # uploaded after every run, passed or failed.
       - name: Start the chaos stack (build, wait until live-sim, vote-service and Toxiproxy are healthy)
         run: npm run chaos:up
 
-      # The runner refuses to start on leftover toxics, writes JUnit, the
-      # experiments' numbers and summary.md to chaos/reports, and appends the
-      # summary to the job summary. Ids are checked by the runner (CH-nnn only).
+      # The runner refuses to start on leftover toxics, runs the protocol and
+      # the browser batches (building tv-web first), writes JUnit, the
+      # experiments' numbers, memory peaks and summary.md to chaos/reports, and
+      # appends the summary (pass/fail per experiment, key numbers, the previous
+      # run, memory) to the job summary. Ids are checked by the runner.
       - name: Run the experiments
         env:
           EXPERIMENTS: ${{ inputs.experiments || '' }}
           REPEAT: ${{ inputs.repeat || '1' }}
+          PREVIOUS_FILE: ${{ steps.previous.outputs.file }}
+          CHAOS_PREVIOUS_LABEL: ${{ steps.previous.outputs.label }}
+          CHAOS_PREVIOUS_NOTE: ${{ steps.previous.outputs.note }}
         # $EXPERIMENTS is unquoted on purpose: the ids split into arguments.
-        run: npm run chaos -- $EXPERIMENTS --repeat "$REPEAT" --keep-stack
+        run: npm run chaos -- $EXPERIMENTS --repeat "$REPEAT" --keep-stack ${PREVIOUS_FILE:+--previous "$PREVIOUS_FILE"}
 
       - name: Dump the compose logs and the proxy state
         if: ${{ always() }}
