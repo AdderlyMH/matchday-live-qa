@@ -40,6 +40,9 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Lint and typecheck run BEFORE the build on purpose: on a clean checkout
+      # no workspace has a dist/, so this proves type resolution never depends on
+      # build output (CLAUDE.md rule 12). Do not move the build step above them.
       - name: Lint (ESLint + Prettier)
         run: npm run lint
 

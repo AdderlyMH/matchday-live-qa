@@ -9,7 +9,14 @@
     "jsx": "react-jsx",
     // Node and Jest types serve vite.config.mts and the tests. ESLint keeps
     // Node APIs out of src/ (see eslint.config.mjs), because the browser has none.
-    "types": ["node", "jest"]
+    "types": ["node", "jest"],
+    // test/e2e-harness reaches e2e/harness modules that import the network
+    // switch's types. Read from source, as tsconfig.e2e.json does, so tsc and
+    // ESLint resolve them on a clean checkout (the package's types are in its
+    // dist/, which exists only after a build).
+    "paths": {
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
+    }
   },
   "include": ["src", "test", "vite.config.mts"]
 }

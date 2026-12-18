@@ -15,6 +15,7 @@ Matchday Live is an invented live-sports companion app, used as a senior SDET po
 9. **Never commit secrets.** No tokens, keys or `.env` files. `.claude/settings.local.json` stays local.
 10. **Use `git push --set-upstream`**, not `-u`.
 11. **Free services only.**
+12. **Lint and typecheck pass from a clean checkout.** They never depend on a workspace's build output (`dist/`): a cross-workspace import (`@matchday/...`) is mapped to its source with `paths` in every tsconfig that covers the importing file. CI's node job lints and typechecks before it builds, which checks this; to check locally, delete the workspaces' `dist/` folders and run `npm run lint` and `npm run typecheck`.
 
 ## Layout
 
