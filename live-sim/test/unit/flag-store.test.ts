@@ -2,6 +2,7 @@ import {
   FlagStore,
   InvalidFlagNameError,
   isValidFlagName,
+  overrideFlags,
   setFlag,
   UnknownFlagError,
 } from '../../src/flags/flag-store';
@@ -50,5 +51,26 @@ describe('FlagStore', () => {
 
   test('a scenario cannot declare a badly named flag', () => {
     expect(() => new FlagStore({ 'Bad Name': true })).toThrow(InvalidFlagNameError);
+  });
+});
+
+describe('initial flag values given at load (R-07)', () => {
+  const declared = Object.freeze({ 'polls.enabled': true, 'overlay.v2': false });
+
+  test('replaces declared values and keeps the others, without mutating the input', () => {
+    expect(overrideFlags(declared, { 'overlay.v2': true })).toEqual({
+      'polls.enabled': true,
+      'overlay.v2': true,
+    });
+    expect(declared).toEqual({ 'polls.enabled': true, 'overlay.v2': false });
+  });
+
+  test('no overrides gives the declared values', () => {
+    expect(overrideFlags(declared, {})).toEqual(declared);
+  });
+
+  test('an undeclared flag fails loudly (a typo must not create a flag no client reads)', () => {
+    expect(() => overrideFlags(declared, { 'overlay.v3': true })).toThrow(UnknownFlagError);
+    expect(() => overrideFlags(declared, { toString: true })).toThrow(UnknownFlagError);
   });
 });

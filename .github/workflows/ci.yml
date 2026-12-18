@@ -76,10 +76,12 @@ jobs:
             reports/junit/vote-service/
             reports/junit/tv-web/
             reports/junit/plan-check/
+            reports/junit/parity/
             reports/coverage/live-sim/
             reports/coverage/vote-service/
             reports/coverage/tv-web/
             reports/coverage/plan-check/
+            reports/coverage/parity/
             reports/plan-check/
           if-no-files-found: warn
           retention-days: 14
@@ -240,8 +242,30 @@ jobs:
       # CI=true (set by GitHub Actions) makes the harness launch Chrome with
       # --no-sandbox: Ubuntu runners restrict the user namespaces the sandbox needs.
       # npm run e2e builds tools/net-switch and tv-web first, then runs the suite.
-      - name: End-to-end tests (JUnit to reports/junit/tv-web/e2e.xml)
+      # Every scenario that lists overlay.v2 in parity_flags runs twice: with
+      # overlay v1 and as "<title> [overlay.v2]" (phase 7, ADR 0015), each
+      # writing a parity trace to reports/parity/tv-web.
+      - name: End-to-end tests, both overlay versions (JUnit to reports/junit/tv-web/e2e.xml)
         run: npm run e2e
+
+      # Compares the v1 and v2 trace of each scenario; fails on any difference
+      # not in test-plan/parity/allowed-differences.yaml, and on an allowed
+      # difference that no longer happens. Writes the per-scenario result to
+      # the job summary. Runs after a failed e2e step too: its traces say
+      # where the two versions parted.
+      - name: Migration parity (overlay v1 against v2)
+        if: ${{ !cancelled() }}
+        run: npm run parity
+
+      - name: Upload parity traces
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-traces
+          path: reports/parity/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
 
       # Fixed artifact names (no run attempt) with overwrite, so "re-run failed
       # jobs" replaces them and the plan-check job always finds the newest.

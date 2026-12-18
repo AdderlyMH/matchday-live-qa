@@ -6,7 +6,9 @@
  * 4. one Puppeteer browser (each test opens its own isolated context).
  * Everything is stopped in global teardown, or here if a step fails.
  */
-import { ENV_KEY, LIVE_SIM_URL, VOTE_URL } from './env';
+import { rmSync } from 'node:fs';
+import path from 'node:path';
+import { ENV_KEY, LIVE_SIM_URL, REPO_ROOT, VOTE_URL } from './env';
 import type { HarnessEnv } from './env';
 import { launchBrowser, startPreview } from './preview';
 import { startNetControl, SwitchableProxy } from '@matchday/net-switch';
@@ -36,6 +38,8 @@ async function assertHealthy(name: string, base: string): Promise<void> {
 export default async function globalSetup(): Promise<void> {
   await assertHealthy('live-sim', LIVE_SIM_URL);
   await assertHealthy('vote-service', VOTE_URL);
+  // Parity traces of an earlier run must never be paired with this run's (npm run parity).
+  rmSync(path.join(REPO_ROOT, 'reports', 'parity', 'tv-web'), { recursive: true, force: true });
 
   const closers: (() => Promise<void>)[] = [];
   const close = async () => {

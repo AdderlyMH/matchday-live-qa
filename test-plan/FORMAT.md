@@ -13,6 +13,8 @@ Each live behaviour is described once, in a platform-neutral YAML file at `test-
 | `risks` | yes | list of strings | Risk ids from [docs/risk-register.md](../docs/risk-register.md), for example `[R-01]`. |
 | `platforms` | yes | list | Any of `tv-web`, `android`, `ios`. |
 | `live_sim_scenario` | yes | string | File name of the live-sim timeline that plays this scenario, under `live-sim/scenarios/`. |
+| `parity_flags` | no | list of flag names | Migration parity (phase 7): the scenario also runs with each flag on from the start, and the two runs are compared (see [Parity runs](#parity-runs)). Each flag must be declared by the live-sim scenario. |
+| `planned` | no | map of platform to phase | Platforms the scenario will target from a later phase, not listed in `platforms` yet, for example `{ android: 7B, ios: 7B }`. plan-check shows them as `planned` (with the phase) and does not require a test; a platform is in `platforms` or in `planned`, not both. |
 | `preconditions` | no | list of strings | State before t+0 (flags, member, poll config). |
 | `steps` | yes | list | Ordered steps; see below. |
 | `notes` | no | string | Anything an implementer must know: edge cases, known platform differences, why the scenario exists. |
@@ -151,9 +153,20 @@ plan-check reads **JUnit XML** from every platform. It only sees the test case `
 | android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore, and the test is annotated `@Scenario("VOTE-003")`. The Gradle task `verifyScenarioNames` (part of `check`) fails when the annotation and the name disagree, a scenario test has no annotation, or the scenario does not list android. AGP writes the bare method name to the JUnit XML (the device is only in the file name). | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `VOTE_003_pollOpensExactlyAsAdBreakEnds` |
 | ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI (simulator tests, phase 4C) by `tools/xcresult-to-junit`, which writes the bare method name (xcresulttool's `test_VOTE_003_…__a()` loses its parentheses, so the `__a` / `__b` suffix stays at the end) and the test class as `classname`. `npm run ios:ui:check` (CI job ios-core) fails when a UI test's name disagrees with the scenario files or an ios scenario has no test. The Linux unit tests of `ios/Core` (phase 4A) use the same names but write to `reports/junit/ios-core/`. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
 
-For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name. **`a` is arrival `as_emitted`** (the events reach the client in seq order) and **`b` is arrival `reversed_within_tick`** (same-tick events arrive in reverse; seq unchanged). plan-check counts the scenario as implemented only when both variants are present, and as passed only when both passed. A test for such a scenario without a suffix is not counted, and plan-check warns about it.
+For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name (before a parity suffix, below). **`a` is arrival `as_emitted`** (the events reach the client in seq order) and **`b` is arrival `reversed_within_tick`** (same-tick events arrive in reverse; seq unchanged). plan-check counts the scenario as implemented only when both variants are present, and as passed only when both passed. A test for such a scenario without a suffix is not counted, and plan-check warns about it.
 
 plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{3})` in the test name that is not preceded by a letter or digit, normalised to `<FEATURE>-<NNN>`. The platform comes from the report path (`reports/junit/<platform>/*.xml`). plan-check reads only `reports/junit/tv-web/`, `reports/junit/android/` and `reports/junit/ios/`; other folders, such as `reports/junit/live-sim/`, `reports/junit/vote-service/`, `reports/junit/smoke/`, `reports/junit/android-unit/` and `reports/junit/ios-core/`, are ignored. The last two hold unit tests of the native cores against fakes; some carry a scenario id, but they never count as a scenario implementation. A test whose id does not exist in `test-plan/scenarios/` fails plan-check, so typos are caught.
+
+## Parity runs
+
+A scenario that lists `parity_flags: [overlay.v2]` runs twice on a platform that has the parity harness: once as it is, once with the flag on from the start (tv-web: live-sim `POST /control/load` with `flags`, so no `flag_change` event shifts the seq numbers). The second run keeps the scenario id and adds a suffix at the very end of the name, after any `[a]` / `[b]`:
+
+| platform | suffix | example |
+| --- | --- | --- |
+| tv-web | ` [<flag>]` | `VOTE-003: Poll opens exactly as the ad break ends [a] [overlay.v2]` |
+| android, ios (phase 7B) | `__<flag with dots as underscores>` | `VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2` |
+
+plan-check counts a parity run for the same scenario: never as missing, never as a second scenario. The cell passes only when the default runs and the parity runs passed (detail `1 test; overlay.v2 run passed`); a failed parity run fails the cell (`overlay.v2 [b] failed`); parity runs alone are not an implementation (the default run is required). Warnings: a parity run for a flag the scenario does not list (not counted), and a default test with no parity counterpart when the flag has runs on that platform. Each run writes a parity trace, and `npm run parity` compares the two traces of each scenario ([parity/README.md](parity/README.md)): any difference not in [parity/allowed-differences.yaml](parity/allowed-differences.yaml) fails, naming scenario, step and field.
 
 ## Active platforms and the matrix
 
@@ -166,7 +179,7 @@ plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{
 | skipped-only | Its tests were all skipped. Counts as **missing**: a skipped test proves nothing. |
 | quarantined | A valid quarantine entry covers it (below). Shown, but does not block. |
 | missing | No test (or only one of [a]/[b]) on an active platform the scenario lists. **A P0 missing fails CI**; P1 and P2 are warnings. |
-| planned | The scenario lists the platform, but it is not active yet. Not required. |
+| planned | The scenario lists the platform, but it is not active yet; or the scenario's `planned` field names the platform and the phase that brings it (a test there is a warning: remove the entry to count it). Not required. |
 | pending | `--validate-only`: reports were not read. |
 | not-applicable | The scenario does not list the platform. A test for it there is a warning. |
 

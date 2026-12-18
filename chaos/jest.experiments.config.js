@@ -38,6 +38,8 @@ const config = {
     // The real tv-web in a browser (phase 6B): tv-web's e2e harness entry point.
     '^@matchday/tv-web-e2e$': '<rootDir>/../tv-web/e2e/harness/index.ts',
     '^@matchday/net-switch$': '<rootDir>/../tools/net-switch/src/index.ts',
+    // The harness's session imports the parity trace format (phase 7).
+    '^@matchday/parity$': '<rootDir>/../test-plan/parity/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'mjs', 'cjs', 'json'],
   reporters: [

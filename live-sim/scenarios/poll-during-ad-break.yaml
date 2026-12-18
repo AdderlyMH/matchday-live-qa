@@ -24,6 +24,7 @@ polls:
 
 flags:
   polls.enabled: true
+  overlay.v2: false # the player overlay rewrite (R-07); v1 is the default and the kill switch
 
 initial:
   match: { period: half_time, score: { home: 1, away: 0 }, match_clock_ms: 2700000 }

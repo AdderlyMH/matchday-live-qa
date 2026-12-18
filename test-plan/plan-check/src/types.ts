@@ -22,6 +22,13 @@ export interface Scenario {
   platforms: Platform[];
   /** Some step has `order: both`: each platform needs an [a] and a [b] test. */
   orderBoth: boolean;
+  /**
+   * Flags the scenario also runs with, on (migration parity runs, phase 7):
+   * a run named with the flag suffix counts for this scenario.
+   */
+  parityFlags?: string[];
+  /** Platforms that come in a later phase (not in `platforms`): platform -> phase, shown as planned. */
+  planned?: Partial<Record<Platform, string>>;
   file: string;
 }
 

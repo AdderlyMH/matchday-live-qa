@@ -27,6 +27,9 @@ import type { HarnessEnv } from './env';
 import { netSwitch } from '@matchday/net-switch';
 import type { NetSwitch } from '@matchday/net-switch';
 import { noNetSwitch } from './net-stub';
+import { ParityTracer, parityRunFromTitle } from './parity';
+import type { ParityRun } from './parity';
+import { OVERLAY_FLAG, OVERLAY_SUFFIX, overlayVersions, parityFlagsOf } from './parity-rules';
 import { formatViolations, installRecorder } from './recorder';
 import { StackClient, VirtualTimeline } from './stack-client';
 import type { Arrival, LiveEvent } from './stack-client';
@@ -48,6 +51,15 @@ export interface SessionOptions {
    * script (the chaos experiments patch the device clock here).
    */
   beforeLoad?: (page: Page) => Promise<void>;
+  /**
+   * The player overlay the run starts with (phase 7, R-07). 'v2' loads the
+   * scenario with overlay.v2 on (live-sim POST /control/load with flags: no
+   * flag_change, so every seq stays the same); absent or 'v1': the scenario's
+   * own value (off in every scenario file).
+   */
+  overlay?: 'v1' | 'v2';
+  /** Record a parity trace of this session (parity.ts); e2eTest sets it. */
+  parity?: ParityRun;
 }
 
 /**
@@ -100,10 +112,14 @@ export interface Session {
   advanceTo(atMs: number): Promise<LiveEvent[]>;
   /** Changes a flag (live-sim emits flag_change now) and waits until vote-service applied it. */
   setFlag(name: string, enabled: boolean): Promise<LiveEvent>;
+  /** The parity trace of this session, when one is recorded (SessionOptions.parity). */
+  parity: ParityTracer | null;
 }
 
 export interface TestContext {
   startSession(options: SessionOptions): Promise<Session>;
+  /** The overlay version this run started with (v1 unless it is an [overlay.v2] run). */
+  overlay: 'v1' | 'v2';
 }
 
 /**
@@ -120,15 +136,28 @@ export async function openSession(
   const arrival = options.arrival ?? 'as_emitted';
   const timeline = new VirtualTimeline();
 
-  const run = await stack.load(options.scenario);
+  const run = await stack.load(
+    options.scenario,
+    options.overlay === 'v2' ? { [OVERLAY_FLAG]: true } : undefined,
+  );
   await stack.waitForSeq(0, run);
 
+  let tracer: ParityTracer | null = null;
+  let lastSeq = 0;
   const advanceTo = async (atMs: number) => {
+    await tracer?.boundary(`advance t+${atMs}ms`);
     const { emitted, virtual_ms } = await stack.advance(timeline.deltaTo(atMs), arrival);
     if (virtual_ms !== atMs)
       throw new Error(`live-sim is at ${virtual_ms} ms, expected ${atMs} ms`);
     const last = emitted.at(-1);
-    if (last) await stack.waitForSeq(last.seq, run);
+    if (last) {
+      lastSeq = last.seq;
+      tracer?.expectSeq(last.seq);
+      await stack.waitForSeq(last.seq, run);
+    }
+    tracer?.relabel(
+      `advance t+${atMs}ms${emitted.length > 0 ? `: ${emitted.map((e) => e.type).join(', ')}` : ''}`,
+    );
     return emitted;
   };
   if (options.startAt !== undefined) await advanceTo(options.startAt);
@@ -171,11 +200,16 @@ export async function openSession(
     });
   await options.beforeLoad?.(page);
   await page.evaluateOnNewDocument(installRecorder);
+  if (options.parity) {
+    tracer = new ParityTracer(options.parity, page, cdp, stack, run, () => timeline.now);
+    tracer.expectSeq(lastSeq);
+  }
+  const net = env.netControlUrl === undefined ? noNetSwitch() : netSwitch(env.netControlUrl);
 
   const session: Session = {
     page,
     stack,
-    net: env.netControlUrl === undefined ? noNetSwitch() : netSwitch(env.netControlUrl),
+    net: tracer === null ? net : tracedNet(net, tracer),
     run,
     member,
     timeline,
@@ -185,10 +219,13 @@ export async function openSession(
     waitForFrames,
     advanceTo,
     async setFlag(name, enabled) {
+      await tracer?.boundary(`flag ${name}=${String(enabled)}`);
       const event = await stack.setFlag(name, enabled);
+      tracer?.expectSeq(event.seq);
       await stack.waitForSeq(event.seq, run);
       return event;
     },
+    parity: tracer,
   };
   owned.sessions.push(session);
 
@@ -207,6 +244,23 @@ export async function openSession(
   return session;
 }
 
+/** The network switch, with each switch closing the parity trace's step first. */
+function tracedNet(net: NetSwitch, tracer: ParityTracer): NetSwitch {
+  return {
+    async down() {
+      await tracer.boundary('net down');
+      tracer.setNetwork(false);
+      return net.down();
+    },
+    async up() {
+      await tracer.boundary('net up');
+      tracer.setNetwork(true);
+      return net.up();
+    },
+    state: () => net.state(),
+  };
+}
+
 /** Fails with the recorder's violations (I1-I4), if any. */
 export async function expectNoInvariantViolations(page: Page): Promise<void> {
   const log = await recorderLog(page);
@@ -215,14 +269,66 @@ export async function expectNoInvariantViolations(page: Page): Promise<void> {
   }
 }
 
-/** A scenario test: `title` must start with the scenario id and a colon (FORMAT.md). */
-export function e2eTest(title: string, body: (t: TestContext) => Promise<void>): void {
+export interface E2eTestOptions {
+  /**
+   * Record a parity trace of the first session even though the scenario has
+   * no parity run (PARITY-001 compares its own steps). Written as
+   * <scenario>.trace.json, which the comparer does not pair.
+   */
+  trace?: boolean;
+}
+
+/**
+ * A scenario test: `title` must start with the scenario id and a colon
+ * (FORMAT.md). If the scenario lists overlay.v2 in parity_flags
+ * (test-plan/scenarios/<id>.yaml), the same body is registered twice: `title`
+ * with overlay v1 and `title [overlay.v2]` with overlay v2 on from the
+ * start, each recording a parity trace (reports/parity/tv-web) that
+ * npm run parity compares. The scenario file stays the only source of truth.
+ */
+export function e2eTest(
+  title: string,
+  body: (t: TestContext) => Promise<void>,
+  options: E2eTestOptions = {},
+): void {
+  const id = /^([A-Z]{2,6}-\d{3}):/.exec(title)?.[1];
+  if (!id) throw new Error(`e2eTest: "${title}" must start with a scenario id and a colon`);
+  const parity = parityFlagsOf(id).includes(OVERLAY_FLAG);
+  if (!parity) {
+    registerTest(title, body, 'v1', options.trace ? { file: `${id}.trace.json` } : null);
+    return;
+  }
+  for (const overlay of overlayVersions()) {
+    const name = overlay === 'v1' ? title : `${title}${OVERLAY_SUFFIX}`;
+    registerTest(name, body, overlay, {});
+  }
+}
+
+function registerTest(
+  title: string,
+  body: (t: TestContext) => Promise<void>,
+  overlay: 'v1' | 'v2',
+  trace: { file?: string } | null,
+): void {
   test(title, async () => {
     const owned = newOwned();
+    let traced: Session | null = null;
+    const startSession = async (options: SessionOptions) => {
+      const first = trace !== null && traced === null;
+      const session = await openSession(
+        { ...options, overlay, ...(first ? { parity: parityRunFromTitle(title, overlay) } : {}) },
+        owned,
+      );
+      if (first) traced = session;
+      return session;
+    };
+    let failed = false;
     try {
-      await body({ startSession: (options) => openSession(options, owned) });
+      await body({ startSession, overlay });
+      await (traced as Session | null)?.parity?.finish();
       for (const session of owned.sessions) await expectNoInvariantViolations(session.page);
     } catch (error) {
+      failed = true;
       const dir = await dumpArtifacts(
         title,
         error,
@@ -235,6 +341,12 @@ export function e2eTest(title: string, body: (t: TestContext) => Promise<void>):
       if (error instanceof Error) error.message = `${error.message}\n\nFailure artifacts: ${dir}`;
       throw error;
     } finally {
+      const tracer = (traced as Session | null)?.parity;
+      if (tracer) {
+        // After a failure the trace is written as far as it got (no waiting), for the artifacts.
+        if (failed) await tracer.finish(false).catch(() => undefined);
+        tracer.write(undefined, trace?.file);
+      }
       await closeOwned(owned);
     }
   });

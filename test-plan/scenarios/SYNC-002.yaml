@@ -5,6 +5,7 @@ priority: P0
 risks: [R-03, R-04]
 platforms: [tv-web, android, ios]
 live_sim_scenario: full-match-demo.yaml
+parity_flags: [overlay.v2] # also runs with the player overlay rewrite on (migration parity, R-07)
 
 preconditions:
   - live-sim has full-match-demo loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).

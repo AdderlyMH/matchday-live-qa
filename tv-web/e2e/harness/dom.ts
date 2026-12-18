@@ -3,6 +3,7 @@
  * is on a condition; WAIT_MS only bounds a hang.
  */
 import type { ElementHandle, Page } from 'puppeteer';
+import { beforeAction } from './actions';
 import { WAIT_MS } from './env';
 import type { RecorderLog } from './recorder';
 
@@ -46,8 +47,12 @@ export function focusedTestId(page: Page): Promise<string | null> {
 export type RemoteKey =
   'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Enter' | 'Escape' | 'Backspace';
 
-/** A real keyboard event (CDP Input.dispatchKeyEvent), then the next painted frame. */
+/**
+ * A real keyboard event (CDP Input.dispatchKeyEvent), then the next painted frame.
+ * A parity trace closes its current step first (actions.ts).
+ */
 export async function press(page: Page, key: RemoteKey): Promise<void> {
+  await beforeAction(page, `press ${key}`);
   await page.keyboard.press(key);
   await nextFrame(page);
 }

@@ -30,6 +30,8 @@ on:
       - '.github/workflows/chaos.yml'
       # The browser experiments import the e2e harness (phase 6B).
       - 'tv-web/e2e/harness/**'
+      # ... whose session imports the parity trace format (phase 7).
+      - 'test-plan/parity/src/**'
 
 permissions:
   contents: read

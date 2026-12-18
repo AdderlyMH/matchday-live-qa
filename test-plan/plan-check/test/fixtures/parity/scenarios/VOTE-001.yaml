@@ -1,0 +1,13 @@
+id: VOTE-001
+title: A member votes once
+feature: vote
+priority: P0
+risks: [R-03]
+platforms: [tv-web, android]
+live_sim_scenario: fixture-flags.yaml
+parity_flags: [overlay.v2]
+steps:
+  - at: t+0ms
+    action: { press: OK }
+    expect:
+      - poll-vote-status shows "Voted".

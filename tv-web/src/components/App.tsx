@@ -3,12 +3,9 @@ import type { AppStore } from '../app/app-store';
 import { toFocusKey } from '../logic/focus-model';
 import { Announcer } from './Announcer';
 import { FeedList } from './FeedList';
-import { selectOverlay } from './overlay';
+import { playerStateText, PlayerOverlay } from './overlay';
 import { Player } from './Player';
 import { ScoreBar } from './ScoreBar';
-
-/** Chosen once, outside render: one implementation today (see overlay/index.ts). */
-const Overlay = selectOverlay();
 
 /**
  * The TV screen. It only draws the store's view: every rule lives in plain
@@ -37,7 +34,7 @@ export function App({ store }: { store: AppStore }) {
   });
 
   return (
-    <div className="app" data-testid="app-root">
+    <div className="app" data-testid="app-root" data-overlay-version={view.overlayVersion}>
       <header className="masthead">
         <h1 className="brand">
           Matchday <span className="brand-accent">Live</span>
@@ -48,8 +45,12 @@ export function App({ store }: { store: AppStore }) {
         <h2 id="stage-heading" className="visually-hidden">
           Match
         </h2>
-        <Player state={view.playerState} match={view.match} />
-        <Overlay
+        <Player
+          stateText={playerStateText(view.overlayVersion, view.playerState)}
+          match={view.match}
+        />
+        <PlayerOverlay
+          version={view.overlayVersion}
           adVisible={view.adVisible}
           poll={view.poll}
           connectionDown={view.connectionDown}

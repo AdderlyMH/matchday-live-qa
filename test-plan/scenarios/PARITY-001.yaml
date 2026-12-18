@@ -1,0 +1,67 @@
+id: PARITY-001
+title: The overlay flag flips v1 to v2 to v1 during an ad break and nothing a member sees changes
+feature: overlay
+priority: P0
+risks: [R-07, R-06, R-01]
+platforms: [tv-web]
+planned: { android: 7B, ios: 7B } # the overlay rewrite comes to the native apps in phase 7B
+live_sim_scenario: parity-001-overlay-flip-mid-ad.yaml
+
+preconditions:
+  - live-sim has parity-001-overlay-flip-mid-ad loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).
+  - Flags polls.enabled on and overlay.v2 off (overlay v1).
+  - Member "member-a" has the match screen open; focus is on feed-list.
+  - An ad break is already playing at scenario start (started at t-30000ms); ad-overlay is visible and player-state shows "ad".
+  - Poll "poll-1" is configured (GET /polls) and waits to open when the ad ends.
+
+steps:
+  - at: t+2000ms
+    event: flag_change # seq 1: v1 -> v2, mid ad break
+    payload: { name: overlay.v2, enabled: true }
+    expect:
+      - The overlay is v2 by the next painted frame after the client receives flag_change (no restart, no reload).
+      - What a member sees is the same as before the flip, element by element through shared ids (text, order, accessibility attributes, focus, announcer), except the differences in test-plan/parity/allowed-differences.yaml.
+      - ad-overlay is visible in every painted frame and player-state shows "ad"; poll-panel does not exist.
+      - Focus stays on feed-list; nothing is announced; no request is sent and no connection is opened.
+
+  - at: t+4000ms
+    event: flag_change # seq 2: v2 -> v1, the kill switch, still mid ad break
+    payload: { name: overlay.v2, enabled: false }
+    expect:
+      - The overlay is v1 again by the next painted frame, with no lost state - what a member sees equals the state before the first flip.
+      - ad-overlay is visible in every painted frame; poll-panel does not exist; focus stays on feed-list; nothing is announced.
+
+  - at: t+6000ms
+    event: ad_break_end # seq 3
+    expect:
+      - ad-overlay is not visible and player-state shows "playing".
+
+  - at: t+6000ms
+    event: poll_open # seq 4, same tick as the ad end
+    payload: { poll_id: poll-1 }
+    expect:
+      - poll-panel is visible within one frame of ad-overlay being hidden, and never while ad-overlay is visible.
+      - poll-option--option-a has focus - over the whole scenario, focus has moved exactly once (feed-list to poll-option--option-a).
+      - announcer reads "Poll open - Who will score next?" once.
+
+  - at: t+8000ms
+    event: flag_change # seq 5: v1 -> v2 while the poll is open and focused
+    payload: { name: overlay.v2, enabled: true }
+    expect:
+      - The overlay is v2; what a member sees is the same as before the flip, except the allowed differences.
+      - poll-option--option-a still has focus (the same shared id); the announcer is not re-announced; no vote is sent.
+
+notes: >
+  R-07 and R-06 together: overlay.v2 selects the rewritten player overlay and
+  overlay v1 is the kill switch, so flipping the flag in the middle of a show
+  must swap the overlays at once without losing anything the member sees - in
+  particular not the ad break, not the poll waiting to open behind it (R-01),
+  and not focus. The flips are live-sim timeline events, so every platform
+  replays the same show. tv-web compares each state before and after a flip
+  with the parity comparer and allowed-differences.yaml, the same rules as the
+  [overlay.v2] parity runs of the other scenarios. Known limit (ADR 0015) - the
+  two overlays are different components, so a flip while an element inside
+  the overlay has focus re-creates that element and puts DOM focus on the new
+  one in the same commit; the focused shared id does not change, but a screen
+  reader may read the newly focused element again. Android and iOS get the
+  overlay rewrite in phase 7B, then implement this scenario.

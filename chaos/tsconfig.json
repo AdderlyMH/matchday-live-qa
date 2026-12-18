@@ -13,7 +13,9 @@
       "@matchday/vote-service/contract": ["../vote-service/src/contract.ts"],
       // The real tv-web in a browser (phase 6B): tv-web's e2e harness entry point.
       "@matchday/tv-web-e2e": ["../tv-web/e2e/harness/index.ts"],
-      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"],
+      // The harness's session imports the parity trace format (phase 7).
+      "@matchday/parity": ["../test-plan/parity/src/index.ts"]
     }
   },
   "include": ["src", "test", "experiments"]

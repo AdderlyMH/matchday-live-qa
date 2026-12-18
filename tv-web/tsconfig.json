@@ -14,8 +14,11 @@
     // switch's types. Read from source, as tsconfig.e2e.json does, so tsc and
     // ESLint resolve them on a clean checkout (the package's types are in its
     // dist/, which exists only after a build).
+    // The parity comparer (test-plan/parity), used by the overlay component
+    // tests, is read from source for the same reason (CLAUDE.md rule 12).
     "paths": {
-      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"],
+      "@matchday/parity": ["../test-plan/parity/src/index.ts"]
     }
   },
   "include": ["src", "test", "vite.config.mts"]

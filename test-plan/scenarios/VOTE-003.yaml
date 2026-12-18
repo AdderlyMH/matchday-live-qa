@@ -5,6 +5,7 @@ priority: P0
 risks: [R-01, R-04]
 platforms: [tv-web, android, ios]
 live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
+parity_flags: [overlay.v2] # also runs with the player overlay rewrite on (migration parity, R-07)
 
 preconditions:
   - Flag polls.enabled is on.

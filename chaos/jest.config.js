@@ -28,6 +28,8 @@ const config = {
     '^@matchday/vote-service/contract$': '<rootDir>/../vote-service/src/contract.ts',
     '^@matchday/tv-web-e2e$': '<rootDir>/../tv-web/e2e/harness/index.ts',
     '^@matchday/net-switch$': '<rootDir>/../tools/net-switch/src/index.ts',
+    // The harness's session imports the parity trace format (phase 7).
+    '^@matchday/parity$': '<rootDir>/../test-plan/parity/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   // The experiments' harness (src/harness) talks to the real stack: the

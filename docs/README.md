@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 6B (the real tv-web in Chrome behind Toxiproxy, device clock skew, CH-100 to CH-106; the e2e harness entry point).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 7A (migration parity for the tv-web player overlay rewrite: overlay.v2, parity traces, the comparer, PARITY-001).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -19,6 +19,7 @@
   - [0011](adr/0011-ios-app.md): iOS app (MVVM with @Observable over the core, the main-actor bridge, MatchdayNet: URLSession adapters tested on Linux and why WebSockets are proven only on macOS, the app's model compiled and tested on Linux, XcodeGen and why the project is not committed, launch configuration, the Debug-only ATS exception, debug-only test hooks and their Darwin-notification control channel, accessibility focus and announcements, small screens, the ios-app CI job, why no Docker on macOS runners matters in 4C).
   - [0012](adr/0012-ios-ui-tests.md): iOS UI tests (live-sim, vote-service and net-switch as Node processes on the macOS runner, MatchdayTestKit, in-app hooks because XCUITest cannot see frames or VoiceOver focus, the Darwin-notification controls, xcresult to JUnit and its strictness, the naming rule and its check, the accessibility audits, failure attachments, the Swift 5 UI test target, mutation runs through workflow_dispatch, what differs from Android).
   - [0013](adr/0013-contracts.md): contracts (what a contract is here, schemas generated from zod, AsyncAPI and Pact roles, strict providers and loose consumers, the versioning rule, Pact's own verifier with messages from the real code, documented examples verified by the providers, the mutation table, the limits; 5B: the other consumers, Pact JVM, the iOS pact writer, the provider-state list, the Pact V4 schema check, the contracts CI job).
+  - [0015](adr/0015-overlay-migration-parity.md): migration parity for the overlay rewrite (the flag and the kill switch, a parity trace instead of screenshots, steps and settling, the allowed-differences rule, plan-check's parity runs and planned platforms, PARITY-001, what a trace cannot see, the mutation table).
   - [0014](adr/0014-chaos-toxiproxy.md): chaos with Toxiproxy (why next to net-switch, the chaos Compose project, 6B: the real tv-web through the e2e harness entry point and the device clock skew, protocol-level test clients instead of the product clients, providers' strict schemas on the wire, the toxic guard, the experiments and their measured numbers, the CH-003 bound, the CH-007 finding, the nightly workflow, what chaos does not cover).
 
 Per-part docs live next to the code:
@@ -36,6 +37,7 @@ Per-part docs live next to the code:
 - [test-plan/README.md](../test-plan/README.md): the shared scenarios (VOTE, SYNC, FLAG, FOCUS, AXE) and how they are checked.
 - [test-plan/FORMAT.md](../test-plan/FORMAT.md): the scenario format, actions, id rules, active platforms and quarantine.
 - [test-plan/element-ids.md](../test-plan/element-ids.md): the shared element ids and what each one means.
+- [test-plan/parity/README.md](../test-plan/parity/README.md): migration parity: running the comparer, the trace format, the allowed-differences rule.
 - [test-plan/plan-check/README.md](../test-plan/plan-check/README.md): running plan-check, flags, exit codes, the matrix, adding a scenario, quarantining a test.
 - [img/tv-web-poll.png](img/tv-web-poll.png): tv-web with a poll open (VOTE-003 moment, real stack).
 - [img/android-poll.png](img/android-poll.png) and [img/android-results.png](img/android-results.png): the Android app on the Pixel_10_Pro emulator, poll open (focus on the first option) and results (focus on poll-dismiss), real stack.

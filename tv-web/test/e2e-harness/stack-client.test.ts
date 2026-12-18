@@ -33,6 +33,16 @@ describe('StackClient', () => {
     });
   });
 
+  test('R-07: load can set initial flag values (a parity run starts with overlay.v2 on)', async () => {
+    const http = fakeFetch(() => ({ status: 200, body: { scenario: 's', snapshot: { run: 8 } } }));
+    const stack = new StackClient('http://sim', 'http://vote', http.fn);
+    expect(await stack.load('poll-during-ad-break', { 'overlay.v2': true })).toBe(8);
+    expect(JSON.parse(http.calls[0]!.init!.body as string)).toEqual({
+      scenario: 'poll-during-ad-break',
+      flags: { 'overlay.v2': true },
+    });
+  });
+
   test('advance sends a delta and an arrival; wait-for-seq sends min_run', async () => {
     const http = fakeFetch((url) => ({
       status: 200,
