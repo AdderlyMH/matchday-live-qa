@@ -6,8 +6,10 @@
     "types": ["node", "jest"],
     // The network switch is its own workspace; read from source, so no build step is
     // needed (jest.e2e.config.cjs maps the same name).
+    // The parity trace format and comparer (test-plan/parity), from source too.
     "paths": {
-      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"],
+      "@matchday/parity": ["../test-plan/parity/src/index.ts"]
     }
   },
   "include": ["e2e"]

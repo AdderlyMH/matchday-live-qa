@@ -1,0 +1,14 @@
+id: PARITY-001
+title: The overlay flag flips during an ad break
+feature: overlay
+priority: P0
+risks: [R-01]
+platforms: [tv-web]
+planned: { android: 7B, ios: 7B }
+live_sim_scenario: fixture-flags.yaml
+steps:
+  - at: t+0ms
+    event: flag_change
+    payload: { name: overlay.v2, enabled: true }
+    expect:
+      - ad-overlay is visible.

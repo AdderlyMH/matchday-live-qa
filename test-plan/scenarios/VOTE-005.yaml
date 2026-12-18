@@ -5,6 +5,7 @@ priority: P0
 risks: [R-01]
 platforms: [tv-web, android, ios]
 live_sim_scenario: poll-during-ad-break.yaml
+parity_flags: [overlay.v2] # also runs with the player overlay rewrite on (migration parity, R-07)
 
 preconditions:
   - live-sim has poll-during-ad-break loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).

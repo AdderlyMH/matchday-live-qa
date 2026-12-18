@@ -28,6 +28,8 @@ const config = {
   },
   moduleNameMapper: {
     '\\.css$': '<rootDir>/test/helpers/style-stub.cjs',
+    // The parity comparer (test-plan/parity) is read from source, as the e2e suite reads it.
+    '^@matchday/parity$': '<rootDir>/../test-plan/parity/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'cjs', 'json'],
   collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx'],

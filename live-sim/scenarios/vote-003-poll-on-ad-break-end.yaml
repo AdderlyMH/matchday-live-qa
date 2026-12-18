@@ -22,6 +22,7 @@ polls:
 
 flags:
   polls.enabled: true
+  overlay.v2: false # the player overlay rewrite (R-07); v1 is the default and the kill switch
 
 # State that already holds before t+0.
 initial:

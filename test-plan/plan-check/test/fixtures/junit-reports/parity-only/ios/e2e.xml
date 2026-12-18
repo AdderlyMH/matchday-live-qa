@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture"><testsuite name="fixture">
+  <testcase classname="ui" name="testLaunches"/>
+</testsuite></testsuites>

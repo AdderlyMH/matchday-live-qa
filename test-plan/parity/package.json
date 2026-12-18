@@ -1,0 +1,32 @@
+{
+  "name": "@matchday/parity",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Migration parity: compares the v1 and v2 traces of each scenario and fails on any difference not in allowed-differences.yaml.",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "bin": {
+    "parity": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/cli.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage"
+  },
+  "dependencies": {
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0"
+  }
+}

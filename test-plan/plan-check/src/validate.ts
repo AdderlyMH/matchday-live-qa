@@ -55,6 +55,8 @@ const ActionSchema = z.union(
 );
 
 const ID_PATTERN = /^[A-Z]{2,6}-\d{3}$/;
+/** live-sim's flag names: dotted lowercase words (live-sim/src/domain/events.ts). */
+const FLAG_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$/;
 const AT_PATTERN = /^t([+-])(\d+)ms$/;
 
 /**
@@ -98,71 +100,113 @@ function scenarioSchema(ctx: PlanContext) {
       }
     });
 
-  return z.strictObject({
-    id: z
-      .string()
-      .regex(
-        ID_PATTERN,
-        'must be 2-6 capital letters, a hyphen and three digits, for example VOTE-003',
-      ),
-    title: z.string().trim().min(1),
-    feature: z.string().trim().min(1),
-    priority: z.enum(PRIORITIES),
-    risks: z
-      .array(
-        z.string().superRefine((id, c) => {
-          if (!ctx.riskIds.has(id)) {
-            c.addIssue({
-              code: 'custom',
-              message: `unknown risk ${id} (not in docs/risk-register.md)`,
-            });
-          }
+  return z
+    .strictObject({
+      id: z
+        .string()
+        .regex(
+          ID_PATTERN,
+          'must be 2-6 capital letters, a hyphen and three digits, for example VOTE-003',
+        ),
+      title: z.string().trim().min(1),
+      feature: z.string().trim().min(1),
+      priority: z.enum(PRIORITIES),
+      risks: z
+        .array(
+          z.string().superRefine((id, c) => {
+            if (!ctx.riskIds.has(id)) {
+              c.addIssue({
+                code: 'custom',
+                message: `unknown risk ${id} (not in docs/risk-register.md)`,
+              });
+            }
+          }),
+        )
+        .min(1, 'list at least one risk id'),
+      platforms: z
+        .array(z.enum(PLATFORMS))
+        .min(1)
+        .superRefine((list, c) => {
+          const twice = list.find((p, i) => list.indexOf(p) !== i);
+          if (twice) c.addIssue({ code: 'custom', message: `${twice} is listed twice` });
         }),
-      )
-      .min(1, 'list at least one risk id'),
-    platforms: z
-      .array(z.enum(PLATFORMS))
-      .min(1)
-      .superRefine((list, c) => {
-        const twice = list.find((p, i) => list.indexOf(p) !== i);
-        if (twice) c.addIssue({ code: 'custom', message: `${twice} is listed twice` });
+      live_sim_scenario: z.string().superRefine((file, c) => {
+        if (!ctx.liveSimScenarios.has(file)) {
+          c.addIssue({ code: 'custom', message: `live-sim/scenarios/${file} does not exist` });
+        }
       }),
-    live_sim_scenario: z.string().superRefine((file, c) => {
-      if (!ctx.liveSimScenarios.has(file)) {
-        c.addIssue({ code: 'custom', message: `live-sim/scenarios/${file} does not exist` });
+      /** Flags the scenario also runs with, on: migration parity runs (FORMAT.md). */
+      parity_flags: z
+        .array(
+          z
+            .string()
+            .regex(
+              FLAG_PATTERN,
+              'must be a flag name: dotted lowercase words, for example overlay.v2',
+            ),
+        )
+        .min(1, 'list at least one flag, or leave the field out')
+        .superRefine((list, c) => {
+          const twice = list.find((f, i) => list.indexOf(f) !== i);
+          if (twice) c.addIssue({ code: 'custom', message: `${twice} is listed twice` });
+        })
+        .optional(),
+      /** Platforms the scenario will target from a later phase, not in platforms yet: platform -> phase, for example { android: 7B }. */
+      planned: z.partialRecord(z.enum(PLATFORMS), z.string().trim().min(1)).optional(),
+      preconditions: z.array(z.string()).optional(),
+      steps: z
+        .array(Step)
+        .min(1, 'list at least one step')
+        .superRefine((steps, c) => {
+          let started = false;
+          let previous: { at: string; ms: number } | null = null;
+          steps.forEach((step, i) => {
+            const ms = atMs(step.at);
+            if (ms === null) return; // reported by the at pattern
+            if (ms >= 0) started = true;
+            else if (started) {
+              c.addIssue({
+                code: 'custom',
+                path: [i, 'at'],
+                message: 't-<n>ms is only for steps before t+0ms',
+              });
+              return;
+            }
+            if (previous !== null && ms < previous.ms) {
+              c.addIssue({
+                code: 'custom',
+                path: [i, 'at'],
+                message: `steps must be in time order (${step.at} comes after ${previous.at})`,
+              });
+            }
+            previous = { at: step.at, ms };
+          });
+        }),
+      notes: z.string().optional(),
+    })
+    .superRefine((s, c) => {
+      // A parity run turns the flag on at load: the live-sim scenario must declare it.
+      const declared = ctx.liveSimScenarios.get(s.live_sim_scenario)?.flags ?? [];
+      (s.parity_flags ?? []).forEach((flag, i) => {
+        if (!FLAG_PATTERN.test(flag)) return; // reported by the name pattern
+        if (ctx.liveSimScenarios.has(s.live_sim_scenario) && !declared.includes(flag)) {
+          c.addIssue({
+            code: 'custom',
+            path: ['parity_flags', i],
+            message: `${s.live_sim_scenario} does not declare the flag ${flag}`,
+          });
+        }
+      });
+      for (const platform of Object.keys(s.planned ?? {}) as (typeof PLATFORMS)[number][]) {
+        if (s.platforms.includes(platform)) {
+          c.addIssue({
+            code: 'custom',
+            path: ['planned', platform],
+            message: `${platform} is in platforms too: a platform is listed or planned, not both`,
+          });
+        }
       }
-    }),
-    preconditions: z.array(z.string()).optional(),
-    steps: z
-      .array(Step)
-      .min(1, 'list at least one step')
-      .superRefine((steps, c) => {
-        let started = false;
-        let previous: { at: string; ms: number } | null = null;
-        steps.forEach((step, i) => {
-          const ms = atMs(step.at);
-          if (ms === null) return; // reported by the at pattern
-          if (ms >= 0) started = true;
-          else if (started) {
-            c.addIssue({
-              code: 'custom',
-              path: [i, 'at'],
-              message: 't-<n>ms is only for steps before t+0ms',
-            });
-            return;
-          }
-          if (previous !== null && ms < previous.ms) {
-            c.addIssue({
-              code: 'custom',
-              path: [i, 'at'],
-              message: `steps must be in time order (${step.at} comes after ${previous.at})`,
-            });
-          }
-          previous = { at: step.at, ms };
-        });
-      }),
-    notes: z.string().optional(),
-  });
+    });
 }
 
 /** Element-id-looking words: a known area prefix and a hyphen, or announcer. */
@@ -265,6 +309,8 @@ export function validateScenarioFiles(
       risks: data.risks,
       platforms: data.platforms,
       orderBoth: data.steps.some((s) => s.order === 'both'),
+      parityFlags: data.parity_flags ?? [],
+      planned: data.planned ?? {},
       file,
     });
   }

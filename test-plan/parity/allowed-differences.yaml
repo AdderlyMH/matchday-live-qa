@@ -1,0 +1,39 @@
+# The ONLY differences allowed between the overlay v1 and overlay v2 traces of
+# a scenario (phase 7, risk R-07, docs/adr/0015-overlay-migration-parity.md).
+# The parity comparer (npm run parity) fails on any other difference, and on
+# an entry here (or an id it lists) that explained nothing in a full run: an
+# allowed difference must stay true. Format: test-plan/parity/README.md.
+#
+# Adding an entry is a product decision, not a way to get green: say what
+# differs, why it may, and who approved it.
+differences:
+  - id: AD-001
+    platform: tv-web
+    field: overlayVersion
+    v1: '1'
+    v2: '2'
+    what: >
+      app-root carries data-overlay-version="1" with the classic overlay and
+      "2" with the rewrite. Not visible, not read by assistive technology.
+    why: >
+      Tells the two runs apart in traces, screenshots and failure artifacts,
+      and lets support see which overlay a member had.
+    approved_by: portfolio author
+
+  - id: AD-002
+    platform: tv-web
+    field: elements.path
+    ids: [ad-overlay, poll-panel, connection-banner]
+    v1: app-root/main
+    v2: app-root/main>div
+    what: >
+      v2 draws the connection banner, the ad cover and the poll panel inside
+      one layer element (div.overlay-layer, display: contents); v1 draws them
+      as direct children of the stage (<main>). The elements, their order,
+      their texts and their accessibility attributes are the same; the layer
+      has no box and no role, so layout and the accessibility tree do not
+      change.
+    why: >
+      The rewrite's single root: one place that owns which layer is up
+      (ad cover or poll panel, never both, by construction).
+    approved_by: portfolio author

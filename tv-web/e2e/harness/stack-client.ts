@@ -89,12 +89,16 @@ export class StackClient {
     return (text ? JSON.parse(text) : undefined) as T;
   }
 
-  /** Loads a live-sim scenario: a new run, rewound to just before t+0. Returns the run id. */
-  async load(scenario: string): Promise<number> {
+  /**
+   * Loads a live-sim scenario: a new run, rewound to just before t+0. Returns
+   * the run id. `flags` sets initial values of flags the scenario declares,
+   * with no flag_change event (a migration parity run starts with overlay.v2 on).
+   */
+  async load(scenario: string, flags?: Record<string, boolean>): Promise<number> {
     const body = await this.call<{ snapshot: { run: number } }>(
       'POST',
       `${this.liveSimUrl}/control/load`,
-      { scenario },
+      flags === undefined ? { scenario } : { scenario, flags },
     );
     return body.snapshot.run;
   }

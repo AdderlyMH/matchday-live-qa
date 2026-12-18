@@ -13,6 +13,7 @@
     "tv-web",
     "contracts",
     "test-plan/plan-check",
+    "test-plan/parity",
     "tools/net-switch",
     "tools/xcresult-to-junit",
     "chaos"
@@ -33,7 +34,9 @@
     "compose:down": "docker compose down -v",
     "compose:logs": "docker compose logs --no-color --timestamps",
     "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js",
+    "parity": "npm run build --workspace @matchday/parity --silent && node test-plan/parity/dist/cli.js",
     "e2e": "npm run e2e --workspace @matchday/tv-web",
+    "mutations:overlay": "node tv-web/mutations/overlay-v2.mjs",
     "net-switch": "npm run build --workspace @matchday/net-switch --silent && node tools/net-switch/dist/main.js",
     "chaos": "npm run build --workspace @matchday/chaos --silent && node chaos/dist/runner/main.js",
     "chaos:up": "docker compose -p matchday-chaos -f docker-compose.yml -f docker-compose.chaos.yml up --build --wait",

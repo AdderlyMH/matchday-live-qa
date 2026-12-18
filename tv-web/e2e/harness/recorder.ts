@@ -183,3 +183,41 @@ export function formatViolations(violations: readonly RecorderViolation[]): stri
     .map((v) => `${v.code} at ${v.at} ms: ${v.message}\n    DOM: ${v.dom}`)
     .join('\n');
 }
+
+/** Where a reader stopped in the recorder log (the lengths of its lists then). */
+export interface RecorderCursor {
+  states: number;
+  announcements: number;
+  violations: number;
+}
+
+export const RECORDER_START: RecorderCursor = { states: 0, announcements: 0, violations: 0 };
+
+/** What the recorder logged since `cursor` (the parity trace reads one slice per step). */
+export interface RecorderSlice {
+  /** Focus at the cursor (the last state before it), then every focus change after it. */
+  focusPath: (string | null)[];
+  announcements: string[];
+  violations: RecorderViolation[];
+  next: RecorderCursor;
+}
+
+export function sliceRecorderLog(log: RecorderLog, cursor: RecorderCursor): RecorderSlice {
+  const before = log.states[cursor.states - 1];
+  const focusPath: (string | null)[] = before ? [before.focus] : [];
+  for (const state of log.states.slice(cursor.states)) {
+    if (focusPath.length === 0 || focusPath[focusPath.length - 1] !== state.focus) {
+      focusPath.push(state.focus);
+    }
+  }
+  return {
+    focusPath,
+    announcements: log.announcements.slice(cursor.announcements).map((a) => a.text),
+    violations: log.violations.slice(cursor.violations),
+    next: {
+      states: log.states.length,
+      announcements: log.announcements.length,
+      violations: log.violations.length,
+    },
+  };
+}

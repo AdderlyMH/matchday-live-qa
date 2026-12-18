@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { EventIdSchema, FlagNameSchema } from '../domain/events';
 import { ARRIVALS } from '../engine/engine';
 import type { MatchEngine } from '../engine/engine';
-import { UnknownFlagError } from '../flags/flag-store';
+import { overrideFlags, UnknownFlagError } from '../flags/flag-store';
 import {
   loadScenarioFile,
   SCENARIO_NAME_PATTERN,
@@ -29,6 +29,8 @@ const LoadBody = z.strictObject({
   scenario: z
     .string()
     .regex(SCENARIO_NAME_PATTERN, 'must be a scenario file name, for example full-match-demo'),
+  /** Initial values for flags the scenario declares (R-07); no flag_change is emitted. */
+  flags: z.record(FlagNameSchema, z.boolean()).optional(),
 });
 
 /** One day of virtual time is the most one call may advance. */
@@ -58,7 +60,12 @@ export function registerControlRoutes(app: FastifyInstance, deps: ControlDeps): 
     if (!body) return reply;
     try {
       const scenario = loadScenarioFile(scenariosDir, body.scenario);
-      engine.load(scenario);
+      try {
+        engine.load({ ...scenario, flags: overrideFlags(scenario.flags, body.flags ?? {}) });
+      } catch (error) {
+        if (!(error instanceof UnknownFlagError)) throw error;
+        return sendError(reply, 404, error.message, { known: Object.keys(scenario.flags).sort() });
+      }
     } catch (error) {
       if (error instanceof ScenarioNotFoundError) {
         return sendError(reply, 404, error.message, { scenario: body.scenario });

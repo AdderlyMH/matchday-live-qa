@@ -1,7 +1,7 @@
 import type { MatchView } from '../app/view-model';
 
 /** The video area. There is no real video: an invented pitch drawn in CSS. */
-export function Player({ state, match }: { state: 'playing' | 'ad'; match: MatchView | null }) {
+export function Player({ stateText, match }: { stateText: string; match: MatchView | null }) {
   const title = match ? `${match.homeName} v ${match.awayName}` : 'Matchday Live';
   return (
     <section className="player" data-testid="player-surface" aria-label={`Match video: ${title}`}>
@@ -10,7 +10,7 @@ export function Player({ state, match }: { state: 'playing' | 'ad'; match: Match
         <div className="pitch-line pitch-circle" />
       </div>
       <p className="player-status">
-        Player: <span data-testid="player-state">{state}</span>
+        Player: <span data-testid="player-state">{stateText}</span>
       </p>
     </section>
   );

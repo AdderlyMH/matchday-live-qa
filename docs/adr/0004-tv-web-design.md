@@ -32,7 +32,7 @@ tv-web (phase 2A) is the TV client of Matchday Live: a 1920x1080 "10-foot" UI dr
 
 10. **Poll panel visibility** is one pure function: poll open (or closed and not dismissed), no ad break, `polls.enabled` not false, config known. It is never visible while the ad overlay is.
 
-11. **Overlay behind an interface.** `ad-overlay`, `poll-panel` and `connection-banner` are drawn by one `OverlayComponent` (`components/overlay`), chosen once by `selectOverlay()`. Phase 7 adds the rewrite there behind a flag for migration parity (R-07); only the first implementation exists now.
+11. **Overlay behind an interface.** `ad-overlay`, `poll-panel` and `connection-banner` are drawn by one `OverlayComponent` (`components/overlay`), chosen once by `selectOverlay()`. Phase 7 adds the rewrite there behind a flag for migration parity (R-07); only the first implementation exists now. *(Phase 7A, ADR 0015: `PlayerOverlay` now picks v1 or v2 on every render from the flag `overlay.v2`; `selectOverlay()` is gone.)*
 
 12. **Tests.** Unit tests for every logic and app module with fake sockets, a fake scheduler on virtual time and a fake HTTP backend; component tests render the real store over those fakes and record the DOM at every React commit (Profiler) to prove no intermediate frame; jest-axe on five screen states; static checks on the stylesheet (AA contrast of every token pair, 6 px focus ring, no text under 32 px, no external URLs). Test names carry risk ids, not scenario ids (those belong to 2B). Coverage threshold 85 % lines and branches.
 
@@ -41,4 +41,4 @@ tv-web (phase 2A) is the TV client of Matchday Live: a 1920x1080 "10-foot" UI dr
 - The phase 2B end-to-end tests can rely on the shared element ids in [test-plan/element-ids.md](../../test-plan/element-ids.md) and on `?member=` to run several members.
 - axe in jsdom cannot measure colour contrast or scrolling; the token-contrast test covers contrast until Puppeteer runs axe in a real browser.
 - live-sim's `GET /time` does not report the realtime rate, so between one-second samples the countdown moves at 1x; at `LIVE_SIM_RATE=30` it jumps once a second. Acceptable for demos; tests run in manual mode.
-- `selectOverlay()` takes no flag yet; phase 7 adds one.
+- `selectOverlay()` takes no flag yet; phase 7 adds one. *(Done in phase 7A: ADR 0015.)*

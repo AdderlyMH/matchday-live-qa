@@ -45,14 +45,14 @@ npm run plan-check                      # full check against reports/junit/<plat
 
 **Errors (exit 1):**
 
-- A scenario file is invalid. Every error names the file and the field (`VOTE-001.yaml: steps[1].at: must be t+<n>ms…`). Rules: `id` is 2–6 capital letters, a hyphen and three digits, and equals the file name; ids are unique; `priority` is P0–P2; every risk exists in the risk register; `platforms` are among tv-web, android and ios; `live_sim_scenario` exists; `at` is `t+<n>ms` (`t-<n>ms` only for leading steps before the show starts) and steps are in time order; each step has exactly one of `event` (a live-sim event type) or `action` (see FORMAT.md, "Actions"); `expect` has at least one line; `order` is `as_listed` or `both`; no unknown fields.
+- A scenario file is invalid. Every error names the file and the field (`VOTE-001.yaml: steps[1].at: must be t+<n>ms…`). Rules: `id` is 2–6 capital letters, a hyphen and three digits, and equals the file name; ids are unique; `priority` is P0–P2; every risk exists in the risk register; `platforms` are among tv-web, android and ios; `live_sim_scenario` exists; `at` is `t+<n>ms` (`t-<n>ms` only for leading steps before the show starts) and steps are in time order; each step has exactly one of `event` (a live-sim event type) or `action` (see FORMAT.md, "Actions"); `expect` has at least one line; `order` is `as_listed` or `both`; `parity_flags` (optional) are flag names the live-sim scenario declares, each once; `planned` (optional) maps platforms that are not in `platforms` to the phase that brings them; no unknown fields.
 - A test in a report names a scenario id that does not exist (a typo).
 - A P0 scenario is missing on an active platform it lists. "Missing" includes skipped-only tests and, for `order: both`, only one of `[a]`/`[b]`.
 - An active platform has no report files at all, or a report is not valid JUnit XML.
 - A quarantine entry has no owner, no issue or no valid date, has expired, or names an unknown scenario; a P0 scenario is quarantined on every platform it lists.
 - The config or an input file is missing or invalid.
 
-**Warnings (exit 0):** a P1 or P2 scenario missing; a word in an expected result that looks like an element id but is not in element-ids.md; a test for a scenario on a platform its file does not list; an `order: both` test without its `[a]`/`[b]` suffix; a quarantine entry for a platform the scenario does not list.
+**Warnings (exit 0):** a P1 or P2 scenario missing; a word in an expected result that looks like an element id but is not in element-ids.md; a test for a scenario on a platform its file does not list; an `order: both` test without its `[a]`/`[b]` suffix; a quarantine entry for a platform the scenario does not list; a parity run (` [overlay.v2]`, `__overlay_v2`) for a flag the scenario does not list in `parity_flags` (not counted); a default test with no parity counterpart when that flag has runs on the platform; a test on a platform the scenario has as `planned`.
 
 A failed test is shown as `failed` in the matrix but is not a plan-check error: the job that ran the test already fails the build.
 
@@ -60,16 +60,18 @@ A failed test is shown as `failed` in the matrix but is not a plan-check error: 
 
 Printed as a table, and written to `reports/plan-check/matrix.md` (also appended to `$GITHUB_STEP_SUMMARY` in GitHub Actions) and `reports/plan-check/matrix.json`.
 
-| cell            | meaning                                                                           |
-| --------------- | --------------------------------------------------------------------------------- |
-| ✅ passed       | Every test passed (`order: both`: `[a]` and `[b]` both passed).                   |
-| ❌ failed       | A test failed or errored.                                                         |
-| ⚠️ skipped-only | All tests skipped: counts as missing (a loophole).                                |
-| 🧊 quarantined  | A valid quarantine entry covers the cell; the detail keeps the underlying result. |
-| ⛔ missing      | No test (or an incomplete `[a]`/`[b]` pair) on an active platform.                |
-| 🗓️ planned      | Listed, but the platform is not active yet.                                       |
-| ⏳ pending      | `--validate-only`: reports not read.                                              |
-| ➖ n/a          | The scenario does not list the platform.                                          |
+| cell            | meaning                                                                                                                          |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| ✅ passed       | Every test passed (`order: both`: `[a]` and `[b]` both passed).                                                                  |
+| ❌ failed       | A test failed or errored.                                                                                                        |
+| ⚠️ skipped-only | All tests skipped: counts as missing (a loophole).                                                                               |
+| 🧊 quarantined  | A valid quarantine entry covers the cell; the detail keeps the underlying result.                                                |
+| ⛔ missing      | No test (or an incomplete `[a]`/`[b]` pair) on an active platform.                                                               |
+| 🗓️ planned      | Listed, but the platform is not active yet; or the scenario's `planned` field names it, with the phase (`planned for phase 7B`). |
+| ⏳ pending      | `--validate-only`: reports not read.                                                                                             |
+| ➖ n/a          | The scenario does not list the platform.                                                                                         |
+
+**Parity runs** (phase 7, [FORMAT.md](../FORMAT.md#parity-runs)): a test whose name ends with the parity suffix of a flag in the scenario's `parity_flags` counts for the same scenario, next to the default runs. The cell passes only when both passed (`1 test; overlay.v2 run passed`, `[a] and [b] passed; overlay.v2 runs passed`); a failed parity run fails it (`overlay.v2 [b] failed`); parity runs alone are not an implementation (`no test (only overlay.v2 runs; the default run is required)`). That a parity run's trace equals the default run's is checked by `npm run parity` ([../parity/README.md](../parity/README.md)), not here.
 
 `matrix.json` has, per scenario, every cell's `status`, a `detail` (for example `only [a]; needs [a] and [b]`) and the names of the `tests` found, plus the problems and a summary with the exit code.
 
@@ -101,4 +103,4 @@ npm test --workspace @matchday/plan-check
 npm run test:ci --workspace @matchday/plan-check   # coverage threshold 85% lines and branches
 ```
 
-Unit tests for the id rule, the JUnit reader, scenario validation (one case per rule), the config and quarantine rules, and the renderers and CLI. `test/fixtures/repo` is a small repo; `test/fixtures/junit-reports/<situation>/<platform>/*.xml` holds one folder per situation: all green, a P0 missing, a P1 missing, a typo id, `order: both` with only `[a]`, with `[b]` failed or with no suffix, a failed test, skipped-only, no report files, an empty folder, broken XML, a test on an unlisted platform, and test names in every platform style. `test/fixtures/quarantine` holds valid, expiring, expired and broken entries. One test runs `--validate-only` on the real repo, so a broken scenario file fails the unit tests, and checks that plan-check's event types equal live-sim's. Reports: `reports/junit/plan-check/junit.xml`, `reports/coverage/plan-check/`.
+Unit tests for the id rule, the JUnit reader, scenario validation (one case per rule), the config and quarantine rules, and the renderers and CLI. `test/fixtures/repo` is a small repo; `test/fixtures/junit-reports/<situation>/<platform>/*.xml` holds one folder per situation: all green, a P0 missing, a P1 missing, a typo id, `order: both` with only `[a]`, with `[b]` failed or with no suffix, a failed test, skipped-only, no report files, an empty folder, broken XML, a test on an unlisted platform, test names in every platform style, and (phase 7) parity runs all green, a failed parity run, parity runs only, and an unlisted flag, an incomplete set and a test on a planned platform; `test/fixtures/parity/scenarios` holds their scenario files. `test/fixtures/quarantine` holds valid, expiring, expired and broken entries. One test runs `--validate-only` on the real repo, so a broken scenario file fails the unit tests, and checks that plan-check's event types equal live-sim's. Reports: `reports/junit/plan-check/junit.xml`, `reports/coverage/plan-check/`.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture"><testsuite name="fixture">
+  <testcase classname="e2e" name="VOTE_001_votesOnce"/>
+  <testcase classname="e2e" name="VOTE_003_pollOpens__a"/>
+  <testcase classname="e2e" name="VOTE_003_pollOpens__b"/>
+  <testcase classname="e2e" name="PARITY_001_flagFlips"/>
+  <testcase classname="e2e" name="VOTE_001_votesOnce__overlay_v2"/>
+</testsuite></testsuites>

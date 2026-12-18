@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="fixture"><testsuite name="fixture">
+  <testcase classname="e2e" name="VOTE-001: a member votes once"/>
+  <testcase classname="e2e" name="VOTE-001: a member votes once [overlay.v2]"/>
+  <testcase classname="e2e" name="VOTE-003: poll opens [a]"/>
+  <testcase classname="e2e" name="VOTE-003: poll opens [b]"/>
+  <testcase classname="e2e" name="VOTE-003: poll opens [a] [overlay.v2]"/>
+  <testcase classname="e2e" name="VOTE-003: poll opens [b] [overlay.v2]"/>
+  <testcase classname="e2e" name="PARITY-001: the flag flips mid ad"/>
+</testsuite></testsuites>

@@ -286,13 +286,19 @@ describe('GET /live', () => {
       type: 'flag_change',
       payload: { name: 'polls.enabled', enabled: false },
     });
-    expect((await server.get('/flags')).body).toEqual({ 'polls.enabled': false });
+    expect((await server.get('/flags')).body).toEqual({
+      'polls.enabled': false,
+      'overlay.v2': false,
+    });
   });
 
   test('R-06: a client that connects after a flag change gets the new value in its snapshot', async () => {
     await server.put('/control/flags/polls.enabled', { enabled: false });
     const client = await server.connect();
-    expect((await client.waitForSnapshot()).flags).toEqual({ 'polls.enabled': false });
+    expect((await client.waitForSnapshot()).flags).toEqual({
+      'polls.enabled': false,
+      'overlay.v2': false,
+    });
   });
 
   test('R-03: inject/disconnect drops every socket, and a client can resume with since', async () => {

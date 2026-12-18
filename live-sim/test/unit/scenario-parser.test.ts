@@ -72,7 +72,7 @@ describe('scenario parser: valid files', () => {
       'option-b',
       'option-c',
     ]);
-    expect(scenario.flags).toEqual({ 'polls.enabled': true });
+    expect(scenario.flags).toEqual({ 'polls.enabled': true, 'overlay.v2': false });
   });
 
   test('the full match demo has kick-off, two goals, an ad break with a poll, half time, second half and full time', () => {

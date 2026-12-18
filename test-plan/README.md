@@ -6,6 +6,7 @@
 - [element-ids.md](element-ids.md): the shared element ids, the source of truth for every platform.
 - [scenarios/](scenarios/): one YAML file per scenario.
 - [plan-check/](plan-check/README.md): validates the scenarios and builds the scenario × platform matrix from JUnit reports; fails CI when the plan is broken.
+- [parity/](parity/README.md) (phase 7A): migration parity: the trace format, the comparer (`npm run parity`) and [allowed-differences.yaml](parity/allowed-differences.yaml), the only differences allowed between overlay v1 and v2.
 - [plan-check.config.yaml](plan-check.config.yaml): the active platforms (now tv-web) and the reports folder.
 - [quarantine.yaml](quarantine.yaml): quarantined scenario tests, each with an owner, an issue and an expiry date (empty).
 
@@ -24,6 +25,9 @@
 | [FLAG-001](scenarios/FLAG-001.yaml) | P0 | tv-web, android, ios | R-06 | The polls kill switch hides an open poll at once and blocks voting. |
 | [FOCUS-001](scenarios/FOCUS-001.yaml) | P0 | tv-web, android, ios | R-11 | Focus through poll open, Up/Down, Back, close and dismiss; never lost. |
 | [AXE-001](scenarios/AXE-001.yaml) | P1 | tv-web | R-11 | No accessibility violations (contrast included) in five states. |
+| [PARITY-001](scenarios/PARITY-001.yaml) | P0 | tv-web (android, ios planned for 7B) | R-07, R-06, R-01 | overlay.v2 flips v1 → v2 → v1 during an ad break with a poll waiting: nothing a member sees changes, the poll opens as the ad ends, focus moves once. |
+
+Every scenario that lists tv-web also has `parity_flags: [overlay.v2]` (phase 7A): on tv-web it runs a second time with the overlay rewrite on, as `<title> [overlay.v2]`, and `npm run parity` compares the two runs ([FORMAT.md](FORMAT.md#parity-runs)).
 
 The tv-web tests for these scenarios (Puppeteer, against live-sim and vote-service in Docker) are in [tv-web/e2e](../tv-web/e2e/README.md) (phase 2C); Android comes in phase 3, iOS in phase 4.
 

@@ -1,0 +1,53 @@
+# Plays test-plan scenario PARITY-001 (risks R-07, R-06, R-01): the player
+# overlay flag overlay.v2 flips v1 -> v2 -> v1 while an ad break plays and a
+# poll waits to open as the ad ends, then flips to v2 again while the poll is
+# open and focused. The flips are timeline events, so every platform replays
+# exactly the same show.
+name: parity-001-overlay-flip-mid-ad
+description: >
+  Lumen Bay Lanterns v Ironvale Foxes at half time. An ad break has been
+  playing since t-30000ms with overlay v1. overlay.v2 is switched on at
+  t+2000ms and off again (the kill switch) at t+4000ms, both during the ad.
+  At t+6000ms the ad break ends and poll-1 opens in the same tick. At
+  t+8000ms overlay.v2 is switched on while the poll is open. poll-1 closes at
+  t+36000ms.
+
+teams:
+  home: { id: lumen-bay, name: Lumen Bay Lanterns, short_name: LBL }
+  away: { id: ironvale, name: Ironvale Foxes, short_name: IVF }
+
+polls:
+  - id: poll-1
+    question: Who will score next?
+    options:
+      - { id: option-a, label: Lumen Bay Lanterns }
+      - { id: option-b, label: Ironvale Foxes }
+      - { id: option-c, label: No more goals }
+    duration_ms: 30000
+
+flags:
+  polls.enabled: true
+  overlay.v2: false
+
+initial:
+  match: { period: half_time, score: { home: 1, away: 0 }, match_clock_ms: 2700000 }
+  ad_break: { active: true, started_at_ms: -30000 }
+
+timeline:
+  - at: 2000 # seq 1: v1 -> v2 during the ad
+    type: flag_change
+    payload: { name: overlay.v2, enabled: true }
+  - at: 4000 # seq 2: v2 -> v1 during the ad (the kill switch)
+    type: flag_change
+    payload: { name: overlay.v2, enabled: false }
+  - at: 6000 # seq 3
+    type: ad_break_end
+  - at: 6000 # seq 4: the poll opens exactly as the ad ends
+    type: poll_open
+    payload: { poll_id: poll-1 }
+  - at: 8000 # seq 5: v1 -> v2 while the poll is open and focused
+    type: flag_change
+    payload: { name: overlay.v2, enabled: true }
+  - at: 36000 # seq 6
+    type: poll_close
+    payload: { poll_id: poll-1 }

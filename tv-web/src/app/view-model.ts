@@ -11,6 +11,8 @@ import type { ConnectionStatus } from '../logic/socket';
 import type { TallyState } from '../logic/vote-client';
 import { voteStatusText } from '../logic/vote-flow';
 import type { VoteStatus } from '../logic/vote-flow';
+import { overlayVersion } from './flags';
+import type { OverlayVersion } from './flags';
 
 export interface PollOptionView {
   id: string;
@@ -50,6 +52,8 @@ export interface ViewModel {
   adVisible: boolean;
   poll: PollView | null;
   feed: FeedItem[];
+  /** Which player overlay draws ad-overlay, poll-panel and connection-banner (overlay.v2, R-07). */
+  overlayVersion: OverlayVersion;
 }
 
 export interface ViewInput {
@@ -147,6 +151,7 @@ export function buildView(input: ViewInput): ViewModel {
     adVisible: game.adBreak.active,
     poll: buildPoll(input),
     feed: game.feed,
+    overlayVersion: overlayVersion(game.flags),
   };
 }
 

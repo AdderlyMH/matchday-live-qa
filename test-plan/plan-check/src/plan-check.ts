@@ -11,7 +11,7 @@ import { readElementIds, readLiveSimScenarios, readRiskIds } from './context';
 import type { PlanContext } from './context';
 import { parseJUnit } from './junit';
 import type { TestCase } from './junit';
-import { extractScenarioId, variantOf } from './scenario-id';
+import { extractScenarioId, paritySuffix, parityRunOf, variantOf } from './scenario-id';
 import { PLATFORMS } from './types';
 import type { Cell, PlanCheckResult, Platform, Problem, Row, Scenario, Status } from './types';
 import { validateScenarioFiles } from './validate';
@@ -228,8 +228,12 @@ function evaluate(
         return { status: 'skipped-only', detail: `${tests.length} skipped` };
     }
   }
-  const a = outcome(tests.filter((t) => variantOf(t.name, platform) === 'a'));
-  const b = outcome(tests.filter((t) => variantOf(t.name, platform) === 'b'));
+  const a = outcome(
+    tests.filter((t) => variantOf(t.name, platform, scenario.parityFlags ?? []) === 'a'),
+  );
+  const b = outcome(
+    tests.filter((t) => variantOf(t.name, platform, scenario.parityFlags ?? []) === 'b'),
+  );
   if (a === 'failed' || b === 'failed') {
     const which = a === 'failed' && b === 'failed' ? '[a] and [b]' : a === 'failed' ? '[a]' : '[b]';
     return { status: 'failed', detail: `${which} failed` };
@@ -249,6 +253,31 @@ function evaluate(
   };
 }
 
+/** The outcome of one flag's parity runs, for the cell's detail. */
+function parityOutcome(
+  runs: readonly FoundTest[],
+  scenario: Scenario,
+  platform: Platform,
+  flag: string,
+): { failed: boolean; detail: string } {
+  const failed = runs.filter((t) => t.outcome === 'failed');
+  if (failed.length > 0) {
+    if (!scenario.orderBoth)
+      return { failed: true, detail: `${flag} ${failed.length === 1 ? 'run' : 'runs'} failed` };
+    const variants = [
+      ...new Set(failed.map((t) => variantOf(t.name, platform, scenario.parityFlags ?? []))),
+    ]
+      .filter((v) => v !== null)
+      .sort()
+      .map((v) => `[${v}]`);
+    return { failed: true, detail: `${flag} ${variants.join(' and ') || 'run'} failed` };
+  }
+  const what = runs.length === 1 ? 'run' : 'runs';
+  if (runs.every((t) => t.outcome === 'skipped'))
+    return { failed: false, detail: `${flag} ${what} skipped` };
+  return { failed: false, detail: `${flag} ${what} passed` };
+}
+
 function cellFor(
   scenario: Scenario,
   platform: Platform,
@@ -261,6 +290,21 @@ function cellFor(
   },
 ): Cell {
   const names = found.map((t) => t.name);
+  const phase = scenario.planned?.[platform];
+  if (phase !== undefined) {
+    if (found.length > 0 && !run.options.validateOnly) {
+      run.problems.push({
+        level: 'warning',
+        code: 'planned-platform-has-test',
+        message: `${scenario.id} is planned on ${platform} for phase ${phase}, but ${names.join(', ')} exists: remove ${platform} from planned in ${scenario.file} to count it`,
+      });
+    }
+    return {
+      status: 'planned',
+      detail: `planned for phase ${phase} (${scenario.file})`,
+      tests: names,
+    };
+  }
   if (!scenario.platforms.includes(platform)) {
     if (found.length > 0) {
       run.problems.push({
@@ -285,8 +329,27 @@ function cellFor(
   if (run.options.validateOnly)
     return { status: 'pending', detail: 'reports not read (--validate-only)', tests: [] };
 
+  // Migration parity runs (FORMAT.md, "Parity runs"): a run with a listed flag on counts for this
+  // scenario next to the default runs; a run with a flag the scenario does not list is not counted.
+  const base: FoundTest[] = [];
+  const parity = new Map<string, FoundTest[]>();
+  for (const test of found) {
+    const { flag } = parityRunOf(test.name, platform, scenario.parityFlags ?? []);
+    if (flag === null) base.push(test);
+    else if ((scenario.parityFlags ?? []).includes(flag))
+      parity.set(flag, [...(parity.get(flag) ?? []), test]);
+    else {
+      run.problems.push({
+        level: 'warning',
+        code: 'unlisted-parity-flag',
+        file: test.file,
+        message: `${platform} test "${test.name}" runs ${scenario.id} with ${flag}, which ${scenario.file} does not list in parity_flags; it is not counted`,
+      });
+    }
+  }
+
   if (scenario.orderBoth) {
-    for (const test of found.filter((t) => variantOf(t.name, platform) === null)) {
+    for (const test of base.filter((t) => variantOf(t.name, platform) === null)) {
       const suffix = platform === 'tv-web' ? '" [a]" or " [b]"' : '"__a" or "__b"';
       run.problems.push({
         level: 'warning',
@@ -297,7 +360,28 @@ function cellFor(
     }
   }
 
-  const { status, detail } = evaluate(found, scenario, platform);
+  const evaluated = evaluate(base, scenario, platform);
+  let { status, detail } = evaluated;
+  for (const [flag, runs] of parity) {
+    for (const b of base) {
+      const expected = `${b.name}${paritySuffix(flag, platform)}`;
+      if (!runs.some((r) => r.name === expected)) {
+        run.problems.push({
+          level: 'warning',
+          code: 'parity-run-incomplete',
+          file: b.file,
+          message: `${platform}: ${scenario.id} has ${flag} runs, but "${b.name}" has none ("${expected}")`,
+        });
+      }
+    }
+    if (base.length === 0) {
+      detail = `${detail} (only ${flag} runs; the default run is required)`;
+      continue;
+    }
+    const result = parityOutcome(runs, scenario, platform, flag);
+    detail = `${detail}; ${result.detail}`;
+    if (result.failed && status !== 'failed') status = 'failed';
+  }
   const entry = run.quarantine.find((e) => e.scenario === scenario.id && e.platform === platform);
   if (entry) {
     return {
@@ -310,7 +394,7 @@ function cellFor(
     const what =
       status === 'skipped-only'
         ? `has only skipped tests on ${platform} (a skipped test proves nothing)`
-        : found.length === 0
+        : base.length === 0
           ? `has no test on ${platform}`
           : `has no complete test on ${platform}: ${detail}`;
     const p0 = scenario.priority === 'P0';

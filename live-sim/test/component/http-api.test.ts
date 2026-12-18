@@ -40,7 +40,10 @@ describe('public HTTP API', () => {
   });
 
   test('GET /flags', async () => {
-    expect(await server.get('/flags')).toEqual({ status: 200, body: { 'polls.enabled': true } });
+    expect(await server.get('/flags')).toEqual({
+      status: 200,
+      body: { 'polls.enabled': true, 'overlay.v2': false },
+    });
   });
 
   test('GET /polls/:id returns the poll configuration even with the control API off', async () => {
@@ -255,6 +258,94 @@ describe('control API', () => {
     expect(response).toEqual({
       status: 404,
       body: { error: 'unknown flag polls.enabeld', details: { known: ['polls.enabled'] } },
+    });
+  });
+
+  describe('R-07: load with initial flag values (migration parity runs a scenario with a flag on)', () => {
+    beforeEach(() => {
+      writeFileSync(
+        path.join(dir, 'two-flags.yaml'),
+        toYaml({
+          ...validScenarioData(),
+          name: 'two-flags',
+          flags: { 'polls.enabled': true, 'overlay.v2': false },
+        }),
+      );
+    });
+
+    test('the given flags replace the declared ones at t+0, with no flag_change event', async () => {
+      const response = await server.post<{ snapshot: Snapshot }>('/control/load', {
+        scenario: 'two-flags',
+        flags: { 'overlay.v2': true },
+      });
+      expect(response.status).toBe(200);
+      expect(response.body.snapshot).toMatchObject({
+        last_seq: 0,
+        flags: { 'polls.enabled': true, 'overlay.v2': true },
+      });
+      expect((await server.get('/flags')).body).toEqual({
+        'polls.enabled': true,
+        'overlay.v2': true,
+      });
+      expect((await server.get<{ events: unknown[] }>('/control/log')).body.events).toEqual([]);
+      // The timeline is unchanged: the first event is still seq 1.
+      const advanced = await server.post<{ emitted: { seq: number; type: string }[] }>(
+        '/control/advance',
+        { ms: 0 },
+      );
+      expect(advanced.body.emitted[0]).toMatchObject({ seq: 1, type: 'ad_break_end' });
+    });
+
+    test('a flag set at load can still be flipped mid-show', async () => {
+      await server.post('/control/load', { scenario: 'two-flags', flags: { 'overlay.v2': true } });
+      const flipped = await server.put<{ event: { type: string; payload: unknown } }>(
+        '/control/flags/overlay.v2',
+        { enabled: false },
+      );
+      expect(flipped.body.event).toMatchObject({
+        type: 'flag_change',
+        payload: { name: 'overlay.v2', enabled: false },
+      });
+    });
+
+    test('reset keeps the values given at load; a load without flags uses the file again', async () => {
+      await server.post('/control/load', { scenario: 'two-flags', flags: { 'overlay.v2': true } });
+      const reset = await server.post<{ snapshot: Snapshot }>('/control/reset');
+      expect(reset.body.snapshot.flags).toEqual({ 'polls.enabled': true, 'overlay.v2': true });
+      const plain = await server.post<{ snapshot: Snapshot }>('/control/load', {
+        scenario: 'two-flags',
+      });
+      expect(plain.body.snapshot.flags).toEqual({ 'polls.enabled': true, 'overlay.v2': false });
+    });
+
+    test('a flag the scenario does not declare is 404, lists the known flags and loads nothing', async () => {
+      const before = await server.get<{ run: number }>('/control/log');
+      const response = await server.post<ErrorBody>('/control/load', {
+        scenario: 'two-flags',
+        flags: { 'overlay.v3': true },
+      });
+      expect(response).toEqual({
+        status: 404,
+        body: {
+          error: 'unknown flag overlay.v3',
+          details: { known: ['overlay.v2', 'polls.enabled'] },
+        },
+      });
+      expect((await server.get<{ run: number }>('/control/log')).body.run).toBe(before.body.run);
+    });
+
+    test.each([
+      [{ 'overlay.v2': 'yes' }, 'flags["overlay.v2"]'],
+      [{ 'Overlay V2': true }, 'flags["Overlay V2"]'],
+    ])('flags %j is 400 with details for %s', async (flags, field) => {
+      const response = await server.post<ErrorBody>('/control/load', {
+        scenario: 'two-flags',
+        flags,
+      });
+      expect(response.status).toBe(400);
+      expect(response.body.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ path: field })]),
+      );
     });
   });
 
