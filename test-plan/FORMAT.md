@@ -4,47 +4,48 @@ Each live behaviour is described once, in a platform-neutral YAML file at `test-
 
 ## Fields
 
-| field | required | type | meaning |
-|---|---|---|---|
-| `id` | yes | string | `<FEATURE>-<NNN>`: 2–6 capital letters (no digits: `A11Y` is not allowed, so accessibility scenarios use `AXE`), a hyphen and three digits, for example `VOTE-003`. Never reused, even if the scenario is deleted. Must match the file name. |
-| `title` | yes | string | One line, in plain words, saying what happens. |
-| `feature` | yes | string | Feature area: `vote`, `feed`, `score`, `overlay`, `flags`, `schedule`, `focus`, … |
-| `priority` | yes | `P0` \| `P1` \| `P2` | P0: a show-stopping live behaviour; must be implemented on every listed platform, or CI fails. P1: important; missing implementations are reported but do not fail CI. P2: nice to have; nightly only. |
-| `risks` | yes | list of strings | Risk ids from [docs/risk-register.md](../docs/risk-register.md), for example `[R-01]`. |
-| `platforms` | yes | list | Any of `tv-web`, `android`, `ios`. |
-| `live_sim_scenario` | yes | string | File name of the live-sim timeline that plays this scenario, under `live-sim/scenarios/`. |
-| `parity_flags` | no | list of flag names | Migration parity (phase 7): the scenario also runs with each flag on from the start, and the two runs are compared (see [Parity runs](#parity-runs)). Each flag must be declared by the live-sim scenario. |
-| `planned` | no | map of platform to phase | Platforms the scenario will target from a later phase, not listed in `platforms` yet, for example `{ android: 7B, ios: 7B }`. plan-check shows them as `planned` (with the phase) and does not require a test; a platform is in `platforms` or in `planned`, not both. |
-| `preconditions` | no | list of strings | State before t+0 (flags, member, poll config). |
-| `steps` | yes | list | Ordered steps; see below. |
-| `notes` | no | string | Anything an implementer must know: edge cases, known platform differences, why the scenario exists. |
+| field               | required | type                               | meaning                                                                                                                                                                                                                                                                |
+| ------------------- | -------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | yes      | string                             | `<FEATURE>-<NNN>`: 2–6 capital letters (no digits: `A11Y` is not allowed, so accessibility scenarios use `AXE`), a hyphen and three digits, for example `VOTE-003`. Never reused, even if the scenario is deleted. Must match the file name.                           |
+| `title`             | yes      | string                             | One line, in plain words, saying what happens.                                                                                                                                                                                                                         |
+| `feature`           | yes      | string                             | Feature area: `vote`, `feed`, `score`, `overlay`, `flags`, `schedule`, `focus`, …                                                                                                                                                                                      |
+| `priority`          | yes      | `P0` \| `P1` \| `P2`               | P0: a show-stopping live behaviour; must be implemented on every listed platform, or CI fails. P1: important; missing implementations are reported but do not fail CI. P2: nice to have; nightly only.                                                                 |
+| `risks`             | yes      | list of strings                    | Risk ids from [docs/risk-register.md](../docs/risk-register.md), for example `[R-01]`.                                                                                                                                                                                 |
+| `platforms`         | yes      | list                               | Any of `tv-web`, `android`, `ios`.                                                                                                                                                                                                                                     |
+| `live_sim_scenario` | yes      | string                             | File name of the live-sim timeline that plays this scenario, under `live-sim/scenarios/`.                                                                                                                                                                              |
+| `parity_flags`      | no       | list of flag names                 | Migration parity (phase 7): the scenario also runs with each flag on from the start, and the two runs are compared (see [Parity runs](#parity-runs)). Each flag must be declared by the live-sim scenario.                                                             |
+| `parity_platforms`  | no       | list of platforms from `platforms` | Phase 7B: the platforms on which the `parity_flags` runs are **required** (see [Parity runs](#parity-runs)). Absent: optional on every platform. Needs `parity_flags`.                                                                                                 |
+| `planned`           | no       | map of platform to phase           | Platforms the scenario will target from a later phase, not listed in `platforms` yet, for example `{ android: 7B, ios: 7B }`. plan-check shows them as `planned` (with the phase) and does not require a test; a platform is in `platforms` or in `planned`, not both. |
+| `preconditions`     | no       | list of strings                    | State before t+0 (flags, member, poll config).                                                                                                                                                                                                                         |
+| `steps`             | yes      | list                               | Ordered steps; see below.                                                                                                                                                                                                                                              |
+| `notes`             | no       | string                             | Anything an implementer must know: edge cases, known platform differences, why the scenario exists.                                                                                                                                                                    |
 
 Each **step** has:
 
-| field | required | meaning |
-|---|---|---|
-| `at` | yes | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). `t-<n>ms` is allowed only for leading steps that happen before the show starts (for example opening the app on the pre-match state); steps are in time order. In live-sim scenario YAML the same time is a whole number of ms from scenario start: `t+0ms` is `at: 0`, `t+1500ms` is `at: 1500`. Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
-| `event` | one of `event` / `action` | A live-sim event emitted at that time (`ad_break_start`, `ad_break_end`, `poll_open`, `poll_close`, `goal`, `flag_change`, …). |
-| `action` | one of `event` / `action` | Something the test does, from the list in [Actions](#actions). |
-| `payload` | no | Data sent with the event, for example `{ poll_id: poll-1 }`. |
-| `order` | no | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each **arrival** order, and the expected result must hold in both. live-sim changes only the order in which clients receive the events (`POST /control/advance` with `arrival: reversed_within_tick`); seq numbers never change, so clients must apply events in seq order, not arrival order. |
-| `expect` | yes | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform. |
+| field     | required                  | meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `at`      | yes                       | Time relative to scenario start on live-sim's **virtual clock**, written `t+<n>ms` (for example `t+0ms`, `t+1500ms`). `t-<n>ms` is allowed only for leading steps that happen before the show starts (for example opening the app on the pre-match state); steps are in time order. In live-sim scenario YAML the same time is a whole number of ms from scenario start: `t+0ms` is `at: 0`, `t+1500ms` is `at: 1500`. Steps with the same `at` happen in the same tick, in the order listed unless `order` says otherwise. |
+| `event`   | one of `event` / `action` | A live-sim event emitted at that time (`ad_break_start`, `ad_break_end`, `poll_open`, `poll_close`, `goal`, `flag_change`, …).                                                                                                                                                                                                                                                                                                                                                                                              |
+| `action`  | one of `event` / `action` | Something the test does, from the list in [Actions](#actions).                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `payload` | no                        | Data sent with the event, for example `{ poll_id: poll-1 }`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `order`   | no                        | For same-tick events: `as_listed` (default) or `both`. `both` means the test runs twice, once in each **arrival** order, and the expected result must hold in both. live-sim changes only the order in which clients receive the events (`POST /control/advance` with `arrival: reversed_within_tick`); seq numbers never change, so clients must apply events in seq order, not arrival order.                                                                                                                             |
+| `expect`  | yes                       | List of expected results after this step, written against **shared element ids** (see below). Each item must be checkable on every platform.                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Actions
 
 plan-check accepts only these actions, so a typo is caught:
 
-| action | what the test does |
-| --- | --- |
-| `launch` | Opens the app on the match screen (for a scenario where the member arrives late). |
-| `{ press: <key> }`, key one of `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK` | A remote key on tv-web. On mobile the test does the equivalent: taps the element the step names, or the system Back. |
-| `{ vote: <option id> }` | The member votes for that option the platform's normal way (tv-web: D-pad to `poll-option--<option id>`, then OK; mobile: tap it). |
-| `disconnect` / `reconnect` | The test's network switch cuts / restores the member's network (tv-web: switchable proxies in front of live-sim and vote-service, see [tv-web/e2e/README.md](../tv-web/e2e/README.md#the-network-switch); mobile: the platform's test network hook). |
-| `background` / `foreground` | Mobile only: the app is sent to the background / brought back. |
-| `hold_vote_requests` / `release_vote_requests` | The test holds the member's next vote requests on the client side before they reach vote-service, then lets them go (tv-web: Puppeteer request interception; Android: an OkHttp test interceptor; iOS: a URLProtocol stub). Used to order "close, then vote" exactly (R-13). |
-| `{ control: fail_next }` | vote-service `POST /control/fail-next`; `payload` is its body, for example `{ count: 1, mode: drop_response_after_commit }`. |
-| `{ control: inject_disconnect }` | live-sim `POST /control/inject/disconnect`: every `/live` socket drops at once. |
-| `{ control: inject_duplicate }` | live-sim `POST /control/inject/duplicate`; `payload` is `{ event_id }`. |
+| action                                                                     | what the test does                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `launch`                                                                   | Opens the app on the match screen (for a scenario where the member arrives late).                                                                                                                                                                                            |
+| `{ press: <key> }`, key one of `UP`, `DOWN`, `LEFT`, `RIGHT`, `OK`, `BACK` | A remote key on tv-web. On mobile the test does the equivalent: taps the element the step names, or the system Back.                                                                                                                                                         |
+| `{ vote: <option id> }`                                                    | The member votes for that option the platform's normal way (tv-web: D-pad to `poll-option--<option id>`, then OK; mobile: tap it).                                                                                                                                           |
+| `disconnect` / `reconnect`                                                 | The test's network switch cuts / restores the member's network (tv-web: switchable proxies in front of live-sim and vote-service, see [tv-web/e2e/README.md](../tv-web/e2e/README.md#the-network-switch); mobile: the platform's test network hook).                         |
+| `background` / `foreground`                                                | Mobile only: the app is sent to the background / brought back.                                                                                                                                                                                                               |
+| `hold_vote_requests` / `release_vote_requests`                             | The test holds the member's next vote requests on the client side before they reach vote-service, then lets them go (tv-web: Puppeteer request interception; Android: an OkHttp test interceptor; iOS: a URLProtocol stub). Used to order "close, then vote" exactly (R-13). |
+| `{ control: fail_next }`                                                   | vote-service `POST /control/fail-next`; `payload` is its body, for example `{ count: 1, mode: drop_response_after_commit }`.                                                                                                                                                 |
+| `{ control: inject_disconnect }`                                           | live-sim `POST /control/inject/disconnect`: every `/live` socket drops at once.                                                                                                                                                                                              |
+| `{ control: inject_duplicate }`                                            | live-sim `POST /control/inject/duplicate`; `payload` is `{ event_id }`.                                                                                                                                                                                                      |
 
 A new action is added here and to plan-check (`src/validate.ts`) in the same PR.
 
@@ -79,7 +80,7 @@ steps:
   - at: t+0ms
     event: poll_open
     payload: { poll_id: poll-1 }
-    order: both          # run once with ad_break_end arriving first, once with poll_open arriving first (seq unchanged)
+    order: both # run once with ad_break_end arriving first, once with poll_open arriving first (seq unchanged)
     expect:
       - poll-panel is visible within one frame of ad-overlay being hidden, and never while ad-overlay is visible.
       - poll-option--option-a, poll-option--option-b and poll-option--option-c are visible.
@@ -88,15 +89,15 @@ steps:
       - Exactly one poll-panel exists (no duplicate panel from a re-delivered poll_open).
 
   - at: t+2000ms
-    action: { press: DOWN }      # tv-web; on mobile the test taps poll-option--option-b directly
+    action: { press: DOWN } # tv-web; on mobile the test taps poll-option--option-b directly
     expect:
       - poll-option--option-b has focus.
 
   - at: t+2100ms
-    action: { press: OK }        # mobile: tap
+    action: { press: OK } # mobile: tap
     expect:
-      - poll-vote-status shows "Vote sent" and then "Voted".   # "Voted" = vote-service answered 201, or 200 Idempotent-Replay after a retry
-      - vote-service has exactly one vote from member-a for poll-1, for option-b.   # checked with GET /control/votes
+      - poll-vote-status shows "Vote sent" and then "Voted". # "Voted" = vote-service answered 201, or 200 Idempotent-Replay after a retry
+      - vote-service has exactly one vote from member-a for poll-1, for option-b. # checked with GET /control/votes
 
   - at: t+30000ms
     event: poll_close
@@ -127,11 +128,11 @@ notes: >
 
 The **same id** is used for an element on every platform. [element-ids.md](element-ids.md) is the source of truth: every id, what it means and which platforms have it. plan-check warns when an expected result names a word that looks like an element id (it starts with `poll-`, `feed-`, `ad-`, `score-`, `match-`, `player-`, `connection-`, `app-` or is `announcer`) but is not in that list.
 
-| platform | where the id goes |
-|---|---|
-| tv-web | `data-testid="poll-panel"` |
-| android (Compose) | `Modifier.testTag("poll-panel")` |
-| ios (SwiftUI) | `.accessibilityIdentifier("poll-panel")` |
+| platform          | where the id goes                        |
+| ----------------- | ---------------------------------------- |
+| tv-web            | `data-testid="poll-panel"`               |
+| android (Compose) | `Modifier.testTag("poll-panel")`         |
+| ios (SwiftUI)     | `.accessibilityIdentifier("poll-panel")` |
 
 Rules:
 
@@ -147,11 +148,11 @@ Rules:
 
 plan-check reads **JUnit XML** from every platform. It only sees the test case `name` (and `classname`), so the scenario id must be in the **test name**.
 
-| platform | how to write it | example | name in JUnit XML |
-|---|---|---|---|
-| tv-web (Jest, Puppeteer) | Test title starts with the id and a colon. Reports via `jest-junit`. | `test('VOTE-003: poll opens exactly as the ad break ends', …)` | `VOTE-003: poll opens exactly as the ad break ends` |
-| android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore, and the test is annotated `@Scenario("VOTE-003")`. The Gradle task `verifyScenarioNames` (part of `check`) fails when the annotation and the name disagree, a scenario test has no annotation, or the scenario does not list android. AGP writes the bare method name to the JUnit XML (the device is only in the file name). | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `VOTE_003_pollOpensExactlyAsAdBreakEnds` |
-| ios (XCTest, XCUITest) | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI (simulator tests, phase 4C) by `tools/xcresult-to-junit`, which writes the bare method name (xcresulttool's `test_VOTE_003_…__a()` loses its parentheses, so the `__a` / `__b` suffix stays at the end) and the test class as `classname`. `npm run ios:ui:check` (CI job ios-core) fails when a UI test's name disagrees with the scenario files or an ios scenario has no test. The Linux unit tests of `ios/Core` (phase 4A) use the same names but write to `reports/junit/ios-core/`. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds` |
+| platform                           | how to write it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | example                                                        | name in JUnit XML                                   |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------- |
+| tv-web (Jest, Puppeteer)           | Test title starts with the id and a colon. Reports via `jest-junit`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `test('VOTE-003: poll opens exactly as the ad break ends', …)` | `VOTE-003: poll opens exactly as the ad break ends` |
+| android (JUnit, Compose, Espresso) | Test method name starts with the id, hyphen written as underscore, and the test is annotated `@Scenario("VOTE-003")`. The Gradle task `verifyScenarioNames` (part of `check`) fails when the annotation and the name disagree, a scenario test has no annotation, or the scenario does not list android. AGP writes the bare method name to the JUnit XML (the device is only in the file name).                                                                                                                                                                                                                      | `fun VOTE_003_pollOpensExactlyAsAdBreakEnds()`                 | `VOTE_003_pollOpensExactlyAsAdBreakEnds`            |
+| ios (XCTest, XCUITest)             | Test method name is `test_` followed by the id with an underscore. JUnit XML is produced from the `.xcresult` bundle in CI (simulator tests, phase 4C) by `tools/xcresult-to-junit`, which writes the bare method name (xcresulttool's `test_VOTE_003_…__a()` loses its parentheses, so the `__a` / `__b` suffix stays at the end) and the test class as `classname`. `npm run ios:ui:check` (CI job ios-core) fails when a UI test's name disagrees with the scenario files or an ios scenario has no test. The Linux unit tests of `ios/Core` (phase 4A) use the same names but write to `reports/junit/ios-core/`. | `func test_VOTE_003_pollOpensExactlyAsAdBreakEnds()`           | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds`       |
 
 For scenarios that use `order: both`, add `__a` / `__b` (Android, iOS) or ` [a]` / ` [b]` (web) at the end of the name (before a parity suffix, below). **`a` is arrival `as_emitted`** (the events reach the client in seq order) and **`b` is arrival `reversed_within_tick`** (same-tick events arrive in reverse; seq unchanged). plan-check counts the scenario as implemented only when both variants are present, and as passed only when both passed. A test for such a scenario without a suffix is not counted, and plan-check warns about it.
 
@@ -161,10 +162,15 @@ plan-check finds the id with this rule: the first match of `([A-Z]{2,6})[-_](\d{
 
 A scenario that lists `parity_flags: [overlay.v2]` runs twice on a platform that has the parity harness: once as it is, once with the flag on from the start (tv-web: live-sim `POST /control/load` with `flags`, so no `flag_change` event shifts the seq numbers). The second run keeps the scenario id and adds a suffix at the very end of the name, after any `[a]` / `[b]`:
 
-| platform | suffix | example |
-| --- | --- | --- |
-| tv-web | ` [<flag>]` | `VOTE-003: Poll opens exactly as the ad break ends [a] [overlay.v2]` |
-| android, ios (phase 7B) | `__<flag with dots as underscores>` | `VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2` |
+| platform | suffix                              | example                                                              |
+| -------- | ----------------------------------- | -------------------------------------------------------------------- |
+| tv-web   | ` [<flag>]`                         | `VOTE-003: Poll opens exactly as the ad break ends [a] [overlay.v2]` |
+| android  | `__<flag with dots as underscores>` | `VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2`              |
+| ios      | `__<flag with dots as underscores>` | `test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2`         |
+
+Android and iOS run the parity runs only for the scenarios that list them in `parity_platforms` (phase 7B: VOTE-003, VOTE-005, FOCUS-001, FLAG-001 and PARITY-001; CI time on the emulator and on macOS, ADR 0015). Android names its twin `<name>__overlay_v2` (a second `@Test` with the same `@Scenario`), iOS `test_<name>__overlay_v2`; on both, the parity run sets the flag at load as tv-web does.
+
+`parity_platforms` makes them part of the implementation there: a listed platform whose default runs have no parity run for a flag is incomplete (status `missing`, detail `overlay.v2 runs missing (parity_platforms lists android)`, an error for a P0), and a parity run on a platform the field does not list is a warning (`parity-platform-not-listed`) and not counted. Without the field, parity runs are optional everywhere (phase 7A behaviour).
 
 plan-check counts a parity run for the same scenario: never as missing, never as a second scenario. The cell passes only when the default runs and the parity runs passed (detail `1 test; overlay.v2 run passed`); a failed parity run fails the cell (`overlay.v2 [b] failed`); parity runs alone are not an implementation (the default run is required). Warnings: a parity run for a flag the scenario does not list (not counted), and a default test with no parity counterpart when the flag has runs on that platform. Each run writes a parity trace, and `npm run parity` compares the two traces of each scenario ([parity/README.md](parity/README.md)): any difference not in [parity/allowed-differences.yaml](parity/allowed-differences.yaml) fails, naming scenario, step and field.
 
@@ -172,16 +178,16 @@ plan-check counts a parity run for the same scenario: never as missing, never as
 
 `test-plan/plan-check.config.yaml` lists the **active platforms**: the ones whose reports must exist and are checked now (phase 2: `tv-web`; Android joins in phase 3C, iOS in phase 4C). For each scenario and platform plan-check shows one status:
 
-| status | meaning |
-| --- | --- |
-| passed | Every test for it passed (for `order: both`: [a] and [b] both passed). |
-| failed | A test for it failed or errored. |
-| skipped-only | Its tests were all skipped. Counts as **missing**: a skipped test proves nothing. |
-| quarantined | A valid quarantine entry covers it (below). Shown, but does not block. |
-| missing | No test (or only one of [a]/[b]) on an active platform the scenario lists. **A P0 missing fails CI**; P1 and P2 are warnings. |
-| planned | The scenario lists the platform, but it is not active yet; or the scenario's `planned` field names the platform and the phase that brings it (a test there is a warning: remove the entry to count it). Not required. |
-| pending | `--validate-only`: reports were not read. |
-| not-applicable | The scenario does not list the platform. A test for it there is a warning. |
+| status         | meaning                                                                                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| passed         | Every test for it passed (for `order: both`: [a] and [b] both passed).                                                                                                                                                |
+| failed         | A test for it failed or errored.                                                                                                                                                                                      |
+| skipped-only   | Its tests were all skipped. Counts as **missing**: a skipped test proves nothing.                                                                                                                                     |
+| quarantined    | A valid quarantine entry covers it (below). Shown, but does not block.                                                                                                                                                |
+| missing        | No test (or only one of [a]/[b]) on an active platform the scenario lists. **A P0 missing fails CI**; P1 and P2 are warnings.                                                                                         |
+| planned        | The scenario lists the platform, but it is not active yet; or the scenario's `planned` field names the platform and the phase that brings it (a test there is a warning: remove the entry to count it). Not required. |
+| pending        | `--validate-only`: reports were not read.                                                                                                                                                                             |
+| not-applicable | The scenario does not list the platform. A test for it there is a warning.                                                                                                                                            |
 
 plan-check also fails when an active platform has no report files at all, so a platform that did not run cannot look green.
 

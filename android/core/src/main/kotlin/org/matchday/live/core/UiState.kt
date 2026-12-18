@@ -54,6 +54,8 @@ data class UiState(
     val focus: String = FocusPlan.FALLBACK,
     /** Text of the polite announcer (goals, a poll opening). */
     val announcement: String = "",
+    /** 1 (the classic overlay, the default) or 2 (overlay.v2 on): which overlay draws the ad cover and the poll. */
+    val overlayVersion: Int = 1,
 )
 
 data class ViewInput(
@@ -127,10 +129,24 @@ private fun buildPoll(input: ViewInput): PollView? {
     )
 }
 
-/** The screen for one state. Focus and the announcement are the store's: they depend on history. */
+/** v1, the classic overlay: the ad from the game, the poll panel from [isPollPanelVisible]. */
+private fun overlayV1(input: ViewInput): OverlayParts =
+    OverlayParts(
+        playerState = if (input.game.adBreakActive) PLAYER_AD else PLAYER_PLAYING,
+        adVisible = input.game.adBreakActive,
+        poll = buildPoll(input),
+    )
+
+/**
+ * The screen for one state. Focus and the announcement are the store's: they
+ * depend on history. The overlay version is read from the game's flags here,
+ * on every state (R-06, R-07): a flag_change swaps the overlay on the next frame.
+ */
 fun buildUiState(input: ViewInput): UiState {
     val game = input.game
     val m = game.match
+    val version = overlayVersion(game.flags)
+    val overlay = if (version == 2) overlayV2(input) else overlayV1(input)
     return UiState(
         connectionDown =
             input.liveStatus != ConnectionStatus.CONNECTED || input.voteStatus != ConnectionStatus.CONNECTED,
@@ -147,9 +163,10 @@ fun buildUiState(input: ViewInput): UiState {
                     period = periodLabel(it.period),
                 )
             },
-        playerState = if (game.adBreakActive) PLAYER_AD else PLAYER_PLAYING,
-        adVisible = game.adBreakActive,
-        poll = buildPoll(input),
+        playerState = overlay.playerState,
+        adVisible = overlay.adVisible,
+        poll = overlay.poll,
         feed = game.feed,
+        overlayVersion = version,
     )
 }

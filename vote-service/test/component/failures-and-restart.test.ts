@@ -4,7 +4,7 @@ import path from 'node:path';
 import { createVoteService } from '../../src/create';
 import type { ErrorBody, VoteAccepted } from '../../src/messages';
 import type { StoredVote } from '../../src/store/store';
-import { request, startLiveSim, startVoteService } from '../helpers/stack';
+import { request, startLiveSim, startVoteService, VOTE_003 } from '../helpers/stack';
 import type { LiveSimHandle, VoteHandle } from '../helpers/stack';
 
 describe('injected failures (fail-next)', () => {
@@ -54,6 +54,24 @@ describe('injected failures (fail-next)', () => {
     expect((await votes.vote('poll-1', 'member-b', 'option-a')).status).toBe(503);
     expect((await votes.vote('poll-1', 'member-c', 'option-a')).status).toBe(201);
   });
+
+  test.each(['error_before_commit', 'drop_response_after_commit'] as const)(
+    'test isolation: fail-next (%s) armed and unused is cleared when vote-service follows a new live-sim run',
+    async (mode) => {
+      // A test that fails before its vote leaves fail-next armed; the next
+      // test loads a new run, and its first vote must not take the failure.
+      await votes.post('/control/fail-next', { count: 1, mode });
+      const run = await live.load(VOTE_003);
+      await votes.resyncAfterNewRun(run);
+      await live.post('/control/advance', { ms: 0 });
+      await votes.waitForSeq(2, run);
+
+      const fresh = await votes.vote('poll-1', 'member-a', 'option-a', 'key-new-run');
+      expect(fresh.status).toBe(201);
+      expect(fresh.headers.get('idempotent-replay')).toBeNull();
+      expect((await votes.poll('poll-1')).total).toBe(1);
+    },
+  );
 
   test('drop_response_after_commit waits for a vote that actually commits', async () => {
     await votes.post('/control/fail-next', { count: 1, mode: 'drop_response_after_commit' });

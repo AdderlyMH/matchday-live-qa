@@ -1,0 +1,14 @@
+Mutation g (overlay v2, R-07 row b): v2 changes focus: focus goes to the ad cover while it is up.
+Apply with ios/scripts/apply-mutation.sh g (CI: Actions > CI > Run workflow, ios_mutation = g).
+
+--- a/ios/MatchdayLive/Sources/Model/ScreenModel.swift
++++ b/ios/MatchdayLive/Sources/Model/ScreenModel.swift
+@@ -131,7 +131,7 @@
+     feed = ui.feed.map { FeedRow(id: ElementIds.feedItem($0.id), text: $0.text) }
+     feedEmptyText = Self.feedEmpty
+     announcement = ui.announcement
+-    focus = ui.focus
++    focus = ui.overlayVersion == 2 && ui.adVisible ? ElementIds.adOverlay : ui.focus
+   }
+ 
+   private static func panel(_ poll: PollView) -> PollPanelModel {

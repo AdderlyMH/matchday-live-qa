@@ -32,4 +32,5 @@ object Env {
     const val VOTE_003 = "vote-003-poll-on-ad-break-end"
     const val FULL_MATCH = "full-match-demo"
     const val POLL_DURING_AD = "poll-during-ad-break"
+    const val PARITY_001 = "parity-001-overlay-flip-mid-ad"
 }

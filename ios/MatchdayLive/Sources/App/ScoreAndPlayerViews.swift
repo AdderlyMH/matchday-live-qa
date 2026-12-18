@@ -97,7 +97,9 @@ struct PlayerView: View {
         .foregroundStyle(Color(Palette.textMuted))
         .padding(12)
         .accessibilityIdentifier(ElementIds.playerState)
-      if let text = model.adOverlay {
+      if let text = model.adOverlay, model.overlayVersion == 2 {
+        AdCover(text: text, layout: layout)
+      } else if let text = model.adOverlay {
         ZStack {
           RoundedRectangle(cornerRadius: 12)
             .fill(Color(Palette.accent))

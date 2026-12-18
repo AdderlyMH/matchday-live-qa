@@ -79,6 +79,9 @@ export class VoteEngine implements LinkHandler {
     this.ledger.clear();
     this.appliedSeq = 0;
     this.liveRun = 0;
+    // An injected failure belongs to the run it was armed in: a test that
+    // failed before its vote must not leave it for the next test's run.
+    this.failNext = undefined;
     this.notifier.newRun();
   }
 

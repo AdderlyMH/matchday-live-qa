@@ -27,17 +27,23 @@
     private(set) var focus = ""
     private(set) var votes = ""
     private(set) var frames = ""
+    /// The overlay version the screen is drawn with, "1" or "2" (phase 7B, R-07).
+    private(set) var overlay = ""
+    /// The server time (ms) the screen is drawn with, "" before the first sample (phase 7B).
+    private(set) var clock = ""
     /// Bumped by each command; MatchScreen runs `lastCommand` when it changes.
     private(set) var commandSerial = 0
     @ObservationIgnored private(set) var lastCommand: HookCommand?
 
     @ObservationIgnored private let recorder = InvariantRecorder()
     @ObservationIgnored private let screen: @MainActor () -> ScreenModel
+    @ObservationIgnored private let serverNow: @MainActor () -> Int?
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var target: FrameTarget?
 
-    init(screen: @escaping @MainActor () -> ScreenModel) {
+    init(screen: @escaping @MainActor () -> ScreenModel, serverNow: @escaping @MainActor () -> Int? = { nil }) {
       self.screen = screen
+      self.serverNow = serverNow
     }
 
     /// Starts sampling: one record per display refresh, for the app's life.
@@ -61,7 +67,12 @@
     }
 
     private func tick() {
-      recorder.record(screen: screen(), focused: focus.isEmpty ? nil : focus)
+      let drawn = screen()
+      recorder.record(screen: drawn, focused: focus.isEmpty ? nil : focus)
+      let version = String(drawn.overlayVersion)
+      if overlay != version { overlay = version }
+      let time = serverNow().map(String.init) ?? ""
+      if clock != time { clock = time }
       let now = (recorder.violationsValue, VoteHook.shared.votesJSON, recorder.framesValue)
       if violations != now.0 { violations = now.0 }
       if votes != now.1 { votes = now.1 }
@@ -92,6 +103,8 @@
         element(TestHookIds.focus, sampler.focus)
         element(TestHookIds.votes, sampler.votes)
         element(TestHookIds.frames, sampler.frames)
+        element(TestHookIds.overlay, sampler.overlay)
+        element(TestHookIds.clock, sampler.clock)
       }
     }
 

@@ -20,7 +20,7 @@ struct MatchdayLiveApp: App {
     #if DEBUG
       var sampler: TestHookSampler?
       if case .ready(let viewModel, let config) = launch, config.testHooks {
-        let hooks = TestHookSampler { viewModel.screen }
+        let hooks = TestHookSampler(screen: { viewModel.screen }, serverNow: { viewModel.serverNowMs })
         TestHookSampler.shared = hooks
         hooks.start()
         TestHooksControl.listen()

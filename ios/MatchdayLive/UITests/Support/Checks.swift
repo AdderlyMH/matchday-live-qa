@@ -48,7 +48,20 @@ extension MatchdayUITestCase {
 
   /// Taps an element by id (the mobile form of OK / a vote).
   func tap(_ id: String) {
+    tracer?.step("tap \(id)")
     steps.log("tap \(id)")
     element(id).tap()
+  }
+
+  /// A member action through a hook (a VoiceOver swipe, the escape gesture): one parity trace step.
+  func gesture(_ name: String) {
+    tracer?.step("gesture \(name.split(separator: ".").last.map(String.init) ?? name)")
+    post(name)
+  }
+
+  /// Changes a flag through live-sim (a flag_change at the current virtual time): one parity trace step.
+  func setFlag(_ name: String, enabled: Bool) throws {
+    tracer?.step("flag \(name)=\(enabled)")
+    try stack.setFlag(name, enabled: enabled)
   }
 }

@@ -210,3 +210,64 @@ final class SourceRulesTests: XCTestCase {
     XCTAssertEqual(printed, ["usage: names <UI test sources> <scenarios dir> | sleeps <dir>... | queries <dir>..."])
   }
 }
+
+/// Phase 7B (R-07, test-plan/FORMAT.md "Parity runs"): an iOS parity run is the
+/// scenario test with `__<flag, dots as underscores>` at the very end, allowed
+/// only for a flag the scenario runs on ios (parity_flags, and parity_platforms
+/// when given), and then required next to each default test.
+final class ParityNamesTests: XCTestCase {
+  private let scenarios: [String: ScenarioInfo] = [
+    "VOTE-003": ScenarioInfo(
+      platforms: ["tv-web", "android", "ios"], orderBoth: true, parityFlags: ["overlay.v2"], parityRequired: true),
+    "VOTE-001": ScenarioInfo(platforms: ["tv-web", "android", "ios"], orderBoth: false),
+  ]
+
+  func test_R07_parityTwinsNamedByTheRulePass() {
+    let text = """
+      func test_VOTE_001_once() {}
+      func test_VOTE_003_pollOpens__a() {}
+      func test_VOTE_003_pollOpens__b() {}
+      func test_VOTE_003_pollOpens__a__overlay_v2() {}
+      func test_VOTE_003_pollOpens__b__overlay_v2() {}
+      """
+    XCTAssertEqual(ScenarioNames.check(files: ["T.swift": text], scenarios: scenarios), [])
+    XCTAssertEqual(ScenarioNames.count(files: ["T.swift": text]), 5)
+  }
+
+  func test_R07_aMissingTwinAndAFlagTheScenarioDoesNotRunOnIosFail() {
+    let text = """
+      func test_VOTE_001_once() {}
+      func test_VOTE_001_once__overlay_v2() {}
+      func test_VOTE_003_pollOpens__a() {}
+      func test_VOTE_003_pollOpens__b() {}
+      func test_VOTE_003_pollOpens__a__overlay_v2() {}
+      """
+    XCTAssertEqual(
+      ScenarioNames.check(files: ["T.swift": text], scenarios: scenarios),
+      [
+        "T.swift:2 test_VOTE_001_once__overlay_v2: VOTE-001 does not run overlay.v2 on ios (parity_flags, parity_platforms)",
+        "VOTE-003 runs overlay.v2 on ios, but test_VOTE_003_pollOpens__b has no twin test_VOTE_003_pollOpens__b__overlay_v2",
+      ])
+  }
+
+  func test_R07_parityFlagsAreReadWithParityPlatforms() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent("parity-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let files = [
+      "A-001": "id: A-001\nplatforms: [tv-web, ios]\nparity_flags: [overlay.v2] # c\nparity_platforms: [tv-web, ios]\n",
+      "B-001":
+        "id: B-001\nplatforms: [tv-web, ios]\nparity_flags: [overlay.v2]\nparity_platforms: [tv-web] # web only\n",
+      "C-001": "id: C-001\nplatforms: [ios]\nparity_flags: [overlay.v2]\n",
+    ]
+    for (name, text) in files {
+      try text.write(to: dir.appendingPathComponent("\(name).yaml"), atomically: true, encoding: .utf8)
+    }
+    let read = try ScenarioNames.readScenarios(dir: dir)
+    XCTAssertEqual(read["A-001"]?.parityFlags, ["overlay.v2"])
+    XCTAssertEqual(read["A-001"]?.parityRequired, true)
+    XCTAssertEqual(read["B-001"]?.parityFlags, [], "parity_platforms leaves ios out")
+    XCTAssertEqual(read["C-001"]?.parityFlags, ["overlay.v2"], "no parity_platforms: allowed everywhere")
+    XCTAssertEqual(read["C-001"]?.parityRequired, false, "no parity_platforms: required nowhere")
+  }
+}

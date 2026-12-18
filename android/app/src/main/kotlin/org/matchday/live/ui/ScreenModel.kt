@@ -3,6 +3,7 @@ package org.matchday.live.ui
 import org.matchday.live.core.ElementIds
 import org.matchday.live.core.PollPanelPhase
 import org.matchday.live.core.UiState
+import org.matchday.live.ui.overlay.v2.overlayModelV2
 
 /*
  * Every text and element id the screen shows, mapped from a UiState by pure
@@ -62,6 +63,8 @@ data class ScreenModel(
     val announcement: String,
     /** Shared id of the element that should have focus. */
     val focus: String,
+    /** 1 (the classic overlay) or 2 (overlay.v2): which overlay draws the banner, the ad cover and the poll. */
+    val overlayVersion: Int = 1,
 ) {
     companion object {
         const val RECONNECTING = "Reconnecting..."
@@ -71,7 +74,24 @@ data class ScreenModel(
         const val AD_BREAK = "Ad break. The match is back soon."
         const val FEED_EMPTY = "Match events appear here."
 
+        /**
+         * The screen model for [ui]. With overlay v2 the banner, the ad cover
+         * and the poll come from v2's own model (overlay/v2/OverlayModel.kt);
+         * everything else is the same code for both versions.
+         */
         fun from(ui: UiState): ScreenModel {
+            val classic = classic(ui)
+            if (ui.overlayVersion != 2) return classic
+            val overlay = overlayModelV2(ui)
+            return classic.copy(
+                banner = overlay.banner,
+                adOverlay = overlay.adOverlay,
+                poll = overlay.poll,
+                overlayVersion = 2,
+            )
+        }
+
+        private fun classic(ui: UiState): ScreenModel {
             val match = ui.match
             val poll = ui.poll
             return ScreenModel(

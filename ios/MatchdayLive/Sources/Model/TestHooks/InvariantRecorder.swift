@@ -30,6 +30,10 @@
     /// accessibilityValue: InvariantRecorder.framesValue (JSON: the ad / poll, vote status and
     /// announcement changes, frame by frame).
     static let frames = "testhook-frames"
+    /// accessibilityValue: the overlay version the screen is drawn with, "1" or "2" (phase 7B, R-07).
+    static let overlay = "testhook-overlay"
+    /// accessibilityValue: the server time (ms) the screen is drawn with, "" before the first sample (phase 7B).
+    static let clock = "testhook-clock"
   }
 
   /// FOCUS-001's DOWN / UP on iOS. XCUITest cannot drive VoiceOver's swipes,

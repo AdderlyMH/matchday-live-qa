@@ -494,4 +494,72 @@ class MatchStoreTest {
             env.time.run()
             assertEquals(2, env.transport.sockets.size)
         }
+
+    // ------------------------------------------------------------ overlay v2 flips (R-07, R-06, docs/adr/0015)
+
+    private fun overlayFlip(
+        seq: Long,
+        on: Boolean,
+    ): String = Msg.event(event(seq, "flag_change", payloadOf("name" to OVERLAY_V2_FLAG, "enabled" to on)))
+
+    @Test
+    fun `R-07 R-06 overlay v2 flips mid ad break and mid poll keep the ad, the poll behind it, focus and the announcer`() =
+        runTest {
+            val env = StoreEnv(this)
+            env.connect(snapshotJson(flags = mapOf("polls.enabled" to true, OVERLAY_V2_FLAG to false)))
+            assertEquals(1, env.ui.overlayVersion)
+            val start = env.ui
+
+            // PARITY-001 seq 1: v1 -> v2 mid ad break. Only the version changes.
+            env.sendLive(overlayFlip(1, true))
+            env.paint()
+            assertEquals(2, env.ui.overlayVersion)
+            assertEquals(start, env.ui.copy(overlayVersion = 1))
+            assertTrue(env.ui.adVisible)
+            assertEquals(PLAYER_AD, env.ui.playerState)
+
+            // seq 2: the kill switch, still mid ad break: exactly the state before the first flip.
+            env.sendLive(overlayFlip(2, false))
+            env.paint()
+            assertEquals(start, env.ui)
+
+            // seq 3 and 4, same tick: the ad ends and the poll waiting behind it opens.
+            env.sendLive(
+                Msg.event(event(3, "ad_break_end")),
+                Msg.event(event(4, "poll_open", payloadOf("poll_id" to "poll-1"))),
+            )
+            env.paint()
+            assertEquals(OPTION_A, env.ui.focus)
+            assertEquals("Poll open: Who will score next?", env.ui.announcement)
+            val open = env.ui
+
+            // seq 5: v1 -> v2 with the poll open and focused.
+            env.sendLive(overlayFlip(5, true))
+            env.paint()
+            assertEquals(open, env.ui.copy(overlayVersion = 1))
+            assertEquals(OPTION_A, env.ui.focus, "the same focus target")
+
+            // Over the whole show: never both layers, focus moved once, one announcement, no vote.
+            assertTrue(env.states.none { it.adVisible && it.poll != null })
+            assertEquals(listOf(FocusPlan.FALLBACK, OPTION_A), env.states.map { it.focus }.distinct())
+            assertEquals(listOf("", "Poll open: Who will score next?"), env.states.map { it.announcement }.distinct())
+            assertTrue(env.http.votePosts().isEmpty(), "a flip sends no vote")
+        }
+
+    @Test
+    fun `R-07 a vote in flight survives a flip - the same request, then the same status`() =
+        runTest {
+            val env = StoreEnv(this).pollOpen()
+            env.store.activate(OPTION_B) // the vote is sent; its answer has not come back yet
+            env.paint()
+            val sending = env.ui
+            assertEquals("Vote sent", sending.poll?.voteStatus)
+            env.sendLive(overlayFlip(3, true))
+            env.paint()
+            assertEquals(2, env.ui.overlayVersion)
+            assertEquals(sending, env.ui.copy(overlayVersion = 1), "the same screen, the vote still in flight")
+            env.time.run()
+            env.paint()
+            assertEquals(1, env.http.votePosts().size, "one vote request, never a second")
+        }
 }

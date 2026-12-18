@@ -16,12 +16,12 @@ diff --git a/ios/Core/Sources/MatchdayCore/UiState.swift b/ios/Core/Sources/Matc
 diff --git a/ios/MatchdayLive/Sources/Model/ScreenModel.swift b/ios/MatchdayLive/Sources/Model/ScreenModel.swift
 --- a/ios/MatchdayLive/Sources/Model/ScreenModel.swift
 +++ b/ios/MatchdayLive/Sources/Model/ScreenModel.swift
-@@ -95,7 +95,7 @@
-     adOverlay = ui.adVisible ? Self.adBreak : nil
-     // The core never shows a poll during an ad break (isPollPanelVisible);
-     // the screen keeps the rule even if a state ever said otherwise.
--    poll = ui.adVisible ? nil : ui.poll.map(Self.panel)
-+    poll = ui.poll.map(Self.panel)
+@@ -126,7 +126,7 @@
+       adOverlay = ui.adVisible ? Self.adBreak : nil
+       // The core never shows a poll during an ad break (isPollPanelVisible);
+       // the screen keeps the rule even if a state ever said otherwise.
+-      poll = ui.adVisible ? nil : ui.poll.map(Self.panel)
++      poll = ui.poll.map(Self.panel)
+     }
      feed = ui.feed.map { FeedRow(id: ElementIds.feedItem($0.id), text: $0.text) }
      feedEmptyText = Self.feedEmpty
-     announcement = ui.announcement

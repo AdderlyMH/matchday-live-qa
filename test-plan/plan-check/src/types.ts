@@ -27,6 +27,8 @@ export interface Scenario {
    * a run named with the flag suffix counts for this scenario.
    */
   parityFlags?: string[];
+  /** Platforms where the parity runs are required (phase 7B); absent: optional on every platform. */
+  parityPlatforms?: Platform[];
   /** Platforms that come in a later phase (not in `platforms`): platform -> phase, shown as planned. */
   planned?: Partial<Record<Platform, string>>;
   file: string;

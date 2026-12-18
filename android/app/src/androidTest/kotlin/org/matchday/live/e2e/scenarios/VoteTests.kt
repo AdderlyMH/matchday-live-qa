@@ -7,7 +7,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
+import org.matchday.live.e2e.harness.Overlay
 import org.matchday.live.e2e.harness.Scenario
+import org.matchday.live.e2e.harness.Traced
 import org.matchday.live.e2e.harness.Ui
 import org.matchday.live.e2e.harness.waitForFeedItem
 import org.matchday.live.e2e.harness.waitForGone
@@ -177,8 +179,15 @@ class VoteTests {
 
     @Test
     @Scenario("VOTE-005")
-    fun VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds() {
-        val s = m.start(Env.POLL_DURING_AD)
+    fun VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds() = pollOpenedDuringAdBreakStaysHidden(Overlay.V1)
+
+    @Test
+    @Scenario("VOTE-005")
+    fun VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2() =
+        pollOpenedDuringAdBreakStaysHidden(Overlay.V2)
+
+    private fun pollOpenedDuringAdBreakStaysHidden(overlay: Overlay) {
+        val s = m.start(Env.POLL_DURING_AD, overlay = overlay, traced = Traced("VOTE-005"))
         assertTrue(m.exists("ad-overlay"), "ad-overlay is visible at scenario start")
 
         // t+0ms poll_open (seq 1) while the ad break plays

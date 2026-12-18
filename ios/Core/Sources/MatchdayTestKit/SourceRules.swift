@@ -5,10 +5,16 @@ public struct ScenarioInfo: Sendable, Equatable {
   public let platforms: [String]
   /// A step has `order: both`: the platform needs an __a and a __b test.
   public let orderBoth: Bool
+  /// Phase 7B: the flags the scenario may run with on ios (parity_flags, unless parity_platforms leaves ios out).
+  public let parityFlags: [String]
+  /// parity_platforms lists ios: every default test needs its twin for each flag.
+  public let parityRequired: Bool
 
-  public init(platforms: [String], orderBoth: Bool) {
+  public init(platforms: [String], orderBoth: Bool, parityFlags: [String] = [], parityRequired: Bool = false) {
     self.platforms = platforms
     self.orderBoth = orderBoth
+    self.parityFlags = parityFlags
+    self.parityRequired = parityRequired
   }
 }
 
@@ -22,7 +28,7 @@ public struct ScenarioInfo: Sendable, Equatable {
 public enum ScenarioNames {
   private static let function = try! NSRegularExpression(pattern: #"^\s*(?:@\w+\s+)*func\s+(test\w*)\s*\("#)
   private static let valid = try! NSRegularExpression(
-    pattern: #"^test_([A-Z]{2,6})_(\d{3})_[a-z][A-Za-z0-9]*?(?:__(a|b))?$"#)
+    pattern: #"^test_([A-Z]{2,6})_(\d{3})_[a-z][A-Za-z0-9]*?(?:__(a|b))?(?:__([a-z][a-z0-9]*(?:_[a-z0-9]+)+))?$"#)
   private static let looksLikeId = try! NSRegularExpression(pattern: #"[A-Z]{2,6}_?\d{3}"#)
 
   private static func groups(_ regex: NSRegularExpression, _ text: String) -> [String?]? {
@@ -42,6 +48,7 @@ public enum ScenarioNames {
   public static func check(files: [String: String], scenarios: [String: ScenarioInfo]) -> [String] {
     var problems: [String] = []
     var found: [String: Set<String>] = [:]  // id -> variants seen ("" for none)
+    var names: [String: Set<String>] = [:]  // id -> every test name (for the parity twins)
     for (path, text) in files.sorted(by: { $0.key < $1.key }) {
       for (line, name) in tests(in: text) {
         let location = "\(path):\(line) \(name)"
@@ -53,6 +60,7 @@ public enum ScenarioNames {
         }
         let id = "\(feature)-\(number)"
         let variant = parts[3] ?? ""
+        let parity = parts[4]
         guard let scenario = scenarios[id] else {
           problems.append("\(location): \(id) is not in test-plan/scenarios")
           continue
@@ -66,6 +74,15 @@ public enum ScenarioNames {
         } else if !scenario.orderBoth && !variant.isEmpty {
           problems.append("\(location): \(id) is not order: both, so no __a/__b suffix")
         }
+        names[id, default: []].insert(name)
+        if let parity {
+          // A parity run (FORMAT.md): counts with its default test, not as one of its own.
+          if !scenario.parityFlags.contains(where: { $0.replacingOccurrences(of: ".", with: "_") == parity }) {
+            let flag = parity.replacingOccurrences(of: "_", with: ".")
+            problems.append("\(location): \(id) does not run \(flag) on ios (parity_flags, parity_platforms)")
+          }
+          continue
+        }
         found[id, default: []].insert(variant)
       }
     }
@@ -77,6 +94,14 @@ public enum ScenarioNames {
         }
       } else if seen.isEmpty {
         problems.append("\(id) lists ios but has no test")
+      }
+      guard scenario.parityRequired else { continue }
+      let all = names[id] ?? []
+      for flag in scenario.parityFlags {
+        let suffix = "__" + flag.replacingOccurrences(of: ".", with: "_")
+        for base in all.sorted() where !base.hasSuffix(suffix) && !all.contains(base + suffix) {
+          problems.append("\(id) runs \(flag) on ios, but \(base) has no twin \(base + suffix)")
+        }
       }
     }
     return problems
@@ -92,6 +117,12 @@ public enum ScenarioNames {
     let id = try! NSRegularExpression(pattern: #"(?m)^id:\s*(\S+)"#)
     let platforms = try! NSRegularExpression(pattern: #"(?m)^platforms:\s*\[([^\]]*)\]"#)
     let orderBoth = try! NSRegularExpression(pattern: #"(?m)^\s*order:\s*both\b"#)
+    let parityFlags = try! NSRegularExpression(pattern: #"(?m)^parity_flags:\s*\[([^\]]*)\]"#)
+    let parityPlatforms = try! NSRegularExpression(pattern: #"(?m)^parity_platforms:\s*\[([^\]]*)\]"#)
+    func listField(_ regex: NSRegularExpression, _ text: String) -> [String] {
+      (groups(regex, text)?[1] ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+        .filter { !$0.isEmpty }
+    }
     var result: [String: ScenarioInfo] = [:]
     for file in try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
     where file.pathExtension == "yaml" {
@@ -100,7 +131,12 @@ public enum ScenarioNames {
       let list = (groups(platforms, text)?[1] ?? "").split(separator: ",").map {
         $0.trimmingCharacters(in: .whitespaces)
       }
-      result[name] = ScenarioInfo(platforms: list.filter { !$0.isEmpty }, orderBoth: groups(orderBoth, text) != nil)
+      let flags = listField(parityFlags, text)
+      let parityOn: [String]? = groups(parityPlatforms, text) == nil ? nil : listField(parityPlatforms, text)
+      result[name] = ScenarioInfo(
+        platforms: list.filter { !$0.isEmpty }, orderBoth: groups(orderBoth, text) != nil,
+        parityFlags: (parityOn?.contains("ios") ?? true) ? flags : [],
+        parityRequired: parityOn?.contains("ios") ?? false)
     }
     return result
   }

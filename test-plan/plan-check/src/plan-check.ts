@@ -336,7 +336,18 @@ function cellFor(
   for (const test of found) {
     const { flag } = parityRunOf(test.name, platform, scenario.parityFlags ?? []);
     if (flag === null) base.push(test);
-    else if ((scenario.parityFlags ?? []).includes(flag))
+    else if (
+      (scenario.parityFlags ?? []).includes(flag) &&
+      scenario.parityPlatforms &&
+      !scenario.parityPlatforms.includes(platform)
+    ) {
+      run.problems.push({
+        level: 'warning',
+        code: 'parity-platform-not-listed',
+        file: test.file,
+        message: `${platform} test "${test.name}" runs ${scenario.id} with ${flag} on ${platform}, which ${scenario.file} does not list in parity_platforms; it is not counted`,
+      });
+    } else if ((scenario.parityFlags ?? []).includes(flag))
       parity.set(flag, [...(parity.get(flag) ?? []), test]);
     else {
       run.problems.push({
@@ -381,6 +392,14 @@ function cellFor(
     const result = parityOutcome(runs, scenario, platform, flag);
     detail = `${detail}; ${result.detail}`;
     if (result.failed && status !== 'failed') status = 'failed';
+  }
+  // parity_platforms makes the parity runs part of the implementation on those platforms.
+  if (scenario.parityPlatforms?.includes(platform) && base.length > 0) {
+    for (const flag of scenario.parityFlags ?? []) {
+      if (parity.has(flag)) continue;
+      detail = `${detail}; ${flag} ${base.length === 1 ? 'run' : 'runs'} missing (parity_platforms lists ${platform})`;
+      if (status !== 'failed') status = 'missing';
+    }
   }
   const entry = run.quarantine.find((e) => e.scenario === scenario.id && e.platform === platform);
   if (entry) {

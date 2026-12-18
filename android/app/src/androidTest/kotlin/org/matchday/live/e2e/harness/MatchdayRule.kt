@@ -1,8 +1,10 @@
 package org.matchday.live.e2e.harness
 
 import android.content.Intent
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -41,6 +43,11 @@ class MatchdayRule : TestRule {
     val votes = VoteTraffic()
     val wire = WireTap()
     val recorder = FrameRecorder()
+
+    /** Every request the app sends (phase 7B parity traces); passive. */
+    val tap = RequestTap()
+    private var tracer: ParityTracer? = null
+    private var testName = ""
     private val netCalls = mutableListOf<String>()
     private var session: Session? = null
     private var started = false
@@ -58,6 +65,7 @@ class MatchdayRule : TestRule {
         base: Statement,
         description: Description,
     ): Statement {
+        testName = description.methodName ?: description.displayName
         val cleanup =
             object : TestRule {
                 override fun apply(
@@ -72,6 +80,9 @@ class MatchdayRule : TestRule {
                             } catch (t: Throwable) {
                                 failure = t
                             }
+                            // While the app is still on screen: the parity trace (best effort: a missing
+                            // trace fails npm run parity, not this test), the invariants, the artifacts.
+                            writeTrace(failed = failure != null)
                             // While the app is still on screen: the invariants, then the artifacts.
                             if (failure == null) failure = runCatching { assertInvariants() }.exceptionOrNull()
                             failure?.let { artifacts.capture(it, d) }
@@ -102,8 +113,15 @@ class MatchdayRule : TestRule {
         }
     }
 
+    private fun writeTrace(failed: Boolean) {
+        val t = tracer ?: return
+        runCatching { t.write(t.finish(failed)) }.onFailure { StepLog.i("parity trace not written: $it") }
+    }
+
     /** After every test: closes and restores everything. */
     private fun finish() {
+        tracer = null
+        tap.reset()
         votes.release()
         try {
             net.up()
@@ -122,16 +140,24 @@ class MatchdayRule : TestRule {
      * the app opens (a member who joins late), then launches MainActivity
      * through the net-switch proxies for [member] and waits until the app is
      * ready: app-root present, connection-banner gone, a real match period shown.
+     *
+     * [overlay] V2 sets overlay.v2 on at load (a parity run, test-plan/FORMAT.md):
+     * no flag_change, so every seq is the same as in the V1 run. With [traced],
+     * the run writes a parity trace (test-plan/parity/README.md).
      */
     fun start(
         scenario: String,
         member: String = "member-a",
         arrival: Arrival = Arrival.AS_EMITTED,
         startAtMs: Long = 0,
+        overlay: Overlay = Overlay.V1,
+        traced: Traced? = null,
     ): Session {
-        StepLog.reset("session $scenario member=$member arrival=${arrival.wire} startAt=$startAtMs")
+        StepLog.reset(
+            "session $scenario member=$member arrival=${arrival.wire} startAt=$startAtMs overlay=${overlay.wire}",
+        )
         net.up()
-        val run = stack.load(scenario)
+        val run = stack.load(scenario, overlay.flags)
         stack.waitForSeq(0, run)
         StepLog.i("loaded $scenario: run $run, vote-service follows it")
         val timeline = VirtualTimeline()
@@ -144,6 +170,7 @@ class MatchdayRule : TestRule {
                 httpClientBuilder = {
                     OkHttpClient
                         .Builder()
+                        .addInterceptor(tap.interceptor)
                         .addInterceptor(HandshakeLog.interceptor)
                         .addInterceptor(votes.holder)
                         .addNetworkInterceptor(votes.recorder)
@@ -153,13 +180,21 @@ class MatchdayRule : TestRule {
         SystemDialogs.closeErrorDialogs()
         recorder.start()
         started = true
+        tracer =
+            traced?.let { t ->
+                ParityTracer(this, t, overlay, testName, run).also { pt ->
+                    pt.virtualNow = startAtMs
+                    tap.listener = pt::onRequest
+                    pt.step("launch")
+                }
+            }
         val intent =
             Intent(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
                 .putExtra(AppConfig.EXTRA_LIVE_URL, Env.APP_LIVE_URL)
                 .putExtra(AppConfig.EXTRA_VOTE_URL, Env.APP_VOTE_URL)
                 .putExtra(AppConfig.EXTRA_MEMBER, member)
         val launched = ActivityScenario.launch<MainActivity>(intent)
-        val s = Session(this, launched, run, arrival, timeline, member)
+        val s = Session(this, launched, run, arrival, timeline, member, tracer)
         session = s
         StepLog.timed("app ready (app-root, no banner, a match period)") {
             compose.waitUntil(Env.WAIT_MS) {
@@ -167,8 +202,22 @@ class MatchdayRule : TestRule {
             }
         }
         recorder.ready = true
+        val expected = if (overlay == Overlay.V2) 2 else 1
+        StepLog.timed("overlay v$expected drawn") { compose.waitUntil(Env.WAIT_MS) { overlayVersion() == expected } }
         return s
     }
+
+    /** The overlay version app-root carries (1 or 2), null before the screen exists. */
+    fun overlayVersion(): Int? =
+        compose
+            .onAllNodes(
+                androidx.compose.ui.test
+                    .hasTestTag("app-root"),
+                useUnmergedTree = true,
+            ).fetchSemanticsNodes()
+            .firstOrNull()
+            ?.config
+            ?.getOrNull(org.matchday.live.ui.OverlayVersionKey)
 
     // ------------------------------------------------------------ UI queries (unmerged tree, by shared id)
 
@@ -192,8 +241,31 @@ class MatchdayRule : TestRule {
         private val arrival: Arrival,
         private val timeline: VirtualTimeline,
         val member: String,
+        /** The parity trace of this run, when it writes one. */
+        val tracer: ParityTracer? = null,
     ) {
         val now: Long get() = timeline.now
+
+        /** A member action, as one trace step: the step before it is closed (settled) first. */
+        fun act(
+            label: String,
+            action: () -> Unit,
+        ) {
+            tracer?.step(label)
+            action()
+        }
+
+        /** Taps the element with [tag] (a mobile OK). */
+        fun tap(tag: String) = act("tap $tag") { Ui.node(rule.compose, tag).performClick() }
+
+        /** Changes a flag through live-sim (a flag_change at the current virtual time). */
+        fun setFlag(
+            name: String,
+            enabled: Boolean,
+        ) = act("flag $name=$enabled") {
+            val seq = rule.stack.setFlag(name, enabled)
+            tracer?.lastSeq = seq
+        }
 
         /**
          * Advances live-sim to the step time [atMs] (absolute, t+N ms) with the
@@ -201,7 +273,13 @@ class MatchdayRule : TestRule {
          * what was emitted (wait-for-seq with min_run). Returns the emitted events.
          */
         fun advanceTo(atMs: Long): List<Emitted> {
+            tracer?.step("advance t+${atMs}ms")
             val emitted = rule.stack.advance(timeline.deltaTo(atMs), arrival)
+            tracer?.let { t ->
+                t.virtualNow = atMs
+                emitted.lastOrNull()?.let { t.lastSeq = it.seq }
+                t.describe("advance t+${atMs}ms: ${emitted.joinToString(", ") { it.type }.ifEmpty { "nothing" }}")
+            }
             emitted.lastOrNull()?.let { rule.stack.waitForSeq(it.seq, run) }
             StepLog.i(
                 "advanced to t+${atMs}ms: ${emitted.joinToString {
