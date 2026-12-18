@@ -3,6 +3,7 @@ import { ManualClock, RealtimeClock } from '../clock/clock';
 import type { Clock, TimeSource } from '../clock/clock';
 import type { Config } from '../config';
 import { MatchEngine } from '../engine/engine';
+import type { RunClock } from '../engine/engine';
 import { loadScenarioFile } from '../scenario/loader';
 import { buildApp } from './app';
 
@@ -18,6 +19,8 @@ export interface CreateOptions {
   /** Wall clock for realtime mode; tests pass a fake one. */
   timeSource?: TimeSource;
   logger?: FastifyServerOptions['logger'];
+  /** Where run ids come from (default: wall-clock ms); tests that compare run numbers pin it. */
+  runClock?: RunClock;
 }
 
 export function createClock(config: Pick<Config, 'clock' | 'rate'>, timeSource: TimeSource): Clock {
@@ -36,7 +39,9 @@ export async function createLiveSim(
   options: CreateOptions = {},
 ): Promise<LiveSim> {
   const clock = createClock(config, options.timeSource ?? (() => performance.now()));
-  const engine = new MatchEngine(clock, loadScenarioFile(config.scenariosDir, config.scenario));
+  const engine = new MatchEngine(clock, loadScenarioFile(config.scenariosDir, config.scenario), {
+    ...(options.runClock ? { runClock: options.runClock } : {}),
+  });
   const app = await buildApp({
     engine,
     control: config.control,

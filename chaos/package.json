@@ -1,0 +1,29 @@
+{
+  "name": "@matchday/chaos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fault injection with Toxiproxy: experiments that put a fault proxy between a protocol-level test client and the real live-sim and vote-service.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage",
+    "experiments": "jest --config jest.experiments.config.js --runInBand"
+  },
+  "dependencies": {
+    "ws": "8.23.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "@types/ws": "8.18.2",
+    "jest": "30.5.2",
+    "jest-junit": "17.0.0"
+  }
+}

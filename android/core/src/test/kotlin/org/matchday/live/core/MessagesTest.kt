@@ -37,6 +37,17 @@ class MessagesTest {
     }
 
     @Test
+    fun `R-02 a wall-clock run id beyond 32 bits parses exactly in a snapshot and in resumed`() {
+        // live-sim's run ids are wall-clock ms since phase 6A (docs/adr/0014): 13 digits.
+        val run = 1_797_000_005_000L
+        val text = Msg.snapshot(snapshotJson(lastSeq = 4)).replace("\"run\":1,", "\"run\":$run,")
+        val parsed = assertIs<LiveMessage.SnapshotMessage>(parseLiveMessage(text))
+        assertEquals(run, parsed.snapshot.run)
+        val resumed = assertIs<LiveMessage.Resumed>(parseLiveMessage("""{"type":"resumed","from_seq":3,"run":$run}"""))
+        assertEquals(run, resumed.run)
+    }
+
+    @Test
     fun `R-08 unknown fields are ignored at every level`() {
         val text =
             """{"type":"event","trace":"x","event":{"id":"evt-0001","seq":1,"at":0,"type":"ad_break_end","payload":{},"source":"studio-2"}}"""

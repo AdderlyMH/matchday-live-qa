@@ -221,6 +221,21 @@ final class LiveClientTests: XCTestCase {
 
   // MARK: reconnect rules
 
+  /// R-02 across a live-sim restart (docs/adr/0014): a wall-clock run id is sent
+  /// back exactly, and the new process's reset snapshot replaces it.
+  func test_R02_acrossALiveSimRestartTheRunIdIsSentBackExactlyAndTheResetSnapshotReplacesIt() {
+    let env = LiveEnv()
+    let socket = env.connected(lastSeq: 3, run: 1_797_000_000_000)
+    socket.drop(1006)  // the old live-sim process is gone
+    env.time.advance(250)
+    let next = env.transport.last()
+    XCTAssertEqual(next.query, ["since": "3", "run": "1797000000000"])
+    next.send(Msg.snapshot(snapshotJson(run: 1_797_000_005_000, lastSeq: 7), reset: true))
+    env.time.paint()
+    XCTAssertEqual(env.batches.last?.snapshot?.reset, true)
+    XCTAssertEqual(env.client.run, 1_797_000_005_000)
+  }
+
   /// SYNC-002 (R-03, R-04): after a drop the client resumes with since and run,
   /// keeps its state and applies only the missed events.
   func test_SYNC_002_afterADropItReconnectsWithSinceAndRunAndKeepsStateOnResumed() {

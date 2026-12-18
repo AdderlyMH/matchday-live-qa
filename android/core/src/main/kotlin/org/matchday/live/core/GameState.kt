@@ -46,7 +46,7 @@ data class MatchState(
 )
 
 data class GameState(
-    val run: Int? = null,
+    val run: Long? = null,
     val appliedSeq: Long = 0,
     /** Latest server virtual time seen in the feed (snapshot time or event time). */
     val serverTimeMs: Long? = null,

@@ -245,6 +245,23 @@ describe('live-client: reconnect rules (live-sim README)', () => {
     expect(client.run).toBe(2);
   });
 
+  test('R-02: across a live-sim restart, a wall-clock run id is sent back exactly and the reset snapshot of the new process replaces it', async () => {
+    // live-sim's run ids are wall-clock ms (docs/adr/0014): 13 digits, beyond 32 bits.
+    const oldRun = 1_797_000_000_000;
+    const newRun = 1_797_000_005_000;
+    const { socket, sockets, scheduler, batches, client } = await connected(3, oldRun);
+    expect(client.run).toBe(oldRun);
+    socket.drop(1006); // the old process is gone
+    scheduler.advance(250);
+    const next = await sockets.whenCount(2);
+    expect(next.query).toEqual({ since: '3', run: '1797000000000' });
+    next.send(msg.snapshot(snapshot({ run: newRun, last_seq: 7 }), true));
+    scheduler.flushFrames();
+    expect(batches.at(-1)?.snapshot).toMatchObject({ reset: true, snapshot: { run: newRun } });
+    expect(client.run).toBe(newRun);
+    expect(client.appliedSeq).toBe(7);
+  });
+
   test('R-02: a resumed for another run is not trusted: it reconnects without since', async () => {
     const { socket, sockets, scheduler } = await connected(3, 1);
     socket.drop(1006);

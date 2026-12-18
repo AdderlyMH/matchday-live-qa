@@ -1,7 +1,7 @@
 import type { TimeSource } from '../../src/clock/clock';
 import type { Config } from '../../src/config';
 import { DEFAULT_SCENARIOS_DIR } from '../../src/config';
-import type { MatchEngine } from '../../src/engine/engine';
+import type { MatchEngine, RunClock } from '../../src/engine/engine';
 import { createLiveSim } from '../../src/server/create';
 import { LiveClient } from './live-client';
 
@@ -27,11 +27,17 @@ export interface TestServer {
 
 export interface StartOptions extends Partial<Omit<Config, 'port' | 'host'>> {
   timeSource?: TimeSource;
+  /**
+   * Run ids. Default here: a clock that reads 0, so runs count 1, 2, 3 … and
+   * tests can name them. The product default (wall-clock ms) is tested in
+   * test/component/restart.test.ts and test/unit/engine.test.ts.
+   */
+  runClock?: RunClock;
 }
 
 /** Starts a real live-sim in-process on a random free port (127.0.0.1:0). */
 export async function startServer(options: StartOptions = {}): Promise<TestServer> {
-  const { timeSource, ...overrides } = options;
+  const { timeSource, runClock = () => 0, ...overrides } = options;
   const config: Omit<Config, 'port' | 'host'> = {
     control: true,
     clock: 'manual',
@@ -40,7 +46,10 @@ export async function startServer(options: StartOptions = {}): Promise<TestServe
     scenariosDir: DEFAULT_SCENARIOS_DIR,
     ...overrides,
   };
-  const { app, engine } = await createLiveSim(config, timeSource ? { timeSource } : {});
+  const { app, engine } = await createLiveSim(config, {
+    runClock,
+    ...(timeSource ? { timeSource } : {}),
+  });
   await app.listen({ port: 0, host: '127.0.0.1' });
   const address = app.server.address();
   if (address === null || typeof address === 'string') throw new Error('no TCP address');

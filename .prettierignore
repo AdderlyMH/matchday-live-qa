@@ -10,7 +10,8 @@ docs/
 test-plan/*.md
 agents/
 android/
-chaos/
+chaos/*.md
+chaos/reports/
 # Generated: contracts:generate and Pact write them in their own stable form.
 contracts/schemas/
 contracts/pacts/

@@ -37,7 +37,7 @@ class LiveClient(
     private var connection: Any? = null
     private var stopped = true
     private var status: ConnectionStatus? = null
-    private var runId: Int? = null
+    private var runId: Long? = null
 
     /** Highest seq accepted into a batch (applied, or about to be at the next frame). */
     private var accepted = 0L
@@ -60,7 +60,7 @@ class LiveClient(
     private var cancelPrepare: Cancel? = null
 
     val appliedSeq: Long get() = accepted
-    val run: Int? get() = runId
+    val run: Long? get() = runId
 
     fun start() {
         if (!stopped) return

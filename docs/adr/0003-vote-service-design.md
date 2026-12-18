@@ -14,7 +14,7 @@ vote-service (phase 1B) accepts and counts votes for live polls. It must agree w
 2. **live-sim is the source of truth for poll state.** vote-service follows `GET /live` as a client:
    - It tracks `applied_seq`, applies events strictly in seq order one at a time, holds back an event that arrives early and drops one at or below `applied_seq` (R-04).
    - On `poll_open` it reads the poll's question and options from live-sim's `GET /polls/:id` (added in this phase), then opens the poll. If live-sim is unreachable, the link drops the connection and the event is applied again after the resume, so `applied_seq` never passes an event that was not applied.
-   - live-sim owns a **run id** (1, 2, …, one per load or reset; in the snapshot and in `resumed`). vote-service stores the run it follows and reconnects after any disconnect with `since=<applied_seq>&run=<run>`, with backoff 250 ms doubling to 5 s. `resumed` keeps state. A snapshot with `reset: true` (live-sim sends one whenever the run differs, whatever `since` is) or close code 4001 means a new live-sim run: all polls and votes are dropped. The first connection of a run has no `since`, and the snapshot gives the current poll's state.
+   - live-sim owns a **run id** (one per load or reset, increasing; in the snapshot and in `resumed`; wall-clock ms since phase 6A, see Consequences). vote-service stores the run it follows and reconnects after any disconnect with `since=<applied_seq>&run=<run>`, with backoff 250 ms doubling to 5 s. `resumed` keeps state. A snapshot with `reset: true` (live-sim sends one whenever the run differs, whatever `since` is) or close code 4001 means a new live-sim run: all polls and votes are dropped. The first connection of a run has no `since`, and the snapshot gives the current poll's state.
    - Reconnect timing goes through an injected `Scheduler`: real timers in production, a fake the test steps by hand, so no test sleeps.
    - A poll vote-service has not seen yet (after a restart, a late start, or a vote before `poll_open`) is looked up on demand with live-sim's `GET /polls/:id`, which reports the poll's state in the current run, derived from live-sim's event log, with the seq of its `poll_open` and `poll_close`. vote-service takes that state **only as far as it has applied**: a `poll_close` whose seq is above its `applied_seq` does not close the poll yet (R-13). A poll from another live-sim run is 503 until vote-service resyncs. Unknown to live-sim: 404.
 
@@ -52,10 +52,10 @@ vote-service (phase 1B) accepts and counts votes for live polls. It must agree w
   - End-to-end tests (phases 2–4) can drive both services by conditions alone.
   - The message schemas are ready to become contracts.
 - Negative:
-  - The run id is per live-sim process: a restarted live-sim starts again at run 1, so a vote-service that followed run 1 of the old process with a `since` within the new run's log would resume against a different match. In the compose stack live-sim restarts only with the whole stack; a process-unique run (for example a start-time prefix) would close this.
+  - **Run ids across live-sim restarts: done (phase 6A, 2026-12-18, ADR 0014).** The run id was a counter per live-sim process, so after a restart and a reload of the show a vote-service (or any client) on old run 2 could resume into the new run 2. Chaos CH-007 found it; now each run is the wall clock in ms at the load, or one above the last run, so runs only go up and a restarted live-sim starts above every run of the process before. vote-service needed no change: it already starts over on the reset snapshot live-sim now sends (test/component/live-sim-restart.test.ts).
   - Stored votes do not record the live-sim run. If live-sim starts a new run while vote-service is down, the restarted vote-service syncs from a snapshot without `reset` and keeps the old run's votes. Storing the run with each vote would let it drop them.
   - One process, one store file: no horizontal scaling. That is fine for a simulator-driven test system.
-- Follow-ups: store the live-sim run with each vote; make the run id unique across live-sim restarts.
+- Follow-ups: store the live-sim run with each vote. (Making the run id unique across live-sim restarts is done, phase 6A.)
 
 ## Alternatives considered
 

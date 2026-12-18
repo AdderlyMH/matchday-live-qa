@@ -14,7 +14,8 @@
     "contracts",
     "test-plan/plan-check",
     "tools/net-switch",
-    "tools/xcresult-to-junit"
+    "tools/xcresult-to-junit",
+    "chaos"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -34,6 +35,10 @@
     "plan-check": "npm run build --workspace @matchday/plan-check --silent && node test-plan/plan-check/dist/cli.js",
     "e2e": "npm run e2e --workspace @matchday/tv-web",
     "net-switch": "npm run build --workspace @matchday/net-switch --silent && node tools/net-switch/dist/main.js",
+    "chaos": "npm run build --workspace @matchday/chaos --silent && node chaos/dist/runner/main.js",
+    "chaos:up": "docker compose -p matchday-chaos -f docker-compose.yml -f docker-compose.chaos.yml up --build --wait",
+    "chaos:down": "docker compose -p matchday-chaos -f docker-compose.yml -f docker-compose.chaos.yml down -v",
+    "chaos:clear": "npm run build --workspace @matchday/chaos --silent && node chaos/dist/runner/main.js --clear",
     "android:test": "node android/run-gradle.mjs test",
     "android:test:pacts": "node android/run-gradle.mjs :core:test --tests org.matchday.live.core.pact.*",
     "android:build": "node android/run-gradle.mjs assembleDebug",

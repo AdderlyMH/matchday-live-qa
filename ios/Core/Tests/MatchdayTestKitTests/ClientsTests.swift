@@ -24,6 +24,13 @@ final class ClientsTests: XCTestCase {
     XCTAssertEqual(fake.contentTypes, ["application/json"])
   }
 
+  /// live-sim's run ids are wall-clock ms (docs/adr/0014): 13 digits, beyond 32 bits.
+  func test_R02_loadReturnsAWallClockRunIdExactly() throws {
+    let fake = FakeSend(answers: [(200, #"{"snapshot":{"run":1797000005000,"last_seq":0}}"#)])
+    let stack = StackClient(liveSimUrl: sim, voteUrl: vote, send: fake.send)
+    XCTAssertEqual(try stack.load("vote-003-poll-on-ad-break-end"), 1_797_000_005_000)
+  }
+
   func test_advanceSendsTheDeltaAndArrivalAndReturnsWhatWasEmitted() throws {
     let fake = FakeSend(answers: [
       (

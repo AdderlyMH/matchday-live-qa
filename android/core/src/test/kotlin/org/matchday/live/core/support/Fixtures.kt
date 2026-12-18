@@ -95,7 +95,7 @@ val NO_POLL = pollJson(id = null, question = null, state = "none", options = emp
  * since t-30000ms, no poll yet. Override any part.
  */
 fun snapshotJson(
-    run: Int = 1,
+    run: Long = 1,
     virtualMs: Long = 0,
     lastSeq: Long = 0,
     period: String = "half_time",
@@ -143,7 +143,7 @@ object Msg {
 
     fun resumed(
         fromSeq: Long,
-        run: Int = 1,
+        run: Long = 1,
     ): String = """{"type":"resumed","from_seq":$fromSeq,"run":$run}"""
 
     fun event(e: LiveEvent): String =
