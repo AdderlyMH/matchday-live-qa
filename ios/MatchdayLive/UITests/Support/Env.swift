@@ -26,6 +26,7 @@ enum Env {
   static let vote003 = "vote-003-poll-on-ad-break-end"
   static let fullMatch = "full-match-demo"
   static let pollDuringAd = "poll-during-ad-break"
+  static let parity001 = "parity-001-overlay-flip-mid-ad"
 
   /// What match-period shows once the app has a match (element-ids.md).
   static let periods: Set<String> = ["Pre-match", "First half", "Half time", "Second half", "Full time"]
@@ -39,6 +40,9 @@ enum Hook {
   static let focus = "testhook-focus"
   static let votes = "testhook-votes"
   static let frames = "testhook-frames"
+  /// Phase 7B: the overlay version the screen is drawn with ("1" or "2"), and its server time (ms).
+  static let overlay = "testhook-overlay"
+  static let clock = "testhook-clock"
 
   static let launchArgument = "-MATCHDAY_TEST_HOOKS"
   static let holdVotes = "org.matchday.live.testhooks.hold-votes"
@@ -50,6 +54,8 @@ enum Hook {
 
 /// One vote request as the app's vote hook recorded it (testhook-votes).
 struct HookVote: Equatable {
+  /// The request path, /polls/<id>/votes (phase 7B: the parity trace names requests by it).
+  var path: String? = nil
   let key: String?
   let body: String?
   /// nil: no answer yet, or no answer at all (`error` says which).
@@ -70,6 +76,7 @@ struct HookVotes {
     held = object["held"] as? Int ?? 0
     votes = (object["votes"] as? [[String: Any]] ?? []).map {
       HookVote(
+        path: $0["path"] as? String,
         key: $0["key"] as? String,
         body: $0["body"] as? String,
         status: $0["status"] as? Int,

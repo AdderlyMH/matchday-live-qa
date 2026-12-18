@@ -70,9 +70,21 @@ class StackClient(
 
     private fun obj(text: String): JsonObject = json.parseToJsonElement(text).jsonObject
 
-    /** Loads a live-sim scenario: a new run, rewound to just before t+0. Returns the run id. */
-    fun load(scenario: String): Long {
-        val body = buildJsonObject { put("scenario", scenario) }.toString()
+    /**
+     * Loads a live-sim scenario: a new run, rewound to just before t+0. Returns
+     * the run id. [flags] override the scenario's flags at load (each must be
+     * declared by the scenario): a parity run starts with overlay.v2 on without
+     * a flag_change, so every seq is the same as in the default run (R-07).
+     */
+    fun load(
+        scenario: String,
+        flags: Map<String, Boolean> = emptyMap(),
+    ): Long {
+        val body =
+            buildJsonObject {
+                put("scenario", scenario)
+                if (flags.isNotEmpty()) put("flags", buildJsonObject { flags.forEach { (name, on) -> put(name, on) } })
+            }.toString()
         val answer = obj(http.call("POST", "$liveSimUrl/control/load", body))
         return answer
             .getValue("snapshot")
@@ -125,12 +137,24 @@ class StackClient(
         )
     }
 
-    /** Changes a flag: live-sim emits a flag_change at the current virtual time. */
+    /** Changes a flag: live-sim emits a flag_change at the current virtual time. Returns its seq. */
     fun setFlag(
         name: String,
         enabled: Boolean,
-    ) {
-        http.call("PUT", "$liveSimUrl/control/flags/$name", buildJsonObject { put("enabled", enabled) }.toString())
+    ): Long {
+        val answer =
+            obj(
+                http.call(
+                    "PUT",
+                    "$liveSimUrl/control/flags/$name",
+                    buildJsonObject { put("enabled", enabled) }.toString(),
+                ),
+            )
+        return answer
+            .getValue("event")
+            .jsonObject
+            .getValue("seq")
+            .jsonPrimitive.long
     }
 
     fun failNext(
@@ -163,6 +187,10 @@ class StackClient(
         val counts = p.getValue("counts").jsonObject.mapValues { it.value.jsonPrimitive.int }
         return PollTotals(p.string("state"), counts, p.getValue("total").jsonPrimitive.int)
     }
+
+    /** The poll's tally version at vote-service (the parity trace waits until the app received it). */
+    fun tallyVersion(id: String): Long =
+        obj(http.call("GET", "$voteUrl/polls/$id")).getValue("version").jsonPrimitive.long
 
     private fun JsonObject.string(key: String): String = (getValue(key) as JsonPrimitive).content
 

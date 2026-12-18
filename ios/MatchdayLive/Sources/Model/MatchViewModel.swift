@@ -50,6 +50,9 @@ final class MatchViewModel {
   /// Every text and id the screen shows.
   var screen: ScreenModel { ScreenModel(ui) }
 
+  /// The server time the screen is drawn with (debug hook testhook-clock, phase 7B).
+  var serverNowMs: Int? { store.serverNowMs }
+
   func start() {
     if started { return }
     started = true

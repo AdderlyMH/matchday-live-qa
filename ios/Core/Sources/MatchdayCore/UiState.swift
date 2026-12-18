@@ -101,6 +101,8 @@ public struct UiState: Sendable, Equatable {
   public var focus = FocusPlan.fallback
   /// Text of the polite announcer (goals, a poll opening).
   public var announcement = ""
+  /// 1 (the classic overlay, the default) or 2 (overlay.v2 on): which overlay draws the ad cover and the poll.
+  public var overlayVersion = 1
 
   /// Public so the app and its tests (other modules) can build a screen state.
   public init(
@@ -111,7 +113,8 @@ public struct UiState: Sendable, Equatable {
     poll: PollView? = nil,
     feed: [FeedItem] = [],
     focus: String = FocusPlan.fallback,
-    announcement: String = ""
+    announcement: String = "",
+    overlayVersion: Int = 1
   ) {
     self.connectionDown = connectionDown
     self.match = match
@@ -121,6 +124,7 @@ public struct UiState: Sendable, Equatable {
     self.feed = feed
     self.focus = focus
     self.announcement = announcement
+    self.overlayVersion = overlayVersion
   }
 }
 
@@ -192,9 +196,22 @@ private func buildPoll(_ input: ViewInput) -> PollView? {
   )
 }
 
-/// The screen for one state. Focus and the announcement are the store's: they depend on history.
+/// v1, the classic overlay: the ad from the game, the poll panel from isPollPanelVisible.
+private func overlayV1(_ input: ViewInput) -> OverlayParts {
+  OverlayParts(
+    playerState: input.game.adBreakActive ? playerAd : playerPlaying,
+    adVisible: input.game.adBreakActive,
+    poll: buildPoll(input)
+  )
+}
+
+/// The screen for one state. Focus and the announcement are the store's: they
+/// depend on history. The overlay version is read from the game's flags here,
+/// on every state (R-06, R-07): a flag_change swaps the overlay on the next frame.
 public func buildUiState(_ input: ViewInput) -> UiState {
   let game = input.game
+  let version = overlayVersion(game.flags)
+  let overlay = version == 2 ? overlayV2(input) : overlayV1(input)
   return UiState(
     connectionDown: input.liveStatus != .connected || input.voteStatus != .connected,
     match: game.match.map { m in
@@ -209,9 +226,10 @@ public func buildUiState(_ input: ViewInput) -> UiState {
         period: periodLabel(m.period)
       )
     },
-    playerState: game.adBreakActive ? playerAd : playerPlaying,
-    adVisible: game.adBreakActive,
-    poll: buildPoll(input),
-    feed: game.feed
+    playerState: overlay.playerState,
+    adVisible: overlay.adVisible,
+    poll: overlay.poll,
+    feed: game.feed,
+    overlayVersion: version
   )
 }

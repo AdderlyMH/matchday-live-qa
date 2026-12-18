@@ -66,6 +66,8 @@ struct ScreenModel: Equatable {
   let announcement: String
   /// Shared id of the element that should have focus.
   let focus: String
+  /// 1 (the classic overlay) or 2 (overlay.v2): which overlay draws the banner, the ad cover and the poll.
+  var overlayVersion: Int
 
   /// The periods match-period can show once a match is known (element-ids.md).
   static let periods: Set<String> = ["Pre-match", "First half", "Half time", "Second half", "Full time"]
@@ -105,7 +107,7 @@ struct ScreenModel: Equatable {
 
   init(_ ui: UiState) {
     let match = ui.match
-    banner = ui.connectionDown ? Self.reconnecting : nil
+    overlayVersion = ui.overlayVersion
     homeName = match?.homeName ?? "Home"
     awayName = match?.awayName ?? "Away"
     homeScore = String(match?.homeScore ?? 0)
@@ -113,10 +115,19 @@ struct ScreenModel: Equatable {
     clock = match?.clock ?? "00:00"
     period = match?.period ?? ""
     playerState = ui.playerState
-    adOverlay = ui.adVisible ? Self.adBreak : nil
-    // The core never shows a poll during an ad break (isPollPanelVisible);
-    // the screen keeps the rule even if a state ever said otherwise.
-    poll = ui.adVisible ? nil : ui.poll.map(Self.panel)
+    if ui.overlayVersion == 2 {
+      // Overlay v2 (phase 7B, OverlayModelV2.swift): its own table and builder.
+      let overlay = OverlayModel(v2: ui)
+      banner = overlay.banner
+      adOverlay = overlay.adOverlay
+      poll = overlay.poll
+    } else {
+      banner = ui.connectionDown ? Self.reconnecting : nil
+      adOverlay = ui.adVisible ? Self.adBreak : nil
+      // The core never shows a poll during an ad break (isPollPanelVisible);
+      // the screen keeps the rule even if a state ever said otherwise.
+      poll = ui.adVisible ? nil : ui.poll.map(Self.panel)
+    }
     feed = ui.feed.map { FeedRow(id: ElementIds.feedItem($0.id), text: $0.text) }
     feedEmptyText = Self.feedEmpty
     announcement = ui.announcement

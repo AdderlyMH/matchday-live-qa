@@ -8,7 +8,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
+import org.matchday.live.e2e.harness.Overlay
 import org.matchday.live.e2e.harness.Scenario
+import org.matchday.live.e2e.harness.Traced
 import org.matchday.live.e2e.harness.Ui
 import org.matchday.live.e2e.harness.waitForFocus
 import org.matchday.live.e2e.harness.waitForGone
@@ -34,14 +36,31 @@ class Vote003Test {
 
     @Test
     @Scenario("VOTE-003")
-    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__a() = pollOpensExactlyAsAdBreakEnds(Arrival.AS_EMITTED)
+    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__a() = pollOpensExactlyAsAdBreakEnds(Arrival.AS_EMITTED, Overlay.V1)
 
     @Test
     @Scenario("VOTE-003")
-    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__b() = pollOpensExactlyAsAdBreakEnds(Arrival.REVERSED_WITHIN_TICK)
+    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__b() =
+        pollOpensExactlyAsAdBreakEnds(Arrival.REVERSED_WITHIN_TICK, Overlay.V1)
 
-    private fun pollOpensExactlyAsAdBreakEnds(arrival: Arrival) {
-        val s = m.start(Env.VOTE_003, arrival = arrival)
+    // Parity runs (R-07, test-plan/FORMAT.md): the same steps with overlay.v2 on from the start.
+
+    @Test
+    @Scenario("VOTE-003")
+    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2() =
+        pollOpensExactlyAsAdBreakEnds(Arrival.AS_EMITTED, Overlay.V2)
+
+    @Test
+    @Scenario("VOTE-003")
+    fun VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2() =
+        pollOpensExactlyAsAdBreakEnds(Arrival.REVERSED_WITHIN_TICK, Overlay.V2)
+
+    private fun pollOpensExactlyAsAdBreakEnds(
+        arrival: Arrival,
+        overlay: Overlay,
+    ) {
+        val variant = if (arrival == Arrival.AS_EMITTED) "a" else "b"
+        val s = m.start(Env.VOTE_003, arrival = arrival, overlay = overlay, traced = Traced("VOTE-003", variant))
         assertTrue(m.exists("ad-overlay"), "the ad break plays at scenario start")
 
         // t+0ms ad_break_end and poll_open, same tick, in the session's arrival order
@@ -61,7 +80,7 @@ class Vote003Test {
         // t+2100ms OK (mobile: tap)
         s.advanceTo(2100)
         m.votes.hold()
-        Ui.node(m.compose, "poll-option--option-b").performClick()
+        s.tap("poll-option--option-b")
         m.compose.waitUntil(Env.WAIT_MS) { m.votes.held() == 1 }
         m.waitForText("poll-vote-status", "Vote sent")
         m.votes.release()

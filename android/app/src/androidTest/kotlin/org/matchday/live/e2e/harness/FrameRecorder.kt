@@ -21,6 +21,8 @@ data class FrameState(
     val focused: String?,
     val announcer: String,
     val voteStatus: String?,
+    /** The overlay app-root says drew this frame (1 or 2, phase 7B), null before app-root exists. */
+    val overlay: Int? = null,
 ) {
     fun has(tag: String) = tag in tags
 }
@@ -121,6 +123,11 @@ class FrameRecorder {
                 focused = frameNodes.firstOrNull { it.focused }?.tag,
                 announcer = textOf("announcer") ?: "",
                 voteStatus = textOf("poll-vote-status"),
+                overlay =
+                    nodes
+                        .firstOrNull { it.config.getOrNull(SemanticsProperties.TestTag) == "app-root" }
+                        ?.config
+                        ?.getOrNull(org.matchday.live.ui.OverlayVersionKey),
             )
         synchronized(lock) {
             found.forEach { violations += "frame $frame: $it" }

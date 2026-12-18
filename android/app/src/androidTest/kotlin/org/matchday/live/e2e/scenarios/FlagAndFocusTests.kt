@@ -12,7 +12,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
+import org.matchday.live.e2e.harness.Overlay
 import org.matchday.live.e2e.harness.Scenario
+import org.matchday.live.e2e.harness.Traced
 import org.matchday.live.e2e.harness.Ui
 import org.matchday.live.e2e.harness.waitForFeedItem
 import org.matchday.live.e2e.harness.waitForFocus
@@ -36,8 +38,14 @@ class FlagAndFocusTests {
 
     @Test
     @Scenario("FLAG-001")
-    fun FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting() {
-        val s = m.start(Env.VOTE_003)
+    fun FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting() = pollsKillSwitch(Overlay.V1)
+
+    @Test
+    @Scenario("FLAG-001")
+    fun FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2() = pollsKillSwitch(Overlay.V2)
+
+    private fun pollsKillSwitch(overlay: Overlay) {
+        val s = m.start(Env.VOTE_003, overlay = overlay, traced = Traced("FLAG-001"))
 
         // t+0ms ad_break_end, poll_open
         s.advanceTo(0)
@@ -47,7 +55,7 @@ class FlagAndFocusTests {
 
         // t+5000ms flag_change polls.enabled=false (PUT /control/flags/polls.enabled)
         s.advanceTo(5000)
-        m.stack.setFlag("polls.enabled", false)
+        s.setFlag("polls.enabled", false)
         m.wire.waitFor(m.compose, "\"name\":\"polls.enabled\"") // the app received flag_change
         m.waitForGone("poll-panel") // no restart, no reload: the same activity
         assertTrue(s.isResumed())
@@ -71,15 +79,24 @@ class FlagAndFocusTests {
     }
 
     @OptIn(ExperimentalTestApi::class)
-    private fun press(key: Key) {
+    private fun press(
+        s: MatchdayRule.Session,
+        key: Key,
+    ) = s.act("press $key") {
         // A hardware D-pad key, sent to the element that has focus.
         m.compose.onNode(isFocused(), useUnmergedTree = true).performKeyInput { pressKey(key) }
     }
 
     @Test
     @Scenario("FOCUS-001")
-    fun FOCUS_001_focusFollowsThePollAndIsNeverLost() {
-        val s = m.start(Env.VOTE_003)
+    fun FOCUS_001_focusFollowsThePollAndIsNeverLost() = focusFollowsThePoll(Overlay.V1)
+
+    @Test
+    @Scenario("FOCUS-001")
+    fun FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2() = focusFollowsThePoll(Overlay.V2)
+
+    private fun focusFollowsThePoll(overlay: Overlay) {
+        val s = m.start(Env.VOTE_003, overlay = overlay, traced = Traced("FOCUS-001"))
         m.waitForFocus("feed-list") // precondition: the ad break plays, focus is on feed-list
 
         // t+0ms ad_break_end
@@ -93,22 +110,22 @@ class FlagAndFocusTests {
 
         // t+2000ms DOWN
         s.advanceTo(2000)
-        press(Key.DirectionDown)
+        press(s, Key.DirectionDown)
         m.waitForFocus("poll-option--option-b")
 
         // t+2100ms DOWN
         s.advanceTo(2100)
-        press(Key.DirectionDown)
+        press(s, Key.DirectionDown)
         m.waitForFocus("poll-option--option-c")
 
         // t+2200ms UP
         s.advanceTo(2200)
-        press(Key.DirectionUp)
+        press(s, Key.DirectionUp)
         m.waitForFocus("poll-option--option-b")
 
         // t+2300ms BACK: the app stays on the match screen and focus stays on a visible element
         s.advanceTo(2300)
-        Espresso.pressBack()
+        s.act("back") { Espresso.pressBack() }
         m.compose.waitForIdle()
         assertTrue(s.isResumed(), "BACK did not leave the match screen")
         assertTrue(m.exists("app-root"))
@@ -123,7 +140,7 @@ class FlagAndFocusTests {
 
         // t+30100ms OK on poll-dismiss (the D-pad centre key activates the focused button)
         s.advanceTo(30100)
-        press(Key.DirectionCenter)
+        press(s, Key.DirectionCenter)
         m.waitForGone("poll-panel")
         m.waitForFocus("feed-list")
         assertEquals("feed-list", Ui.focusedTag(m.compose))

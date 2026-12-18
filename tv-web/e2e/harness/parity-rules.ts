@@ -58,11 +58,17 @@ export function allowedDifferences(): AllowedDifference[] {
   return allowed;
 }
 
-/** parity_flags of test-plan/scenarios/<id>.yaml ([] when it lists none). */
+/**
+ * parity_flags of test-plan/scenarios/<id>.yaml that run on tv-web: [] when it
+ * lists none, or when its parity_platforms (phase 7B) leaves tv-web out.
+ */
 export function parityFlagsOf(scenarioId: string): string[] {
   const doc = parseYaml(readFileSync(path.join(SCENARIOS_DIR, `${scenarioId}.yaml`), 'utf8')) as {
     parity_flags?: unknown;
+    parity_platforms?: unknown;
   } | null;
+  const platforms = doc?.parity_platforms;
+  if (Array.isArray(platforms) && !platforms.includes('tv-web')) return [];
   const flags = doc?.parity_flags;
   return Array.isArray(flags) ? flags.filter((f): f is string => typeof f === 'string') : [];
 }

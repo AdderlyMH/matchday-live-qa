@@ -1,0 +1,14 @@
+Mutation k (overlay v2, R-07 row f): a v2 text renamed: the ad cover says "Ad break. Back in a moment."
+Apply with ios/scripts/apply-mutation.sh k (CI: Actions > CI > Run workflow, ios_mutation = k).
+
+--- a/ios/MatchdayLive/Sources/Model/OverlayModelV2.swift
++++ b/ios/MatchdayLive/Sources/Model/OverlayModelV2.swift
+@@ -9,7 +9,7 @@
+ /// Every text overlay v2 shows, in one table.
+ enum OverlayCopy {
+   static let reconnecting = "Reconnecting..."
+-  static let adCover = "Ad break. The match is back soon."
++  static let adCover = "Ad break. Back in a moment."
+   static let results = "Results"
+   static let closeResults = "Close results"
+   static let yourVote = "Your vote"

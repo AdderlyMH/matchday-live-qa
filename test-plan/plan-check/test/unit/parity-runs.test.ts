@@ -132,3 +132,52 @@ describe('plan-check with parity runs and planned platforms', () => {
     });
   });
 });
+
+describe('parity_platforms: where the parity runs are required (phase 7B)', () => {
+  const checkPlatforms = (situation: string) =>
+    runPlanCheck({
+      root: path.join(FIXTURES, 'repo'),
+      scenariosDir: path.join(FIXTURES, 'parity-platforms', 'scenarios'),
+      reportsDir: path.join(FIXTURES, 'junit-reports', situation),
+      today: '2026-12-18',
+      activePlatforms: ['tv-web', 'android'],
+    });
+
+  test('R-07: android runs the listed scenarios twice, PARITY-001 runs once on tv-web: nothing missing or duplicated', () => {
+    const result = checkPlatforms('parity-mobile-green');
+    expect(result.problems).toEqual([]);
+    expect(result.exitCode).toBe(0);
+    expect(cell(result, 'VOTE-003', 'android')).toMatchObject({
+      status: 'passed',
+      detail: '[a] and [b] passed; overlay.v2 runs passed',
+    });
+    expect(cell(result, 'PARITY-001', 'android')).toEqual({
+      status: 'passed',
+      detail: '1 test; overlay.v2 run passed',
+      tests: ['PARITY_001_flagFlips', 'PARITY_001_flagFlips__overlay_v2'],
+    });
+    expect(cell(result, 'PARITY-001', 'tv-web')).toMatchObject({
+      status: 'passed',
+      detail: '1 test',
+    });
+  });
+
+  test('R-07: a listed platform without its parity runs is incomplete (a P0 is missing), a run on an unlisted platform is a warning and not counted', () => {
+    const result = checkPlatforms('parity-mobile-missing');
+    expect(cell(result, 'VOTE-003', 'android')).toMatchObject({
+      status: 'missing',
+      detail: '[a] and [b] passed; overlay.v2 runs missing (parity_platforms lists android)',
+    });
+    expect(result.exitCode).toBe(1);
+    expect(problems(result, 'error')).toEqual([
+      'p0-missing: P0 scenario VOTE-003 has no complete test on android: [a] and [b] passed; overlay.v2 runs missing (parity_platforms lists android)',
+    ]);
+    expect(problems(result, 'warning')).toEqual([
+      'parity-platform-not-listed: tv-web test "PARITY-001: the overlay flag flips [overlay.v2]" runs PARITY-001 with overlay.v2 on tv-web, which PARITY-001.yaml does not list in parity_platforms; it is not counted',
+    ]);
+    expect(cell(result, 'PARITY-001', 'tv-web')).toMatchObject({
+      status: 'passed',
+      detail: '1 test',
+    });
+  });
+});

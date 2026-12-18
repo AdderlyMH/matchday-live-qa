@@ -26,7 +26,7 @@ describe('the real repo', () => {
       ['AXE-001', 'P1', 'tv-web', 'R-11'],
       ['FLAG-001', 'P0', 'tv-web android ios', 'R-06'],
       ['FOCUS-001', 'P0', 'tv-web android ios', 'R-11'],
-      ['PARITY-001', 'P0', 'tv-web', 'R-07 R-06 R-01'],
+      ['PARITY-001', 'P0', 'tv-web android ios', 'R-07 R-06 R-01'],
       ['SYNC-001', 'P0', 'tv-web android ios', 'R-02'],
       ['SYNC-002', 'P0', 'tv-web android ios', 'R-03 R-04'],
       ['SYNC-003', 'P1', 'tv-web android ios', 'R-04'],
@@ -39,15 +39,20 @@ describe('the real repo', () => {
     expect(result.rows.filter((r) => r.orderBoth).map((r) => r.id)).toEqual(['VOTE-003']);
   });
 
-  test('R-07: every scenario that lists tv-web runs with overlay.v2 too; PARITY-001 is planned on android and ios for 7B', () => {
+  test('R-07: every scenario that lists tv-web runs with overlay.v2 too; android and ios run the 7B subset twice, PARITY-001 included', () => {
     for (const row of result.rows.filter(
       (r) => r.platforms.includes('tv-web') && r.id !== 'PARITY-001',
     )) {
       expect([row.id, row.parityFlags]).toEqual([row.id, ['overlay.v2']]);
     }
+    const mobileSubset = result.rows
+      .filter((r) => r.parityPlatforms?.includes('android') && r.parityPlatforms.includes('ios'))
+      .map((r) => r.id);
+    expect(mobileSubset).toEqual(['FLAG-001', 'FOCUS-001', 'PARITY-001', 'VOTE-003', 'VOTE-005']);
     const parity = result.rows.find((r) => r.id === 'PARITY-001');
-    expect(parity?.planned).toEqual({ android: '7B', ios: '7B' });
-    expect(parity?.parityFlags).toEqual([]);
+    expect(parity?.planned).toEqual({});
+    expect(parity?.parityFlags).toEqual(['overlay.v2']);
+    expect(parity?.parityPlatforms).toEqual(['android', 'ios']);
   });
 
   // Reads the committed config instead of hard-coding it, so turning a platform on

@@ -78,8 +78,11 @@ public final class StackClient: Sendable {
   public func calls() -> [ControlCall] { log.all }
 
   /// Loads a live-sim scenario: a new run, rewound to just before t+0. Returns the run id.
-  public func load(_ scenario: String) throws -> Int {
-    let text = try http.call("POST", "\(liveSimUrl)/control/load", body: jsonBody(["scenario": scenario]))
+  public func load(_ scenario: String, flags: [String: Bool] = [:]) throws -> Int {
+    // flags (phase 7B): set at load, so a parity run with overlay.v2 on needs no flag_change.
+    var fields: [String: Any] = ["scenario": scenario]
+    if !flags.isEmpty { fields["flags"] = flags }
+    let text = try http.call("POST", "\(liveSimUrl)/control/load", body: jsonBody(fields))
     return try JsonObject(text, from: "load").object("snapshot").int("run")
   }
 
@@ -138,6 +141,11 @@ public final class StackClient: Sendable {
 
   /// The votes of one member.
   public func votes(from member: String) throws -> [Vote] { try votes().filter { $0.memberId == member } }
+
+  /// The poll's tally version at vote-service (the parity trace waits until the app has it).
+  public func tallyVersion(_ id: String) throws -> Int {
+    try JsonObject(try http.call("GET", "\(voteUrl)/polls/\(id)"), from: "poll \(id)").int("version")
+  }
 
   public func poll(_ id: String) throws -> PollTotals {
     let poll = try JsonObject(try http.call("GET", "\(voteUrl)/polls/\(id)"), from: "poll \(id)")

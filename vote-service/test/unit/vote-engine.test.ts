@@ -180,6 +180,18 @@ describe('VoteEngine following live-sim', () => {
     expect(notes.at(-1)).toBe('new_run');
   });
 
+  test('a new run clears an armed fail-next, so a failure meant for the old run never reaches the new one', async () => {
+    const { engine } = setup();
+    engine.setFailNext(1, 'error_before_commit');
+    engine.onNewRun();
+    await engine.onEvent(ev(1, 'poll_open', { poll_id: 'poll-1' }));
+    const outcome = await engine.vote('poll-1', 'k', {
+      member_id: 'member-a',
+      option_id: 'option-a',
+    });
+    expect(outcome.kind).toBe('accepted');
+  });
+
   test('a vote error that is not about live-sim is passed on', async () => {
     const engine = new VoteEngine(new VoteLedger(new MemoryVoteStore()), {
       pollConfig: () => Promise.reject(new Error('bug')),

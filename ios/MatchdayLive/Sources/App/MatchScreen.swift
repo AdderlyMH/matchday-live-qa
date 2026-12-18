@@ -64,6 +64,11 @@ struct MatchScreen: View {
       .onChange(of: model.focusRequestKey) { _, _ in
         bindFocus(viewModel.screen.focus)
       }
+      .onChange(of: model.overlayVersion) { _, _ in
+        // A flip of overlay.v2 swaps the overlay's views: VoiceOver focus is
+        // bound again to the same shared id, now on the new view (R-07, ADR 0015).
+        bindFocus(viewModel.screen.focus)
+      }
       .onChange(of: focused) { _, now in
         // VoiceOver moved focus itself: tell the store (FocusPlan keeps it).
         if let now { userMovedFocus(to: now) }
@@ -103,13 +108,22 @@ struct MatchScreen: View {
   private func blocks(_ model: ScreenModel, viewport: Double) -> some View {
     VStack(spacing: CGFloat(metrics.spacing)) {
       if let banner = model.banner {
-        ConnectionBanner(text: banner)
+        // overlay.v2 (phase 7B, OverlayV2Views.swift), read from the screen model on every update.
+        if model.overlayVersion == 2 {
+          ConnectionNotice(text: banner)
+        } else {
+          ConnectionBanner(text: banner)
+        }
       }
       ScoreBarView(model: model, layout: layout)
       PlayerView(model: model, layout: layout)
       PollFeedLayout(feedMin: feedRow, gap: CGFloat(metrics.pollFeedGap)) {
         if let poll = model.poll {
-          ScrollingPollPanel(poll: poll, layout: layout, focus: $focused) { viewModel.activate($0) }
+          if model.overlayVersion == 2 {
+            ScrollingPollCard(poll: poll, layout: layout, focus: $focused) { viewModel.activate($0) }
+          } else {
+            ScrollingPollPanel(poll: poll, layout: layout, focus: $focused) { viewModel.activate($0) }
+          }
         }
         FeedView(model: model, focus: $focused)
       }

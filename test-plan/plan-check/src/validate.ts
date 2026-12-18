@@ -151,6 +151,15 @@ function scenarioSchema(ctx: PlanContext) {
           if (twice) c.addIssue({ code: 'custom', message: `${twice} is listed twice` });
         })
         .optional(),
+      /** Platforms on which the parity runs are required (FORMAT.md, "Parity runs"); absent: optional everywhere. */
+      parity_platforms: z
+        .array(z.enum(PLATFORMS))
+        .min(1, 'list at least one platform, or leave the field out')
+        .superRefine((list, c) => {
+          const twice = list.find((p, i) => list.indexOf(p) !== i);
+          if (twice) c.addIssue({ code: 'custom', message: `${twice} is listed twice` });
+        })
+        .optional(),
       /** Platforms the scenario will target from a later phase, not in platforms yet: platform -> phase, for example { android: 7B }. */
       planned: z.partialRecord(z.enum(PLATFORMS), z.string().trim().min(1)).optional(),
       preconditions: z.array(z.string()).optional(),
@@ -194,6 +203,22 @@ function scenarioSchema(ctx: PlanContext) {
             code: 'custom',
             path: ['parity_flags', i],
             message: `${s.live_sim_scenario} does not declare the flag ${flag}`,
+          });
+        }
+      });
+      if (s.parity_platforms && !s.parity_flags) {
+        c.addIssue({
+          code: 'custom',
+          path: ['parity_platforms'],
+          message: 'needs parity_flags (which flags run on these platforms?)',
+        });
+      }
+      (s.parity_platforms ?? []).forEach((platform, i) => {
+        if (!s.platforms.includes(platform)) {
+          c.addIssue({
+            code: 'custom',
+            path: ['parity_platforms', i],
+            message: `${platform} is not in platforms`,
           });
         }
       });
@@ -310,6 +335,7 @@ export function validateScenarioFiles(
       platforms: data.platforms,
       orderBoth: data.steps.some((s) => s.order === 'both'),
       parityFlags: data.parity_flags ?? [],
+      ...(data.parity_platforms ? { parityPlatforms: data.parity_platforms } : {}),
       planned: data.planned ?? {},
       file,
     });

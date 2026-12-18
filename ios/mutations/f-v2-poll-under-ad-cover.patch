@@ -1,0 +1,14 @@
+Mutation f (overlay v2, R-07 row a): v2 shows the poll card while the ad cover is up (the card falls back to the candidate, which the ad does not cover).
+Apply with ios/scripts/apply-mutation.sh f (CI: Actions > CI > Run workflow, ios_mutation = f).
+
+--- a/ios/Core/Sources/MatchdayCore/OverlayV2.swift
++++ b/ios/Core/Sources/MatchdayCore/OverlayV2.swift
+@@ -52,7 +52,7 @@
+   return OverlayParts(
+     playerState: playerStateText[adCover] ?? playerPlaying,
+     adVisible: adCover,
+-    poll: card
++    poll: card ?? candidate
+   )
+ }
+ 
