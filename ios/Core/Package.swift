@@ -34,7 +34,8 @@ let package = Package(
     .target(name: "MatchdayNet", dependencies: ["MatchdayCore"]),
     .target(name: "MatchdayTestKit"),
     .executableTarget(name: "matchday-source-rules", dependencies: ["MatchdayTestKit"]),
-    .testTarget(name: "MatchdayCoreTests", dependencies: ["MatchdayCore"]),
+    // MatchdayTestKit: the pact writer of the consumer pacts (ADR 0013, phase 5B).
+    .testTarget(name: "MatchdayCoreTests", dependencies: ["MatchdayCore", "MatchdayTestKit"]),
     .testTarget(name: "MatchdayNetTests", dependencies: ["MatchdayCore", "MatchdayNet"]),
     .testTarget(name: "MatchdayTestKitTests", dependencies: ["MatchdayTestKit"]),
     .testTarget(name: "MatchdayNetIntegrationTests", dependencies: ["MatchdayCore", "MatchdayNet"]),

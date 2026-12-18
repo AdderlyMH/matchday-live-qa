@@ -6,6 +6,8 @@
 //   node ios/run-swift.mjs test           unit tests with coverage and JUnit, both packages, 90 % line gates:
 //                                         ios/Core (MatchdayCore, MatchdayNet) and the app's Linux check
 //                                         (ios/MatchdayLive: Sources/Model and MatchdayLiveTests)
+//   node ios/run-swift.mjs test:pacts     the consumer pact tests only (MatchdayCoreTests LiveSimPactTests and
+//                                         VoteServicePactTests): rewrite contracts/pacts/ios-*.json (ADR 0013)
 //   node ios/run-swift.mjs test:net       the integration tests (MatchdayNet, MatchdayTestKit) against the
 //                                         Compose stack (npm run compose:up) and net-switch (npm run net-switch),
 //                                         reached from the container through host.docker.internal
@@ -74,6 +76,13 @@ const tasks = {
       'cd ../MatchdayLive',
       swiftTest('/build/app', `${JUNIT_APP}/MatchdayLive.xml`, '--enable-code-coverage'),
       `sh ../scripts/coverage-check.sh /build/app ${MIN_LINE_COVERAGE} Sources/Model`,
+    ],
+  },
+  'test:pacts': {
+    workdir: '/repo/ios/Core',
+    script: [
+      'swift test --scratch-path /build/core -Xswiftc -warnings-as-errors --disable-swift-testing ' +
+        '--filter "LiveSimPactTests|VoteServicePactTests"',
     ],
   },
   'test:net': {

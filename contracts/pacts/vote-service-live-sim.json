@@ -1,0 +1,899 @@
+{
+  "consumer": {
+    "name": "vote-service"
+  },
+  "interactions": [
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 2760000,
+            "id": "evt-0005",
+            "payload": {},
+            "seq": 5,
+            "type": "ad_break_end"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a ad_break_end event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "ad_break_end"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 2700000,
+            "id": "evt-0004",
+            "payload": {},
+            "seq": 4,
+            "type": "ad_break_start"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a ad_break_start event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "ad_break_start"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 6300000,
+            "id": "evt-0011",
+            "payload": {},
+            "seq": 11,
+            "type": "flag_change"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a flag_change event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "flag_change"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 754000,
+            "id": "evt-0002",
+            "payload": {},
+            "seq": 2,
+            "type": "goal"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a goal event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "goal"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 2700000,
+            "id": "evt-0003",
+            "payload": {},
+            "seq": 3,
+            "type": "half_time"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a half_time event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "half_time"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 6300000,
+            "id": "evt-0010",
+            "payload": {},
+            "seq": 10,
+            "type": "match_end"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a match_end event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "match_end"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 3600000,
+            "id": "evt-0008",
+            "payload": {},
+            "seq": 8,
+            "type": "match_resume"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a match_resume event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "match_resume"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 0,
+            "id": "evt-0001",
+            "payload": {},
+            "seq": 1,
+            "type": "match_start"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a match_start event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "match_start"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 2790000,
+            "id": "evt-0007",
+            "payload": {
+              "poll_id": "poll-half-time"
+            },
+            "seq": 7,
+            "type": "poll_close"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a poll_close event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.payload.poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "poll_close"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "event": {
+            "at": 2760000,
+            "id": "evt-0006",
+            "payload": {
+              "poll_id": "poll-half-time"
+            },
+            "seq": 6,
+            "type": "poll_open"
+          },
+          "type": "event"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a poll_open event",
+      "matchingRules": {
+        "body": {
+          "$.event.at": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.event.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.payload.poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.event.seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo emits an event",
+          "params": {
+            "type": "poll_open"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "description": "a request for a poll live-sim does not know",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo is loaded"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/polls/no-such-poll"
+      },
+      "response": {
+        "status": 404
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a request for the half-time poll",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the half-time poll of full-match-demo is open"
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "path": "/polls/poll-half-time"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "closed_seq": null,
+            "id": "poll-half-time",
+            "opened_seq": 6,
+            "options": [
+              {
+                "id": "option-a",
+                "label": "Lumen Bay Lanterns"
+              }
+            ],
+            "question": "Who had the better first half?",
+            "run": 1,
+            "state": "open"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.opened_seq": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.options": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "min": 1
+                }
+              ]
+            },
+            "$.options[*].id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.options[*].label": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.question": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.run": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^(not_open|open|closed)$"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "contents": {
+        "content": {
+          "from_seq": 1,
+          "run": 1,
+          "type": "resumed"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a resume on the same run",
+      "matchingRules": {
+        "body": {
+          "$.from_seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.run": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo has emitted events up to the first goal"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "reset": true,
+          "snapshot": {
+            "last_seq": 0,
+            "poll": {
+              "id": null,
+              "options": [],
+              "question": null,
+              "state": "none"
+            },
+            "run": 2
+          },
+          "type": "snapshot"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a snapshot with reset after a new run",
+      "matchingRules": {
+        "body": {
+          "$.snapshot.last_seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.snapshot.run": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "full-match-demo has a new run and the client was on the previous one"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "snapshot": {
+            "last_seq": 6,
+            "poll": {
+              "id": "poll-half-time",
+              "options": [
+                {
+                  "id": "option-a",
+                  "label": "Lumen Bay Lanterns"
+                }
+              ],
+              "question": "Who had the better first half?",
+              "state": "open"
+            },
+            "run": 1
+          },
+          "type": "snapshot"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a snapshot with the half-time poll open",
+      "matchingRules": {
+        "body": {
+          "$.snapshot.last_seq": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.snapshot.poll.id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.snapshot.poll.options": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.snapshot.poll.options[*].id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.snapshot.poll.options[*].label": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.snapshot.poll.question": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.snapshot.run": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "the half-time poll of full-match-demo is open"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-js": {
+      "version": "17.1.4"
+    },
+    "pactRust": {
+      "ffi": "0.5.8",
+      "models": "1.3.16"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "live-sim"
+  }
+}

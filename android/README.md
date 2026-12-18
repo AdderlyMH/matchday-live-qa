@@ -85,6 +85,10 @@ Two jobs in `.github/workflows/ci.yml` ([ADR 0009](../docs/adr/0009-android-ci-a
 
 To debug a failed run: open `android-failures` (`error.txt`, `screenshot.png`, `hierarchy.xml`, `frames.txt`, `control-calls.txt`, `logcat.txt`); in `logcat.txt`, `MatchdayE2E` lines are the harness step log (each clock advance, network switch, wait and how long it took, each WebSocket handshake and its outcome).
 
+## Consumer pacts (phase 5B)
+
+`:core` is a Pact consumer of live-sim and vote-service ([ADR 0013](../docs/adr/0013-contracts.md), [contracts/README.md](../contracts/README.md)). `core/src/test/kotlin/org/matchday/live/core/pact` holds one test class per provider, written with Pact JVM 4.7.7 (`au.com.dius.pact:consumer`, the official JVM implementation; test scope only). Each test feeds one message or answer through the real decoders, `LiveClient`, `VoteClient`, `VoteFlow` and `MatchStore` (HTTP calls go through `MatchApi` and the JDK's HttpClient to Pact's mock server) and asserts what the client does; the interaction is recorded only when the test passes. The class writes `contracts/pacts/android-live-sim.json` and `android-vote-service.json` from scratch, sorted, with one line ending, so two runs give the same bytes. `npm run android:test:pacts` runs only them; `android-unit` fails when the committed files differ from what the tests wrote.
+
 ## Configuration
 
 | setting | default | intent extra |

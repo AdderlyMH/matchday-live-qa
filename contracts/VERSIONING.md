@@ -60,4 +60,4 @@ Annotations (`title`, `description`, `default`, `examples`, `x-contract`) are ne
 4. Bump `CONTRACT_VERSION` and `info.version` in both AsyncAPI documents, add the changelog section, update the worked examples.
 5. Run the provider's contract tests: they replay every consumer pact and every example against the real code.
 
-No CI job runs compat yet (phase 5B).
+The `contracts` CI job runs compat on every pull request (against the branch it merges into) and on every push to main (against main before the push), see [README.md](README.md#what-checks-what).

@@ -52,6 +52,11 @@ jobs:
       - name: Test with coverage (JUnit to reports/junit/)
         run: npm run test:ci
 
+      # The tests above rewrote tv-web's and vote-service's consumer pacts
+      # (contracts/pacts/tv-web-*.json, vote-service-live-sim.json; ADR 0013).
+      - name: Pacts are not stale (the committed pacts are what the tests wrote)
+        run: sh contracts/check-pacts-fresh.sh "npm run test --workspace @matchday/tv-web and --workspace @matchday/vote-service"
+
       # Validates scenario files, quarantine.yaml and the config; writes the
       # matrix to the job summary. The full check (with end-to-end reports)
       # joins CI with the tv-web Puppeteer job in phase 2C.
@@ -73,6 +78,82 @@ jobs:
             reports/coverage/tv-web/
             reports/coverage/plan-check/
             reports/plan-check/
+          if-no-files-found: warn
+          retention-days: 14
+
+  # The contracts between live-sim, vote-service and their four consumers
+  # (docs/adr/0013-contracts.md, contracts/README.md). No `paths:` filter on
+  # this workflow, so it runs on every pull request and push to main, also
+  # when only a pact or a schema changed. Not in plan-check's needs: it
+  # produces no scenario reports.
+  contracts:
+    name: Contracts (drift, compatibility, pact files, provider verification of every pact)
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # contracts:compat reads the base's contracts from git history.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+
+      - name: Drift (contracts/schemas is what the providers' zod schemas generate)
+        run: npm run contracts:check
+
+      # Against the branch the pull request merges into.
+      - name: Compatibility against the pull request's base
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run contracts:compat -- --base "origin/$BASE_REF"
+
+      # On main: against the commit main pointed to before this push, so a
+      # change that reached main without a pull request is checked too (after a
+      # merged pull request it repeats that check on the merged result).
+      - name: Compatibility against main before this push
+        if: ${{ github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000' }}
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: npm run contracts:compat -- --base "$BEFORE"
+
+      # Every committed pact from every platform: valid Pact V4, the expected
+      # files, known provider states, one meaning per description; plus the
+      # examples and the AsyncAPI documents.
+      - name: Schema and pact files
+        run: npm run test --workspace @matchday/contracts -- --ci
+
+      # Pact's verifier replays every pact in contracts/pacts (tv-web,
+      # vote-service, android, ios) against the real providers.
+      - name: Provider verification of every pact (live-sim, vote-service)
+        # Both providers run even when the first fails; the step fails if either did.
+        run: |
+          set -o pipefail
+          mkdir -p reports/contracts
+          status=0
+          (cd live-sim && npx jest --ci test/contract) 2>&1 | tee reports/contracts/live-sim-verification.log || status=1
+          (cd vote-service && npx jest --ci test/contract/provider.test.ts) 2>&1 | tee reports/contracts/vote-service-verification.log || status=1
+          exit "$status"
+
+      - name: Upload the verifier output
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: contracts-verification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/contracts/
+            reports/junit/contracts/
+            reports/junit/live-sim/
+            reports/junit/vote-service/
           if-no-files-found: warn
           retention-days: 14
 
@@ -213,6 +294,10 @@ jobs:
         # verifyScenarioNames and verifyNoFixedSleeps run only under check, which CI does not call;
         # assembleDebugAndroidTest proves the instrumented tests compile without an emulator.
         run: ./gradlew spotlessCheck lint test jacocoTestCoverageVerification verifyScenarioNames verifyNoFixedSleeps assembleDebug assembleDebugAndroidTest --console=plain
+
+      # :core's consumer pact tests (Pact JVM) rewrote contracts/pacts/android-*.json (ADR 0013).
+      - name: Pacts are not stale (the committed pacts are what the tests wrote)
+        run: sh ../contracts/check-pacts-fresh.sh "npm run android:test:pacts"
 
       # JUnit XML goes to reports/junit/android-unit/: plan-check reads only
       # reports/junit/android/ (the instrumented tests of phase 3B).
@@ -385,6 +470,14 @@ jobs:
           swift test -Xswiftc -warnings-as-errors --enable-code-coverage --parallel --disable-swift-testing \
             --skip MatchdayNetIntegrationTests --skip MatchdayTestKitIntegrationTests \
             --xunit-output ../../reports/junit/ios-core/MatchdayCore.xml
+
+      # MatchdayCoreTests' consumer pact tests (the MatchdayTestKit writer) rewrote
+      # contracts/pacts/ios-*.json (ADR 0013). The checkout belongs to another user
+      # than the container's root, so git needs the folder marked safe.
+      - name: Pacts are not stale (the committed pacts are what the tests wrote)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          sh ../contracts/check-pacts-fresh.sh "npm run ios:test:pacts"
 
       - name: Coverage gate (90 % of MatchdayCore and MatchdayNet lines)
         working-directory: ios/Core

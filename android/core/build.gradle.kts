@@ -28,6 +28,7 @@ dependencies {
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.pact.consumer)
 }
 
 jacoco {
@@ -40,12 +41,23 @@ val elementIdsFile = rootProject.layout.projectDirectory.file("../test-plan/elem
 // Main sources, so a test can prove the device wall clock is never read (R-05).
 val mainSourceDir = layout.projectDirectory.dir("src/main/kotlin")
 
+// Android's consumer pacts (ADR 0013, phase 5B): the pact tests write these two
+// files and nothing else in contracts/pacts. Declared as outputs (files, not the
+// folder, which other platforms write too), so a build-cache hit restores them.
+val pactDir = rootProject.layout.projectDirectory.dir("../contracts/pacts")
+
 tasks.test {
     useJUnit()
     inputs.file(elementIdsFile).withPropertyName("elementIds")
     inputs.dir(mainSourceDir).withPropertyName("mainSources")
     systemProperty("matchday.elementIds", elementIdsFile.asFile.absolutePath)
     systemProperty("matchday.mainSources", mainSourceDir.asFile.absolutePath)
+    systemProperty("matchday.pactDir", pactDir.asFile.absolutePath)
+    outputs
+        .files(
+            pactDir.file("android-live-sim.json"),
+            pactDir.file("android-vote-service.json"),
+        ).withPropertyName("pacts")
     finalizedBy(tasks.jacocoTestReport)
 }
 

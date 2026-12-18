@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 5A (contracts: generated schemas, AsyncAPI, the compatibility check, tv-web consumer pacts, provider verification).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 5B (consumer pacts from vote-service, android and ios; the pact file checks; the contracts CI job; stale-pact checks).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -18,7 +18,7 @@
   - [0010](adr/0010-ios-core-package.md): iOS core as a pure Swift package (MatchdayCore, a port of android/core), tested on Linux in the swift:6.3.3 image locally and in CI (Swift 6 language mode, iOS 17 target, transports and the scheduler as protocols, one thread and callbacks, test naming, JUnit in reports/junit/ios-core/, coverage and format gates, the no-Mac constraint and the 4B/4C plan).
   - [0011](adr/0011-ios-app.md): iOS app (MVVM with @Observable over the core, the main-actor bridge, MatchdayNet: URLSession adapters tested on Linux and why WebSockets are proven only on macOS, the app's model compiled and tested on Linux, XcodeGen and why the project is not committed, launch configuration, the Debug-only ATS exception, debug-only test hooks and their Darwin-notification control channel, accessibility focus and announcements, small screens, the ios-app CI job, why no Docker on macOS runners matters in 4C).
   - [0012](adr/0012-ios-ui-tests.md): iOS UI tests (live-sim, vote-service and net-switch as Node processes on the macOS runner, MatchdayTestKit, in-app hooks because XCUITest cannot see frames or VoiceOver focus, the Darwin-notification controls, xcresult to JUnit and its strictness, the naming rule and its check, the accessibility audits, failure attachments, the Swift 5 UI test target, mutation runs through workflow_dispatch, what differs from Android).
-  - [0013](adr/0013-contracts.md): contracts (what a contract is here, schemas generated from zod, AsyncAPI and Pact roles, strict providers and loose consumers, the versioning rule, Pact's own verifier with messages from the real code, documented examples verified by the providers, the mutation table, the limits).
+  - [0013](adr/0013-contracts.md): contracts (what a contract is here, schemas generated from zod, AsyncAPI and Pact roles, strict providers and loose consumers, the versioning rule, Pact's own verifier with messages from the real code, documented examples verified by the providers, the mutation table, the limits; 5B: the other consumers, Pact JVM, the iOS pact writer, the provider-state list, the Pact V4 schema check, the contracts CI job).
 
 Per-part docs live next to the code:
 
