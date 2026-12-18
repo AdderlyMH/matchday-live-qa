@@ -1,7 +1,8 @@
 /**
  * `npm run chaos`: brings the chaos stack up, refuses to start if a toxic is
  * left from an earlier run, runs the experiments (all, or the ids given) one
- * or more times, writes chaos/reports (JUnit, Jest JSON, the experiments'
+ * or more times, as two Jest batches per iteration (protocol CH-0nn, browser
+ * CH-1nn: the real tv-web, built first) with memory sampled during each, writes chaos/reports (JUnit, Jest JSON, the experiments'
  * numbers, summary.md and summary.json), dumps the compose logs and the proxy
  * state whenever something failed, and always tears the stack down (unless
  * --keep-stack). Exit code: 0 all passed, 1 an experiment failed, 2 usage,
@@ -13,10 +14,12 @@ import path from 'node:path';
 import { compose, endpoints, EXPECTED_PROXIES, REPO_ROOT } from '../stack/stack';
 import { ToxiproxyClient } from '../toxiproxy/client';
 import { assertCleanProxies, ToxicGuardError } from '../toxiproxy/guard';
-import { parseArgs, selectionArgs, USAGE, UsageError } from './args';
-import type { RunOptions } from './args';
-import { renderMarkdown, summarise } from './summary';
-import type { JestJson, ResultFile } from './summary';
+import { batchesFor, parseArgs, selectionArgs, USAGE, UsageError } from './args';
+import type { Batch, RunOptions } from './args';
+import { startSampling } from './memory';
+import type { MemoryPeaks } from './memory';
+import { readPrevious, renderMarkdown, summarise } from './summary';
+import type { JestJson, MemoryReport, ResultFile } from './summary';
 
 const CHAOS_DIR = path.join(REPO_ROOT, 'chaos');
 const REPORTS_DIR = path.join(CHAOS_DIR, 'reports');
@@ -45,18 +48,24 @@ async function dumpEvidence(label: string, toxiproxy: ToxiproxyClient): Promise<
   );
 }
 
-function runJest(iteration: number, options: RunOptions): Promise<number> {
+function jestFile(batch: Batch, iteration: number): string {
+  return path.join(REPORTS_DIR, `jest-${batch.name}-${iteration}.json`);
+}
+
+function runJest(batch: Batch, iteration: number): Promise<number> {
   const jestBin = require.resolve('jest/bin/jest', { paths: [CHAOS_DIR] });
   const args = [
+    // Puppeteer is ESM-only (browser batch); harmless for the protocol batch.
+    '--experimental-vm-modules',
     jestBin,
     '--config',
-    path.join(CHAOS_DIR, 'jest.experiments.config.js'),
+    path.join(CHAOS_DIR, batch.config),
     '--runInBand',
     '--ci',
     '--json',
     '--outputFile',
-    path.join(REPORTS_DIR, `jest-${iteration}.json`),
-    ...selectionArgs(options.ids),
+    jestFile(batch, iteration),
+    ...selectionArgs(batch.ids),
   ];
   return new Promise((resolve) => {
     const child = spawn(process.execPath, args, {
@@ -64,6 +73,27 @@ function runJest(iteration: number, options: RunOptions): Promise<number> {
       stdio: 'inherit',
       env: { ...process.env, CHAOS_ITERATION: String(iteration), CHAOS_REPORTS_DIR: REPORTS_DIR },
     });
+    child.on('close', (code) => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
+  });
+}
+
+/** Builds tv-web (vite preview serves tv-web/dist) before the browser batch. */
+function buildTvWeb(): Promise<number> {
+  return new Promise((resolve) => {
+    // npm is a .cmd on Windows: one command string through the shell there (no
+    // separate args with shell: true, which Node deprecates), plain spawn elsewhere.
+    const child =
+      process.platform === 'win32'
+        ? spawn('npm run build --workspace @matchday/tv-web', {
+            cwd: REPO_ROOT,
+            stdio: 'inherit',
+            shell: true,
+          })
+        : spawn('npm', ['run', 'build', '--workspace', '@matchday/tv-web'], {
+            cwd: REPO_ROOT,
+            stdio: 'inherit',
+          });
     child.on('close', (code) => resolve(code ?? 1));
     child.on('error', () => resolve(1));
   });
@@ -117,13 +147,40 @@ async function run(options: RunOptions): Promise<number> {
       `Toxiproxy ${version} at ${stack.toxiproxy}; clean. Running ${options.ids.length ? options.ids.join(', ') : 'every experiment'} ×${options.repeat}.`,
     );
 
+    const batches = batchesFor(options.ids);
+    if (batches.some((b) => b.name === 'browser')) {
+      log('building tv-web for the browser experiments …');
+      if ((await buildTvWeb()) !== 0) {
+        log('tv-web did not build: the browser experiments cannot run (test or environment).');
+        return 3;
+      }
+    }
+    const memory: MemoryReport = {};
     const runs: { iteration: number; json: JestJson }[] = [];
     for (let iteration = 1; iteration <= options.repeat; iteration += 1) {
       log(`iteration ${iteration}/${options.repeat}`);
-      const code = await runJest(iteration, options);
-      const jsonFile = path.join(REPORTS_DIR, `jest-${iteration}.json`);
-      if (existsSync(jsonFile))
-        runs.push({ iteration, json: JSON.parse(readFileSync(jsonFile, 'utf8')) as JestJson });
+      let code = 0;
+      for (const batch of batches) {
+        log(`${batch.name} experiments${batch.ids.length ? ` (${batch.ids.join(', ')})` : ''}`);
+        const sampling = startSampling();
+        const batchCode = await runJest(batch, iteration);
+        const peak: MemoryPeaks = await sampling.stop();
+        const held = memory[batch.name];
+        memory[batch.name] = held
+          ? {
+              ...peak,
+              dockerMiB: Math.max(held.dockerMiB, peak.dockerMiB),
+              chromeMiB: Math.max(held.chromeMiB, peak.chromeMiB),
+              chromeProcesses: Math.max(held.chromeProcesses, peak.chromeProcesses),
+              systemUsedMiB: Math.max(held.systemUsedMiB, peak.systemUsedMiB),
+              samples: held.samples + peak.samples,
+            }
+          : peak;
+        if (batchCode !== 0) code = batchCode;
+        const jsonFile = jestFile(batch, iteration);
+        if (existsSync(jsonFile))
+          runs.push({ iteration, json: JSON.parse(readFileSync(jsonFile, 'utf8')) as JestJson });
+      }
       let leftovers = false;
       try {
         await assertCleanProxies(toxiproxy, EXPECTED_PROXIES);
@@ -139,10 +196,25 @@ async function run(options: RunOptions): Promise<number> {
     }
 
     const summaries = summarise(runs, readResults());
+    const previousFile = options.previous;
+    const previous = previousFile
+      ? readPrevious(process.env.CHAOS_PREVIOUS_LABEL || previousFile, () =>
+          readFileSync(previousFile, 'utf8'),
+        )
+      : process.env.CHAOS_PREVIOUS_NOTE
+        ? { label: '', summaries: null, note: process.env.CHAOS_PREVIOUS_NOTE }
+        : undefined;
+    writeFileSync(
+      path.join(REPORTS_DIR, 'memory.json'),
+      `${JSON.stringify(memory, null, 2)}
+`,
+    );
     const markdown = renderMarkdown(summaries, {
       started,
       repeat: options.repeat,
       toxiproxy: version,
+      ...(previous ? { previous } : {}),
+      memory,
     });
     writeFileSync(path.join(REPORTS_DIR, 'summary.md'), markdown);
     writeFileSync(

@@ -18,7 +18,7 @@ const config = {
   displayName: 'chaos-experiments',
   testEnvironment: 'node',
   roots: ['<rootDir>/experiments'],
-  testMatch: ['**/CH-*.test.ts'],
+  testMatch: ['**/CH-0*.test.ts'],
   // One shared stack, one shared Toxiproxy: experiments never run in parallel.
   maxWorkers: 1,
   testTimeout: 180_000,
@@ -35,8 +35,11 @@ const config = {
   moduleNameMapper: {
     '^@matchday/live-sim/contract$': '<rootDir>/../live-sim/src/contract.ts',
     '^@matchday/vote-service/contract$': '<rootDir>/../vote-service/src/contract.ts',
+    // The real tv-web in a browser (phase 6B): tv-web's e2e harness entry point.
+    '^@matchday/tv-web-e2e$': '<rootDir>/../tv-web/e2e/harness/index.ts',
+    '^@matchday/net-switch$': '<rootDir>/../tools/net-switch/src/index.ts',
   },
-  moduleFileExtensions: ['ts', 'js', 'json'],
+  moduleFileExtensions: ['ts', 'js', 'mjs', 'cjs', 'json'],
   reporters: [
     'default',
     [

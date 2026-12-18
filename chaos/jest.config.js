@@ -26,6 +26,8 @@ const config = {
   moduleNameMapper: {
     '^@matchday/live-sim/contract$': '<rootDir>/../live-sim/src/contract.ts',
     '^@matchday/vote-service/contract$': '<rootDir>/../vote-service/src/contract.ts',
+    '^@matchday/tv-web-e2e$': '<rootDir>/../tv-web/e2e/harness/index.ts',
+    '^@matchday/net-switch$': '<rootDir>/../tools/net-switch/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
   // The experiments' harness (src/harness) talks to the real stack: the

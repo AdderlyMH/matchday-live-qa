@@ -3,11 +3,17 @@
   "compilerOptions": {
     "noEmit": true,
     "types": ["node", "jest"],
+    // The browser experiments run code in the page (page.evaluate) and import
+    // tv-web's e2e harness, which does the same.
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     // The protocol clients validate what they receive with the providers' own
     // strict schemas (ADR 0014), from source; Jest maps the same names.
     "paths": {
       "@matchday/live-sim/contract": ["../live-sim/src/contract.ts"],
-      "@matchday/vote-service/contract": ["../vote-service/src/contract.ts"]
+      "@matchday/vote-service/contract": ["../vote-service/src/contract.ts"],
+      // The real tv-web in a browser (phase 6B): tv-web's e2e harness entry point.
+      "@matchday/tv-web-e2e": ["../tv-web/e2e/harness/index.ts"],
+      "@matchday/net-switch": ["../tools/net-switch/src/index.ts"]
     }
   },
   "include": ["src", "test", "experiments"]

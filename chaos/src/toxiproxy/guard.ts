@@ -76,9 +76,10 @@ export async function assertCleanProxies(
   );
 }
 
-/** Adds toxics and removes exactly those again. */
+/** Adds toxics (and takes proxies down) and undoes exactly that again. */
 export class ToxicScope {
   private readonly added: { proxy: string; name: string }[] = [];
+  private readonly disabled = new Set<string>();
 
   constructor(private readonly client: ToxiproxyClient) {}
 
@@ -93,6 +94,23 @@ export class ToxicScope {
     return state;
   }
 
+  /**
+   * Takes a proxy down (Toxiproxy's "down": every connection through it is
+   * closed and new ones are refused), like a member cut off from the network.
+   */
+  async disableProxy(proxy: string): Promise<void> {
+    this.disabled.add(proxy);
+    await this.client.setEnabled(proxy, false);
+  }
+
+  /** Brings a proxy this scope took down back up. */
+  async enableProxy(proxy: string): Promise<void> {
+    if (!this.disabled.has(proxy))
+      throw new ToxicGuardError(`proxy ${proxy} was not taken down here`);
+    await this.client.setEnabled(proxy, true);
+    this.disabled.delete(proxy);
+  }
+
   async remove(proxy: string, name: string): Promise<void> {
     const index = this.added.findIndex((t) => t.proxy === proxy && t.name === name);
     if (index < 0) throw new ToxicGuardError(`toxic ${name} on ${proxy} was not added here`);
@@ -101,12 +119,21 @@ export class ToxicScope {
   }
 
   /**
-   * Removes every toxic this scope still holds (one already gone is fine), then
-   * checks that no toxic is left on any proxy it touched.
+   * Removes every toxic this scope still holds (one already gone is fine) and
+   * brings back up every proxy it took down, then checks that no toxic is left
+   * on any proxy it touched and that those proxies are enabled.
    */
   async cleanup(): Promise<void> {
-    const touched = new Set(this.added.map((t) => t.proxy));
+    const touched = new Set([...this.added.map((t) => t.proxy), ...this.disabled]);
     const failures: string[] = [];
+    for (const proxy of [...this.disabled]) {
+      try {
+        await this.client.setEnabled(proxy, true);
+      } catch (error) {
+        failures.push(`${proxy} could not be enabled: ${String(error)}`);
+      }
+    }
+    this.disabled.clear();
     for (const { proxy, name } of [...this.added].reverse()) {
       try {
         await this.client.removeToxic(proxy, name);
@@ -118,8 +145,10 @@ export class ToxicScope {
     }
     this.added.length = 0;
     for (const proxy of touched) {
-      const left = (await this.client.toxics(proxy)).map(describe);
+      const state = await this.client.proxy(proxy);
+      const left = state.toxics.map(describe);
       if (left.length > 0) failures.push(`still on ${proxy}: ${left.join(', ')}`);
+      if (!state.enabled) failures.push(`proxy ${proxy} is still disabled`);
     }
     if (failures.length > 0) {
       throw new ToxicGuardError(

@@ -1,8 +1,8 @@
 # chaos
 
-**Phase 6A: done.** Fault injection with [Toxiproxy](https://github.com/Shopify/toxiproxy) (MIT): a real fault proxy between a protocol-level test client and the real live-sim and vote-service, in Docker Compose. Each experiment states a hypothesis, puts a fault on the wire, and checks the outcome against the services' own logs. They find what unit and end-to-end tests cannot make happen: answers lost after a commit, requests that arrive late, resets in the middle of a message, TCP data in tiny slices, slow links under a burst, a service restarted under its clients. Why Toxiproxy next to [net-switch](../tools/net-switch/README.md), and why a protocol-level client: [ADR 0014](../docs/adr/0014-chaos-toxiproxy.md).
+**Phases 6A and 6B: done.** Fault injection with [Toxiproxy](https://github.com/Shopify/toxiproxy) (MIT): a real fault proxy between a protocol-level test client and the real live-sim and vote-service, in Docker Compose. Each experiment states a hypothesis, puts a fault on the wire, and checks the outcome against the services' own logs. They find what unit and end-to-end tests cannot make happen: answers lost after a commit, requests that arrive late, resets in the middle of a message, TCP data in tiny slices, slow links under a burst, a service restarted under its clients. Why Toxiproxy next to [net-switch](../tools/net-switch/README.md), and why a protocol-level client: [ADR 0014](../docs/adr/0014-chaos-toxiproxy.md).
 
-Clock skew (R-05) and runs with the real product clients are phase 6B.
+**6B** adds the browser experiments (CH-1nn): the real tv-web, built and served by vite preview, in Chrome driven by Puppeteer, behind the same Toxiproxy, checked with the e2e suite's recorder invariants (I1 ad and poll never together, I2 focus never lost, I3 no duplicate feed item, I4 no page error), and the device clock skew (+5 min, −5 min, +1 h). They reuse tv-web's e2e harness through its entry point (`tv-web/e2e/harness/index.ts`); design and measured numbers in ADR 0014, "Phase 6B".
 
 ## Run it
 
@@ -11,7 +11,8 @@ Docker and Node 24, from the repo root, in PowerShell or any shell:
 ```powershell
 npm ci
 npm run chaos                        # stack up, every experiment once, reports, stack down
-npm run chaos -- CH-003              # one experiment (or several: CH-001 CH-004)
+npm run chaos -- CH-003              # one experiment (or several: CH-001 CH-104)
+npm run chaos -- CH-1                # every browser experiment (CH-0: every protocol one)
 npm run chaos -- --repeat 5          # every experiment five times on one stack (flakiness check)
 npm run chaos -- --help
 ```
@@ -45,7 +46,9 @@ Everything goes to `chaos/reports/` (gitignored), emptied at the start of each r
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `summary.md`                           | One row per experiment: id, risk, hypothesis, `PASS n/n`, `FAIL 0/n` or `FLAKY k/n`, and its key numbers. Failures listed below, to be labelled. Also printed at the end, and in CI added to the job summary. |
 | `summary.json`                         | The same, with every iteration's tests and numbers.                                                     |
-| `junit-<n>.xml`, `jest-<n>.json`       | Iteration n, as JUnit and as Jest's JSON.                                                               |
+| `junit-<n>.xml`, `junit-browser-<n>.xml`, `jest-protocol-<n>.json`, `jest-browser-<n>.json` | Iteration n of each batch, as JUnit and as Jest's JSON. |
+| `memory.json`                          | Peaks while each batch ran: the chaos stack's containers, every Chrome process (also a desktop Chrome, if open), the whole machine. Also in `summary.md`. |
+| `browser/<test title>/`                | Only when a browser experiment failed: `screenshot.png`, `page.html`, `recorder.json` (violations, the overlay and focus timeline with frame numbers, announcements, vote statuses), `console.log`, `control-calls.json`, `compose.log`. |
 | `results/CH-nnn.<n>.json`              | An experiment's hypothesis, fault and every number it measured in iteration n (written as it goes, so a failed run keeps them). |
 | `compose-logs-*.txt`, `proxies-*.json`, `compose-ps-*.txt` | Only when something failed: every container's log, the proxies and their toxics at that moment, the container states. |
 
@@ -82,7 +85,24 @@ One file each in [experiments/](experiments/), with a header comment: id, risk, 
 | CH-004 | R-02, R-04 | After each connection reset the client resumes with since+run: no gap, no duplicate, nothing replayed; its event list equals live-sim's log.                                                  | `reset_peer` downstream on the live proxy, 5 times, while the clock advances and events are emitted       | PASS 8/8: 5 resumes from the exact seq, 33 events, 0 duplicates, 0 violations                                                    |
 | CH-005 | R-04       | Under 4-28 byte TCP slices and connections cut mid-message, no corrupted or half-received event is accepted; exactly the whole frames before the cut arrive; the client recovers to the log. | `slicer` 16±12 bytes throughout; `limit_data` at 37, 150, 263, 401, 555 bytes                             | PASS 8/8: cuts at 37/150/263/401/555 B delivered exactly 0/1/1/2/3 whole frames; 0 invalid                                                    |
 | CH-006 | R-03, R-02 | Votes accepted before a vote-service restart are kept; a retry of an attempt from before the restart is a replay; the tally push resumes with a version not lower than before.               | `docker compose restart vote-service` during an open poll (file store), one answer lost before it         | PASS 8/8: 31 votes kept, replay after restart, version 31 → 31 → 32; healthy in 1.4–2.0 s                                                    |
-| CH-007 | R-02       | A client that resumes with its old run after a live-sim restart gets a reset snapshot, never `resumed`.                                                                                       | `docker compose restart live-sim`; case 1 reconnect at once, case 2 after the show was loaded again       Both cases get the reset snapshot since the run-id fix. Before it, case 2 got `resumed` 8/8: a product finding, fixed with tests on every platform ([ADR 0014](../docs/adr/0014-chaos-toxiproxy.md#finding-a-live-sim-restart-let-a-client-resume-into-another-play-through-ch-007-product-fixed))                                                    |
+| CH-007 | R-02       | A client that resumes with its old run after a live-sim restart gets a reset snapshot, never `resumed`.                                                                                       | `docker compose restart live-sim`; case 1 reconnect at once, case 2 after the show was loaded again       | Both cases get the reset snapshot since the run-id fix. Before it, case 2 got `resumed` 8/8: a product finding, fixed with tests on every platform ([ADR 0014](../docs/adr/0014-chaos-toxiproxy.md#finding-a-live-sim-restart-let-a-client-resume-into-another-play-through-ch-007-product-fixed))                                                    |
+
+
+### Browser experiments (6B)
+
+The real tv-web in Chrome, one member at a time. Every one ends by checking the page's recorder for I1-I4 violations. Measured seven times each (a five-iteration run and two full runs), 2026-12-18; all passed 7 of 7.
+
+| id     | risk       | hypothesis | fault | result (local) |
+| ------ | ---------- | ---------- | ----- | -------------- |
+| CH-100 | R-05 (pre) | The skew patch runs before tv-web and every wall-clock source in its page reads the offset; tv-web reaches the services only through Toxiproxy. | device clock +5 min, −5 min, +1 h; latency 600 ms on each proxy | PASS 7/7: offset exact (± 2 ms); requests 8–15 ms, 609–615 ms with the toxic |
+| CH-101 | R-05       | With the device clock +5 min, −5 min, +1 h off, tv-web shows what an unskewed device shows at the same server time: countdown, match clock, poll open and close, feed, a vote before the close. | device clock patched before the app loads | PASS 7/7: 0 of 30 screens differ in every run |
+| CH-102 | R-02, R-04 | A member joining mid-match over a slow, sliced network reaches SYNC-001's screen with nothing replayed. | latency 800 ms + slicer on the live proxy | PASS 7/7: on screen in 2.2–2.3 s; no event ≤ seq 4 received |
+| CH-103 | R-01       | Cut between the two same-tick messages of VOTE-003 (both orders) and resumed: the poll appears once, never during the ad break, focus moves once. | `limit_data` = the first message's frame (94 / 109 bytes) | PASS 7/7: resume since=1 [a] / since=0 [b]; 1 appearance, 1 focus move |
+| CH-104 | R-03       | A UI vote whose answer is lost ends on Voted, counted once, with one Idempotency-Key. | `reset_peer` on the vote proxy during the vote | PASS 7/7: 502 then 200 replay, same key, 1 vote |
+| CH-105 | R-06       | The kill switch flipped while cut off hides the poll at once on reconnect and blocks voting; flipped back on, the open poll returns and a vote counts. | Toxiproxy "down" on the live proxy | PASS 7/7: hidden 247–262 ms after reconnect, 0 vote requests; poll back, 1 vote |
+| CH-106 | R-05, R-03 | CH-104 with the device clock +5 min: the same outcome. | clock +5 min and CH-104's fault | PASS 7/7: identical to CH-104 |
+
+**Reading a browser experiment.** The screen is read at a server time: after the page has the events up to it and a `GET /time` answer at it, two frames later (`src/browser/page.ts`). A failure writes the artifacts above; start with `recorder.json` (which invariant broke, at which frame), then the screenshot and `control-calls.json` (what the scene was). Label it as in "Read a result". Device skew is run on tv-web only; for android and ios see docs/not-tested.md.
 
 ## The test clients
 
@@ -92,7 +112,7 @@ In [src/protocol/](src/protocol/). They are **protocol-level test clients, not t
 - `VoteProtocolClient` (vote-service votes): one `Idempotency-Key` per attempt, the same key on every retry (network error, timeout, 5xx), 201 / 200 replay / 409 `already_voted` / 409 `poll_closed` read by the product rules and vote-service's schemas; every try recorded.
 - `TallyProtocolClient` (vote-service `/live`): tallies by version (a lower one is dropped and counted), reconnects on its own.
 
-[src/toxiproxy/](src/toxiproxy/) holds the typed Toxiproxy API client (fetch, no dependency) and the guard (`assertCleanProxies`, `ToxicScope`, `withToxics`). [src/harness/](src/harness/) holds the control-API calls, the scenes (open a poll, emit flag changes), bounded condition waits and the result files. [src/runner/](src/runner/) is `npm run chaos`.
+[src/toxiproxy/](src/toxiproxy/) holds the typed Toxiproxy API client (fetch, no dependency) and the guard (`assertCleanProxies`, `ToxicScope`, `withToxics`). [src/harness/](src/harness/) holds the control-API calls, the scenes (open a poll, emit flag changes), bounded condition waits and the result files. [src/runner/](src/runner/) is `npm run chaos`. [src/browser/](src/browser/) is 6B: the browser stack (vite preview behind Toxiproxy and Chrome, started by the browser batch's global setup), `browserTest` (sessions through tv-web's e2e harness, recorder check, artifacts), the clock skew patch, the screen reading and the lost-vote scene.
 
 ## Rules for experiments
 
@@ -104,8 +124,8 @@ In [src/protocol/](src/protocol/). They are **protocol-level test clients, not t
 
 ## Tests
 
-`npm test --workspace @matchday/chaos` runs the unit tests of the Toxiproxy client and guard (against a fake Toxiproxy), the three protocol clients (against fake WebSocket and HTTP servers: resume, reset, duplicates, gaps, invalid messages, retries with one key, timeouts, replays), the runner's arguments and summary, the stats and the waits. `test:ci` adds coverage (threshold 85 % lines and branches; JUnit in `reports/junit/chaos/`). The experiments need the stack and run only through `npm run chaos` (or `npm run experiments --workspace @matchday/chaos` against a running stack).
+`npm test --workspace @matchday/chaos` runs the unit tests of the Toxiproxy client and guard (against a fake Toxiproxy), the three protocol clients (against fake WebSocket and HTTP servers: resume, reset, duplicates, gaps, invalid messages, retries with one key, timeouts, replays), the runner's arguments, summary and memory parsing, the stats and the waits, and the clock skew patch on a stand-in page scope (CH-100 proves it in real Chrome). `test:ci` adds coverage (threshold 85 % lines and branches; JUnit in `reports/junit/chaos/`). The experiments need the stack and run only through `npm run chaos`; the browser ones also need Chrome for Puppeteer (`npx puppeteer browsers install chrome`, once).
 
 ## CI
 
-[.github/workflows/chaos.yml](../.github/workflows/chaos.yml): nightly at 03:37 UTC, by hand (`workflow_dispatch` with experiment ids and a repeat count), and on a pull request that changes `chaos/**`, `docker-compose.chaos.yml` or the workflow. Not part of `ci.yml`, not a required check. It uploads `chaos/reports/` with the compose logs and the proxy state after every run, and writes the summary to the job summary.
+[.github/workflows/chaos.yml](../.github/workflows/chaos.yml): nightly at 03:37 UTC, by hand (`workflow_dispatch` with experiment ids and a repeat count), and on a pull request that changes `chaos/**`, `docker-compose.chaos.yml`, `tv-web/e2e/harness/**` or the workflow. Not part of `ci.yml`, not a required check. It installs Chrome (not cached) and checks it starts, fetches the previous chaos run's `summary.json` with the workflow token (or says in the summary why it could not), runs both batches, uploads `chaos/reports/` with the compose logs and the proxy state after every run, and writes the summary to the job summary: pass or fail per experiment, its hypothesis and key numbers, the previous run's result and the memory peaks.

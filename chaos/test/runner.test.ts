@@ -1,5 +1,12 @@
-import { parseArgs, selectionArgs, UsageError } from '../src/runner/args';
-import { idOf, keyNumbers, outcomesById, renderMarkdown, summarise } from '../src/runner/summary';
+import { batchesFor, idPattern, parseArgs, selectionArgs, UsageError } from '../src/runner/args';
+import {
+  idOf,
+  keyNumbers,
+  outcomesById,
+  readPrevious,
+  renderMarkdown,
+  summarise,
+} from '../src/runner/summary';
 import type { JestJson, ResultFile } from '../src/runner/summary';
 
 describe('parseArgs', () => {
@@ -34,10 +41,46 @@ describe('parseArgs', () => {
     [['--repeat', '21']],
     [['--repeat']],
     [['--repeat=x']],
-    [['CH-1']],
+    [['CH-2']],
+    [['CH-1234']],
+    [['--previous']],
     [['--fast']],
   ])('%j is a usage error', (argv) => {
     expect(() => parseArgs(argv)).toThrow(UsageError);
+  });
+});
+
+describe('selecting experiments', () => {
+  test('a prefix selects a group: CH-1 the browser experiments, CH-0 the protocol ones', () => {
+    expect(parseArgs(['CH-1', 'ch-00', 'CH-003', '--previous', 'prev.json'])).toMatchObject({
+      ids: ['CH-1', 'CH-00', 'CH-003'],
+      previous: 'prev.json',
+    });
+    expect(parseArgs(['--previous=x.json']).previous).toBe('x.json');
+    expect(idPattern('CH-1')).toBe('CH-1[0-9]{2}');
+    expect(idPattern('CH-10')).toBe('CH-10[0-9]{1}');
+    // On Windows Jest turns a backslash that is not followed by a regex
+    // metacharacter into a path separator (replacePathSepForRegex), so a \d in a
+    // path pattern matches nothing there: the selection must not contain one.
+    expect(selectionArgs(['CH-1', 'CH-00']).join(' ')).not.toMatch(/\\[a-z]/i);
+    expect(idPattern('CH-104')).toBe('CH-104');
+    const path = new RegExp(selectionArgs(['CH-1'])[1] as string);
+    expect(path.test('/repo/chaos/experiments/CH-105-kill.test.ts')).toBe(true);
+    expect(path.test('/repo/chaos/experiments/CH-005-cut.test.ts')).toBe(false);
+    const title = new RegExp(selectionArgs(['CH-1'])[3] as string);
+    expect(title.test('CH-103: a cut [a]')).toBe(true);
+  });
+
+  test('batchesFor runs both batches by default, and only the batches the ids need', () => {
+    expect(batchesFor([]).map((b) => [b.name, b.config, b.ids])).toEqual([
+      ['protocol', 'jest.experiments.config.js', []],
+      ['browser', 'jest.browser.config.js', []],
+    ]);
+    expect(batchesFor(['CH-1']).map((b) => [b.name, b.ids])).toEqual([['browser', ['CH-1']]]);
+    expect(batchesFor(['CH-003', 'CH-101']).map((b) => [b.name, b.ids])).toEqual([
+      ['protocol', ['CH-003']],
+      ['browser', ['CH-101']],
+    ]);
   });
 });
 
@@ -85,6 +128,71 @@ const RESULT = (
   fault: 'a fault',
   iteration,
   numbers,
+});
+
+describe('summary: previous run and memory', () => {
+  const one = (status: string) =>
+    summarise(
+      [{ iteration: 1, json: jest([{ file: 'CH-101-a.test.ts', title: 'CH-101: a', status }]) }],
+      [RESULT('CH-101', 1, { skew: 0 })],
+    );
+  const meta = { started: 'x', repeat: 1, toxiproxy: '2.13.0' };
+
+  test('a previous run adds a column with its verdict per experiment', () => {
+    const md = renderMarkdown(one('passed'), {
+      ...meta,
+      previous: { label: 'run 41', summaries: one('failed') },
+    });
+    expect(md).toContain('Previous run: run 41.');
+    expect(md).toContain(
+      '| id | risk | hypothesis | result | previous | key numbers (last iteration) |',
+    );
+    expect(md).toContain('| CH-101 | R-03 | hypothesis of CH-101 | PASS 1/1 | FAIL 0/1 | skew=0 |');
+  });
+
+  test('without one the summary says why, and an experiment the previous run did not have shows none', () => {
+    const missing = renderMarkdown(one('passed'), {
+      ...meta,
+      previous: { label: '', summaries: null, note: 'no completed run yet' },
+    });
+    expect(missing).toContain('Previous run: not shown (no completed run yet).');
+    expect(missing).not.toContain('| previous |');
+    const other = renderMarkdown(one('passed'), {
+      ...meta,
+      previous: { label: 'run 7', summaries: [] },
+    });
+    expect(other).toContain('| PASS 1/1 | none |');
+  });
+
+  test('memory peaks are listed per batch', () => {
+    const md = renderMarkdown(one('passed'), {
+      ...meta,
+      memory: {
+        browser: {
+          dockerMiB: 300,
+          chromeMiB: 900,
+          chromeProcesses: 12,
+          systemUsedMiB: 9000,
+          systemTotalMiB: 16000,
+          samples: 20,
+        },
+      },
+    });
+    expect(md).toContain('| browser | 300 MiB | 900 MiB | 12 | 9000 / 16000 MiB | 20 |');
+  });
+
+  test('readPrevious turns a missing or unreadable file into a note', () => {
+    expect(readPrevious('a', () => '[]')).toEqual({ label: 'a', summaries: [] });
+    expect(
+      readPrevious('b', () => {
+        throw new Error('ENOENT: no such file\nmore');
+      }).note,
+    ).toBe('no summary at b: ENOENT: no such file');
+    expect(readPrevious('c', () => '{').note).toMatch(/^unreadable summary at c:/);
+    expect(readPrevious('d', () => '{}').note).toBe(
+      'unreadable summary at d: not a list of experiments',
+    );
+  });
 });
 
 describe('summary', () => {
