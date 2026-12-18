@@ -1,0 +1,545 @@
+{
+  "consumer": {
+    "name": "ios"
+  },
+  "interactions": [
+    {
+      "contents": {
+        "content": {
+          "poll_id": "poll-1",
+          "state": "closed",
+          "type": "poll_state",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a poll_state that closes poll-1",
+      "matchingRules": {
+        "body": {
+          "$.poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.version": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 closes after a vote",
+          "params": {
+            "option_id": "option-a"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "poll_id": "poll-1",
+          "state": "open",
+          "type": "poll_state",
+          "version": 0
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a poll_state that opens poll-1",
+      "matchingRules": {
+        "body": {
+          "$.poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.version": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 opens"
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "description": "a second vote from a member who already voted",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 is open and a member voted",
+          "params": {
+            "idempotency_key": "member-a.poll-1.0f3c9a7e",
+            "member_id": "member-a",
+            "option_id": "option-a"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "member_id": "member-a",
+            "option_id": "option-b"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Idempotency-Key": [
+            "member-a.poll-1.5b21d4c8"
+          ],
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/polls/poll-1/votes"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "error": "already_voted",
+            "option_id": "option-a"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.option_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "contents": {
+        "content": {
+          "counts": {
+            "option-a": 1
+          },
+          "poll_id": "poll-1",
+          "total": 1,
+          "type": "tally",
+          "version": 1
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a tally after a vote",
+      "matchingRules": {
+        "body": {
+          "$.counts": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.total": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.version": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a vote is accepted in poll-1",
+          "params": {
+            "option_id": "option-a"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "contents": {
+        "content": {
+          "polls": [
+            {
+              "counts": {
+                "option-a": 1
+              },
+              "poll_id": "poll-1",
+              "state": "open",
+              "total": 1,
+              "version": 1
+            }
+          ],
+          "type": "tally_snapshot"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a tally snapshot with one open poll",
+      "matchingRules": {
+        "body": {
+          "$.polls": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.polls[*].counts": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.polls[*].poll_id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.polls[*].state": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "equality"
+              }
+            ]
+          },
+          "$.polls[*].total": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          },
+          "$.polls[*].version": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        }
+      },
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 is open and a member voted",
+          "params": {
+            "idempotency_key": "member-a.poll-1.0f3c9a7e",
+            "member_id": "member-a",
+            "option_id": "option-a"
+          }
+        }
+      ],
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "description": "a vote after the poll closed",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 is closed"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "member_id": "member-a",
+            "option_id": "option-b"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Idempotency-Key": [
+            "member-a.poll-1.77d0e2a1"
+          ],
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/polls/poll-1/votes"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "error": "poll_closed"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "status": 409
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "a vote that is counted",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 is open"
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "member_id": "member-a",
+            "option_id": "option-a"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Idempotency-Key": [
+            "member-a.poll-1.0f3c9a7e"
+          ],
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/polls/poll-1/votes"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "accepted_at_seq": 2,
+            "member_id": "member-a",
+            "option_id": "option-a",
+            "poll_id": "poll-1",
+            "vote_id": "vote-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.accepted_at_seq": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.member_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.option_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.poll_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.vote_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "description": "the same vote again with the same key",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "poll-1 is open and a member voted",
+          "params": {
+            "idempotency_key": "member-a.poll-1.0f3c9a7e",
+            "member_id": "member-a",
+            "option_id": "option-a"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "member_id": "member-a",
+            "option_id": "option-a"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Idempotency-Key": [
+            "member-a.poll-1.0f3c9a7e"
+          ],
+          "content-type": [
+            "application/json"
+          ]
+        },
+        "method": "POST",
+        "path": "/polls/poll-1/votes"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "accepted_at_seq": 2,
+            "member_id": "member-a",
+            "option_id": "option-a",
+            "poll_id": "poll-1",
+            "vote_id": "vote-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.accepted_at_seq": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "integer"
+                }
+              ]
+            },
+            "$.member_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.option_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.poll_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.vote_id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "vote-service"
+  }
+}

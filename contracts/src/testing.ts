@@ -5,6 +5,7 @@
  */
 export type { ContractExample, HttpRequestExample, ProviderState } from './examples';
 export type { Json, JsonObject } from './json';
+export { EXPECTED_CONSUMERS, exampleStates } from './pact-files';
 export { pactsFor, verifyPact } from './pact-provider';
 export type { PactFile, ProviderUnderTest } from './pact-provider';
 export { checkExample, providerExamples } from './provider-examples';

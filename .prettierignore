@@ -14,6 +14,8 @@ chaos/
 # Generated: contracts:generate and Pact write them in their own stable form.
 contracts/schemas/
 contracts/pacts/
+# Vendored as published (contracts/vendor/README.md).
+contracts/vendor/
 ios/
 metrics/
 .idea/

@@ -7,13 +7,23 @@
  * modelled whole (schema, the code that sends it, the scenario files that
  * feed it), so each check is tested against a realistic change.
  *
+ * Phase 5B adds client-side mutations ((f), (g): a consumer misreads a
+ * field) and three more provider ones ((h), (i), (j); (j) bumps the version
+ * the right way, so only the consumer pacts can stop it).
+ *
  * Steps per mutation:
- *   1. drift      npm run contracts:check (the zod schemas changed, contracts/schemas did not)
- *   2.            npm run contracts:generate (what the partner does after reading the drift message)
- *   3. compat     npm run contracts:compat against the pre-mutation contracts (no version bump)
- *   4. consumer   tv-web's consumer pact tests (and whether the pact files changed)
- *   5. provider   live-sim and vote-service contract tests: Pact verification, documented examples
- *   6. others     contracts' own tests, the providers' other tests, plan-check
+ *   1. drift       npm run contracts:check (the zod schemas changed, contracts/schemas did not)
+ *   2.             npm run contracts:generate (what the partner does after reading the drift message)
+ *   3. compat      npm run contracts:compat against the pre-mutation contracts
+ *   4. consumers   every consumer's pact tests: tv-web and vote-service (Jest), android (Gradle,
+ *                  :core), ios (Docker swift, MatchdayCoreTests); each rewrites its own pact files
+ *   5. stale       which pact files the consumer tests rewrote differently (CI: "pacts are stale")
+ *   6. pact checks contracts' pact tests: Pact V4 schema, files, provider states, same descriptions
+ *   7. provider    live-sim and vote-service contract tests on those pacts: Pact verification
+ *                  of every consumer, documented examples
+ *   8. others      contracts' other tests, the providers' other tests, plan-check
+ *
+ * npm run contracts:mutations -- --only h,j   runs only those rows. Needs Docker (iOS) and a JDK (Android).
  *
  * Writes reports/contracts/mutations.md and .json. Never commits; restores
  * every file it touched, even when a step throws.
@@ -36,6 +46,19 @@ interface Mutation {
   title: string;
   edits: Edit[];
 }
+
+/** Phase 5B, (f) and (g): a client team misreads the poll_open field. */
+const ANDROID_DECODER_POLL_OPEN: Edit = {
+  file: 'android/core/src/main/kotlin/org/matchday/live/core/Messages.kt',
+  find: '"poll_open" -> {\n            p.string("poll_id")',
+  replace: '"poll_open" -> {\n            p.string("pollId")',
+};
+
+const IOS_DECODER_POLL_OPEN: Edit = {
+  file: 'ios/Core/Sources/MatchdayCore/Messages.swift',
+  find: 'case "poll_open":\n    return payloadString(p, "poll_id")',
+  replace: 'case "poll_open":\n    return payloadString(p, "pollId")',
+};
 
 const MUTATIONS: Mutation[] = [
   {
@@ -159,6 +182,122 @@ const MUTATIONS: Mutation[] = [
       },
     ],
   },
+  // ---------------------------------------------------------------- phase 5B
+  {
+    id: 'f',
+    title: 'android: the decoder reads payload.pollId instead of poll_id in poll_open',
+    edits: [ANDROID_DECODER_POLL_OPEN],
+  },
+  {
+    id: 'f2',
+    title: "android: the same, and Android's pact test says pollId too (its own tests pass)",
+    edits: [
+      ANDROID_DECODER_POLL_OPEN,
+      {
+        file: 'android/core/src/test/kotlin/org/matchday/live/core/pact/LiveSimPactTest.kt',
+        find: 'EventCase("poll_open", 6, 2_760_000, { it.stringType("poll_id", POLL) }',
+        replace: 'EventCase("poll_open", 6, 2_760_000, { it.stringType("pollId", POLL) }',
+      },
+    ],
+  },
+  {
+    id: 'g',
+    title: 'ios: the decoder reads payload.pollId instead of poll_id in poll_open',
+    edits: [IOS_DECODER_POLL_OPEN],
+  },
+  {
+    id: 'g2',
+    title: "ios: the same, and iOS's pact test says pollId too (its own tests pass)",
+    edits: [
+      IOS_DECODER_POLL_OPEN,
+      {
+        file: 'ios/Core/Tests/MatchdayCoreTests/Pact/LiveSimPactTests.swift',
+        find: 'type: "poll_open", seq: 6, at: 2_760_000, payload: ["poll_id": .string(pollId)]',
+        replace: 'type: "poll_open", seq: 6, at: 2_760_000, payload: ["pollId": .string(pollId)]',
+      },
+    ],
+  },
+  {
+    id: 'h',
+    title: 'live-sim: remove run from resumed (schema and hub)',
+    edits: [
+      {
+        file: 'live-sim/src/server/wire.ts',
+        find: "  type: z.literal('resumed'),\n  from_seq: z.int().min(0),\n  run: RunSchema,\n",
+        replace: "  type: z.literal('resumed'),\n  from_seq: z.int().min(0),\n",
+      },
+      {
+        file: 'live-sim/src/server/live-hub.ts',
+        find: "| { type: 'resumed'; from_seq: number; run: number }",
+        replace: "| { type: 'resumed'; from_seq: number }",
+      },
+      {
+        file: 'live-sim/src/server/live-hub.ts',
+        find: "send(socket, { type: 'resumed', from_seq: since, run });",
+        replace: "send(socket, { type: 'resumed', from_seq: since });",
+      },
+    ],
+  },
+  {
+    id: 'i',
+    title: 'vote-service: drop option_id from the 409 already_voted body (schema and engine)',
+    edits: [
+      {
+        file: 'vote-service/src/contract.ts',
+        find: "  error: z.literal('already_voted'),\n  option_id: z.string(),\n",
+        replace: "  error: z.literal('already_voted'),\n",
+      },
+      {
+        file: 'vote-service/src/engine/vote-engine.ts',
+        find: "reject(409, { error: 'already_voted', option_id: earlier.option_id })",
+        replace: "reject(409, { error: 'already_voted' })",
+      },
+    ],
+  },
+  {
+    id: 'j',
+    title:
+      'vote-service: rename poll_id to pollId in poll_state, with a major bump (2.0.0), a changelog entry and updated examples',
+    edits: [
+      {
+        file: 'vote-service/src/messages.ts',
+        find: "  type: z.literal('poll_state'),\n  poll_id: z.string(),\n",
+        replace: "  type: z.literal('poll_state'),\n  pollId: z.string(),\n",
+      },
+      {
+        file: 'vote-service/src/server/tally-hub.ts',
+        find: "      type: 'poll_state',\n      poll_id: pollId,\n",
+        replace: "      type: 'poll_state',\n      pollId,\n",
+      },
+      { file: 'contracts/CONTRACT_VERSION', find: /^1\.0\.0/, replace: '2.0.0' },
+      {
+        file: 'contracts/CHANGELOG.md',
+        find: '## 1.0.0\n',
+        replace:
+          '## 2.0.0\n\nBreaking: vote-service renames `poll_id` to `pollId` in `poll_state` (a mutation run, ADR 0013).\n\n## 1.0.0\n',
+      },
+      {
+        file: 'contracts/asyncapi/live-sim.yaml',
+        find: /^ {2}version: 1\.0\.0$/m,
+        replace: '  version: 2.0.0',
+      },
+      {
+        file: 'contracts/asyncapi/vote-service.yaml',
+        find: /^ {2}version: 1\.0\.0$/m,
+        replace: '  version: 2.0.0',
+      },
+      {
+        file: 'contracts/asyncapi/vote-service.yaml',
+        find: 'payload: { type: poll_state, poll_id: poll-1, state: open, version: 0 }',
+        replace: 'payload: { type: poll_state, pollId: poll-1, state: open, version: 0 }',
+      },
+      {
+        file: 'contracts/asyncapi/vote-service.yaml',
+        find: 'payload: { type: poll_state, poll_id: poll-1, state: closed, version: 1 }',
+        replace: 'payload: { type: poll_state, pollId: poll-1, state: closed, version: 1 }',
+      },
+    ],
+  },
 ];
 
 interface Run {
@@ -195,6 +334,43 @@ function jestFailures(workspace: string, args: string, scratch: string): string[
   return failed.sort(); // Jest's file order varies between runs
 }
 
+/** Android's consumer pact tests (Gradle, JUnit XML); the names of the failed tests. */
+function androidFailures(): string[] {
+  const results = path.join(REPO_ROOT, 'android', 'core', 'build', 'test-results', 'test');
+  fs.rmSync(results, { recursive: true, force: true });
+  const run = sh(
+    'node android/run-gradle.mjs :core:test --tests "org.matchday.live.core.pact.*" --rerun --console=plain',
+  );
+  const files = fs.existsSync(results)
+    ? fs.readdirSync(results).filter((f) => f.startsWith('TEST-') && f.endsWith('.xml'))
+    : [];
+  const failed: string[] = [];
+  for (const file of files) {
+    const xml = fs.readFileSync(path.join(results, file), 'utf8');
+    for (const m of xml.matchAll(
+      /<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure/g,
+    )) {
+      failed.push(`${m[2]!.split('.').at(-1)}: ${m[1]}`);
+    }
+  }
+  if (failed.length === 0 && run.exitCode !== 0) {
+    return [`(gradle failed: exit ${run.exitCode}${files.length ? '' : ', no test results'})`];
+  }
+  return failed.sort();
+}
+
+/** iOS's consumer pact tests (Docker swift); the failed test cases and their first assertion messages. */
+function iosFailures(): string[] {
+  const run = sh('node ios/run-swift.mjs test:pacts');
+  const failed = [
+    ...new Set([...run.output.matchAll(/Test Case '([^']+)' failed/g)].map((m) => m[1]!)),
+  ];
+  const errors = [...run.output.matchAll(/error: [^:]+ : (.+)/g)].map((m) => m[1]!.slice(0, 160));
+  if (failed.length === 0 && run.exitCode !== 0)
+    return [`(swift test failed: exit ${run.exitCode})`];
+  return [...failed.sort(), ...errors.slice(0, 3).map((e) => `  ${e}`)];
+}
+
 function applyEdit(text: string, edit: Edit): string {
   const matches =
     typeof edit.find === 'string'
@@ -215,17 +391,30 @@ function copyDir(from: string, to: string): void {
   fs.cpSync(from, to, { recursive: true });
 }
 
+const CONSUMERS = ['tv-web', 'vote-service', 'android', 'ios'] as const;
+type Consumer = (typeof CONSUMERS)[number];
+
 interface Result {
   id: string;
   title: string;
   drift: boolean;
   compat: boolean;
   compatLines: string[];
-  consumer: boolean;
-  pactsChanged: boolean;
+  /** Failed consumer pact tests, per consumer. */
+  consumers: Record<Consumer, string[]>;
+  /** Pact files the consumer tests rewrote differently: CI's "pacts are stale" step fails. */
+  stalePacts: string[];
+  /** contracts' pact checks (Pact V4 schema, files, provider states, same descriptions). */
+  pactChecks: string[];
   providerPact: string[];
   providerExamples: string[];
   others: string[];
+}
+
+function readPactDir(): Map<string, string> {
+  return new Map(
+    fs.readdirSync(PACTS_DIR).map((f) => [f, fs.readFileSync(path.join(PACTS_DIR, f), 'utf8')]),
+  );
 }
 
 function runMutation(mutation: Mutation, baseline: string, scratch: string): Result {
@@ -247,20 +436,31 @@ function runMutation(mutation: Mutation, baseline: string, scratch: string): Res
       )
       .map((l) => l.trim().replace(/\s+/g, ' '));
 
-    const pactsBefore = new Map(
-      fs.readdirSync(PACTS_DIR).map((f) => [f, fs.readFileSync(path.join(PACTS_DIR, f), 'utf8')]),
-    );
-    const consumer = jestFailures('tv-web', '-c jest.config.cjs test/contract', scratch);
-    const pactsChanged = [...pactsBefore].some(
-      ([f, text]) => fs.readFileSync(path.join(PACTS_DIR, f), 'utf8') !== text,
-    );
+    // Every consumer's pact tests, each rewriting its own pact files (as each CI job does).
+    const pactsBefore = readPactDir();
+    const consumers: Record<Consumer, string[]> = {
+      'tv-web': jestFailures('tv-web', '-c jest.config.cjs test/contract', scratch),
+      'vote-service': jestFailures('vote-service', 'test/contract/live-sim.pact.test.ts', scratch),
+      android: androidFailures(),
+      ios: iosFailures(),
+    };
+    const pactsAfter = readPactDir();
+    const stalePacts = [...new Set([...pactsBefore.keys(), ...pactsAfter.keys()])]
+      .filter((f) => pactsBefore.get(f) !== pactsAfter.get(f))
+      .sort();
 
+    // What the contracts CI job runs, on the pacts as the consumers just wrote them.
+    const pactChecks = jestFailures('contracts', 'test/pact-files.test.ts', scratch);
     const provider = [
-      ...jestFailures('live-sim', 'test/contract', scratch),
-      ...jestFailures('vote-service', 'test/contract', scratch),
+      ...jestFailures('live-sim', 'test/contract', scratch).map((t) => `live-sim: ${t}`),
+      ...jestFailures('vote-service', 'test/contract/provider.test.ts', scratch).map(
+        (t) => `vote-service: ${t}`,
+      ),
     ];
     const others = [
-      ...jestFailures('contracts', '', scratch).map((t) => `contracts: ${t}`),
+      ...jestFailures('contracts', '--testPathIgnorePatterns test/pact-files.test.ts', scratch).map(
+        (t) => `contracts: ${t}`,
+      ),
       ...jestFailures('live-sim', '--testPathIgnorePatterns test/contract', scratch).map(
         (t) => `live-sim: ${t}`,
       ),
@@ -279,9 +479,12 @@ function runMutation(mutation: Mutation, baseline: string, scratch: string): Res
       drift,
       compat: compat.exitCode !== 0,
       compatLines,
-      consumer: consumer.length > 0,
-      pactsChanged,
-      providerPact: provider.filter((t) => t.includes('honours the pact') || t.startsWith('(')),
+      consumers,
+      stalePacts,
+      pactChecks,
+      providerPact: provider.filter(
+        (t) => t.includes('honours the pact') || t.includes('verifies a pact') || t.includes(': ('),
+      ),
       providerExamples: provider.filter((t) => t.includes('produces the documented example')),
       others,
     };
@@ -291,22 +494,43 @@ function runMutation(mutation: Mutation, baseline: string, scratch: string): Res
 }
 
 function cell(caught: boolean): string {
-  return caught ? '**FAILS** (caught)' : 'passes';
+  return caught ? '**FAILS**' : 'passes';
+}
+
+/** "live-sim: tv-web, android" from the failed "honours the pact with <consumer>" tests. */
+function pactConsumers(failed: readonly string[]): string {
+  const by = new Map<string, string[]>();
+  for (const t of failed) {
+    const provider = t.split(':')[0]!;
+    const consumer = /honours the pact with (\S+)/.exec(t)?.[1] ?? t.slice(provider.length + 2);
+    by.set(provider, [...(by.get(provider) ?? []), consumer]);
+  }
+  return [...by].map(([p, c]) => `${p}: ${c.join(', ')}`).join('; ');
 }
 
 function render(results: readonly Result[]): string {
   const lines = [
-    '| Mutation | drift | compat | consumer pact (tv-web) | provider: Pact verification | provider: documented examples |',
-    '|---|---|---|---|---|---|',
-    ...results.map(
-      (r) =>
-        `| (${r.id}) ${r.title} | ${cell(r.drift)} | ${cell(r.compat)} | ${cell(r.consumer)}${r.pactsChanged ? ' (pact changed)' : ''} | ${cell(r.providerPact.length > 0)} | ${cell(r.providerExamples.length > 0)} |`,
-    ),
+    '| Mutation | drift | compat | consumer tests: tv-web / vote-service / android / ios | pacts stale | pact checks | provider: Pact verification | provider: documented examples |',
+    '|---|---|---|---|---|---|---|---|',
+    ...results.map((r) => {
+      const consumerCells = CONSUMERS.map((c) => cell(r.consumers[c].length > 0)).join(' / ');
+      const provider = r.providerPact.length
+        ? `**FAILS** (${pactConsumers(r.providerPact)})`
+        : 'passes';
+      return `| (${r.id}) ${r.title} | ${cell(r.drift)} | ${cell(r.compat)} | ${consumerCells} | ${r.stalePacts.length ? `**FAILS** (${r.stalePacts.join(', ')})` : 'passes'} | ${cell(r.pactChecks.length > 0)} | ${provider} | ${cell(r.providerExamples.length > 0)} |`;
+    }),
     '',
   ];
   for (const r of results) {
     lines.push(`### (${r.id}) ${r.title}`, '');
     lines.push(`- compat: ${r.compatLines.length ? r.compatLines.join('; ') : 'no findings'}`);
+    for (const c of CONSUMERS) {
+      lines.push(
+        `- consumer tests ${c}: ${r.consumers[c].length ? r.consumers[c].join('; ') : 'pass'}`,
+      );
+    }
+    lines.push(`- pacts changed: ${r.stalePacts.length ? r.stalePacts.join(', ') : 'none'}`);
+    lines.push(`- pact checks: ${r.pactChecks.length ? r.pactChecks.join('; ') : 'pass'}`);
     lines.push(
       `- provider Pact verification: ${r.providerPact.length ? r.providerPact.join('; ') : 'passes'}`,
     );
@@ -318,7 +542,32 @@ function render(results: readonly Result[]): string {
   return lines.join('\n');
 }
 
+function caught(r: Result): boolean {
+  return (
+    r.drift ||
+    r.compat ||
+    CONSUMERS.some((c) => r.consumers[c].length > 0) ||
+    r.stalePacts.length > 0 ||
+    r.pactChecks.length > 0 ||
+    r.providerPact.length > 0 ||
+    r.providerExamples.length > 0
+  );
+}
+
+/** `--only a,f2`: run only these mutations (for working on one row). */
+function selected(argv: readonly string[]): Mutation[] {
+  const at = argv.indexOf('--only');
+  if (at < 0) return MUTATIONS;
+  const ids = (argv[at + 1] ?? '').split(',').filter(Boolean);
+  const unknown = ids.filter((id) => !MUTATIONS.some((m) => m.id === id));
+  if (ids.length === 0 || unknown.length > 0) {
+    throw new Error(`--only takes mutation ids (${MUTATIONS.map((m) => m.id).join(', ')})`);
+  }
+  return MUTATIONS.filter((m) => ids.includes(m.id));
+}
+
 function main(): number {
+  const mutations = selected(process.argv.slice(2));
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'contract-mutations-'));
   const baseline = path.join(scratch, 'baseline');
   if (sh('npm run contracts:check').exitCode !== 0) {
@@ -337,7 +586,7 @@ function main(): number {
 
   const results: Result[] = [];
   try {
-    for (const mutation of MUTATIONS) {
+    for (const mutation of mutations) {
       console.log(`(${mutation.id}) ${mutation.title} ...`);
       try {
         results.push(runMutation(mutation, baseline, scratch));
@@ -364,10 +613,7 @@ function main(): number {
       : 'WARNING: contracts/schemas differs after restore.',
   );
   // Every mutation must be caught by at least one contract check.
-  const missed = results.filter(
-    (r) =>
-      !r.drift && !r.compat && !r.consumer && !r.providerPact.length && !r.providerExamples.length,
-  );
+  const missed = results.filter((r) => !caught(r));
   for (const r of missed) console.error(`(${r.id}) was not caught by any contract check.`);
   return missed.length === 0 && clean ? 0 : 1;
 }

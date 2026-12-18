@@ -82,3 +82,42 @@ Reading the table:
 - **A small verifier of our own instead of Pact's.** Not needed: Pact's verifier works with plain Node 24, handles V4 messages and HTTP in one run, and its matchers are the ones the consumer wrote.
 - **Pact only, no schemas.** Pacts cover what today's consumers read, not what the provider promises; the compatibility check and the strict/loose test need the full schemas.
 - **A single "server message" union schema per channel.** One file per message keeps the compat report readable and lets AsyncAPI reference each message on its own.
+
+## Phase 5B: every consumer in a pact (appended 2026-12-17)
+
+What changed against the decisions above (5A is left as written; where they differ, this section is current):
+
+- **Consumers.** Seven pacts in `contracts/pacts`, one per consumer and provider. vote-service is now a consumer of live-sim (`vote-service-live-sim.json`, 15 interactions, written by `vote-service/test/contract/live-sim.pact.test.ts` through the real `LiveSimLink`, `VoteEngine` and `HttpPollConfigSource`). Android writes its pacts with **Pact JVM 4.7.7** (`au.com.dius.pact:consumer`, pinned in `libs.versions.toml`); it works in the existing `:core` unit tests (JDK 21 in CI), so no fallback writer was needed. iOS has no Pact library that builds on Linux, so its pacts come from **our own V4 writer** in MatchdayTestKit (`PactWriter.swift`), with its own tests (`PactWriterTests`). Every pact is checked by `contracts/test/pact-files.test.ts`: the **PactFlow V4 schema**, vendored byte for byte in `contracts/vendor` (SHA-256 checked) with **two documented, tested patches** (`contentTypeHint` optional, `transport` allowed on HTTP interactions, both as the V4 specification and Pact JVM have them); every provider state in the registry `contracts/provider-states.yaml`; and the same description meaning the same state across pacts. Each provider's verifier also requires a pact from every expected consumer and sets up every registered state.
+- **Reproducible pacts.** Each platform's tests rewrite only their own pacts. Every CI job that runs consumer tests ends with `contracts/check-pacts-fresh.sh`, which fails the job if `contracts/pacts` differs from the commit (untracked files included). This replaces decision 10's "no CI job yet".
+- **The `contracts` CI job.** Ubuntu, Node 24, checkout with `fetch-depth: 0` (compat needs the base commit). It runs `contracts:check`; compat against `origin/<base branch>` on pull requests, and on a push to main against `github.event.before` (the commit before the push), skipped only when that is the all-zeros SHA (the push that creates main, with no earlier commit to compare); the schema and pact file tests; and both providers' verification of all seven pacts. It has no path filter, so a change to only a pact or a schema runs it. On failure it uploads the verifier output. plan-check does not depend on it.
+
+### Mutation table, 5B
+
+Run twice on 2026-12-17 with `npm run contracts:mutations -- --only …` in batches of three rows; both runs gave the same table. The provider verification column lists the consumer relationships that failed. Consumer tests are tv-web, vote-service, Android and iOS; where no consumer is named, all of them passed and every pact stayed byte-identical.
+
+| Mutation | drift | compat | consumer tests | pacts stale | pact checks | provider Pact verification | documented examples |
+|---|---|---|---|---|---|---|---|
+| (a) live-sim `poll_id` → `pollId` in poll_open | **fails** | **fails** | pass | no | pass | **fails**: live-sim (android, ios, tv-web, vote-service); vote-service (android, ios, tv-web) | **fails** |
+| (b) vote-service `counts` → `votes` in tally | **fails** | **fails** | pass | no | pass | **fails**: vote-service (android, ios, tv-web) | **fails** |
+| (c) live-sim new event type `goal_disallowed` | **fails** | **fails** | pass | no | pass | pass | pass |
+| (d) live-sim `scorer` required in goal | **fails** | **fails** | pass | no | pass | pass | pass |
+| (e) vote-service drops `final` from the last tally | pass | pass | pass | no | pass | pass | **fails** |
+| (f) Android decoder reads `pollId` | pass | pass | **fails**: android | **yes**: `android-live-sim.json` | **fails** | pass | pass |
+| (g) iOS decoder reads `pollId` | pass | pass | **fails**: ios | **yes**: `ios-live-sim.json` | **fails** | pass | pass |
+| (h) live-sim removes `run` from `resumed` | **fails** | **fails** | pass | no | pass | **fails**: live-sim (android, ios, tv-web, vote-service) | **fails** |
+| (i) vote-service drops `option_id` from the 409 `already_voted` body | **fails** | **fails** | pass | no | pass | **fails**: vote-service (android, ios, tv-web) | **fails** |
+| (j) vote-service `poll_id` → `pollId` in poll_state, bumped to 2.0.0 with a changelog section and updated examples | **fails** | pass (major bump) | pass | no | pass | **fails**: vote-service (android, ios, tv-web) | pass |
+
+Reading it:
+
+- **(a) closes the 5A gap.** vote-service's break used to show only in an example check; it now fails provider verification of the vote-service → live-sim pact, and because vote-service no longer opens the poll, vote-service's own verification for android, ios and tv-web fails as well.
+- **(j) is the point of keeping compat and Pact apart.** A correctly versioned breaking change passes compat, which checks the version, and still fails every consumer that reads the renamed field. A version bump records a break; it does not make it safe to deploy.
+- **(f) and (g)** fail on the consumer side: the decoder test fails against the old interaction, and a decoder change that rewrites its pact leaves a stale pact, which the stale check fails in CI.
+- **(c), (d) and (e) show what pacts do not catch, by design.** The consumers are loose: they ignore unknown event types, do not need `scorer` and do not read `final`. A new event type, a newly required field or an unread field is caught only by drift, compat and the documented examples.
+- **Running the table.** The first full run, all rows in one process, was killed by the system for low memory during row (a): every row runs Jest, Gradle and a Swift build in Docker. The runner restores files in `finally` blocks, which do not run when the process is killed, so row (a)'s edits stayed in the tree; they were restored by hand with `git checkout` and checked against the runner's pact backup and `contracts:check`. **A restore of leftovers from a killed run is not built yet.** The runner refuses to start when `contracts:check` fails, which catches leftover provider schema edits but not leftover decoder, scenario or test edits. Until it is built: run in batches (`--only a,b,c`) and run `git status` after an interrupted run.
+
+### Limits, 5B
+
+- Pacts do not catch (c), (d) or (e), as above.
+- No broker and no can-i-deploy: pacts are committed files verified against the working tree, with no deployed versions to compare (not-tested.md).
+- Contracts cover the shape of messages and responses, not ordering, timing or behaviour (for example, that poll_close follows poll_open or when a tally is pushed); those remain with the scenario, end-to-end and chaos tests.

@@ -14,6 +14,8 @@
  */
 import {
   checkExample,
+  EXPECTED_CONSUMERS,
+  exampleStates,
   pactsFor,
   providerExamples,
   SchemaValidator,
@@ -172,9 +174,17 @@ describe('vote-service as a contract provider', () => {
 
   const pacts = pactsFor('vote-service');
 
-  test('there is at least one consumer pact to verify (tv-web)', () => {
-    expect(pacts.map((p) => p.consumer)).toContain('tv-web');
+  test('verifies a pact from every consumer of vote-service (contracts/src/pact-files.ts)', () => {
+    expect(pacts.map((p) => p.consumer)).toEqual(EXPECTED_CONSUMERS['vote-service']);
   });
+
+  // contracts/provider-states.yaml: every state a pact or an example may name is one this provider can set up.
+  test.each(exampleStates('vote-service').map((s) => [s.name, s] as const))(
+    'sets up the provider state "%s"',
+    async (_name, state) => {
+      await expect(subject.setUp(state)).resolves.toBeUndefined();
+    },
+  );
 
   test.each(pacts.map((p) => [p.consumer, p] as const))(
     'honours the pact with %s (Pact verifier, real HTTP answers and pushed messages)',

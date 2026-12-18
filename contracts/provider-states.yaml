@@ -1,0 +1,45 @@
+# Every provider state a consumer pact or a worked example may name, per
+# provider (ADR 0013, phase 5B). One list, so a state means the same thing in
+# every pact (tv-web, vote-service, android, ios) and in the AsyncAPI and HTTP
+# examples.
+#
+# - contracts tests: every state a pact or an example names is listed here,
+#   with exactly the params listed here; every state listed here is used.
+# - provider tests (live-sim/test/contract, vote-service/test/contract): the
+#   provider sets up every state listed here, with the example params.
+#
+# params: name -> an example value (the provider test uses it).
+live-sim:
+  full-match-demo is loaded:
+    description: A fresh run of full-match-demo at t+0, nothing emitted yet.
+  the half-time poll of full-match-demo is open:
+    description: full-match-demo at 46:00 virtual, the half-time poll (poll-half-time) just opened (seq 6).
+  full-match-demo has a new run and the client was on the previous one:
+    description: The client asks to resume a run that is not the current one, so it gets a snapshot with reset.
+  full-match-demo has emitted events up to the first goal:
+    description: The client applied seq 1 (kick-off) of the current run and resumes; the goal (seq 2) follows.
+  full-match-demo emits an event:
+    description: The whole match is played; the engine emits every event type at least once.
+    params:
+      type: goal
+vote-service:
+  poll-1 opens:
+    description: VOTE-003 is loaded; live-sim opens poll-1 while the client is connected.
+  poll-1 is open:
+    description: poll-1 is open and nobody has voted.
+  a vote is accepted in poll-1:
+    description: poll-1 is open; a member votes while the client is connected.
+    params:
+      option_id: option-a
+  poll-1 is open and a member voted:
+    description: poll-1 is open and the member voted once, with this key.
+    params:
+      member_id: member-a
+      option_id: option-a
+      idempotency_key: member-a.poll-1.0f3c9a7e
+  poll-1 closes after a vote:
+    description: poll-1 is open with one vote; live-sim closes it while the client is connected.
+    params:
+      option_id: option-a
+  poll-1 is closed:
+    description: poll-1 opened and closed with no votes.
