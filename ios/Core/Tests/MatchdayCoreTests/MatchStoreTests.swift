@@ -385,6 +385,15 @@ final class MatchStoreTests: XCTestCase {
     XCTAssertEqual(env.ui.poll?.countdown, "0:28")
   }
 
+  /// Phase 7B: the debug hook testhook-clock shows this, so a UI test can wait until the app has the current time.
+  func test_R07_serverNowIsTheTimeTheStoreDrawsWith() {
+    let env = StoreEnv().pollOpened()
+    XCTAssertEqual(env.store.serverNowMs, 0)
+    env.http.timeBody = #"{"virtual_ms":2000,"running":false,"mode":"manual"}"#
+    env.time.advance(MatchStore.timeSyncMs)
+    XCTAssertEqual(env.store.serverNowMs, 2000)
+  }
+
   func test_R05_realtimeModeCountsDownBetweenSamplesWithTheMonotonicClock() {
     let env = StoreEnv().pollOpened()
     env.http.timeBody = #"{"virtual_ms":0,"running":true,"mode":"realtime"}"#
@@ -494,5 +503,75 @@ final class MatchStoreTests: XCTestCase {
     env.time.run()
     XCTAssertEqual(env.time.pending, 0)
     XCTAssertEqual(env.http.count(endingWith: "/time"), 1)
+  }
+}
+
+// MARK: overlay v2 flips (R-07, R-06; docs/adr/0015; port of android/core MatchStoreTest)
+
+private func overlayFlip(_ seq: Int, _ on: Bool) -> String {
+  Msg.event(event(seq, "flag_change", ["name": .string(overlayV2Flag), "enabled": .bool(on)]))
+}
+
+private func withoutVersion(_ ui: UiState) -> UiState {
+  var copy = ui
+  copy.overlayVersion = 1
+  return copy
+}
+
+final class MatchStoreOverlayTests: XCTestCase {
+  func test_R07_R06_overlayV2FlipsMidAdBreakAndMidPollKeepTheAdThePollFocusAndTheAnnouncer() {
+    let env = StoreEnv()
+    env.connect(snapshotJson(flags: ["polls.enabled": true, overlayV2Flag: false]))
+    XCTAssertEqual(env.ui.overlayVersion, 1)
+    let start = env.ui
+
+    // PARITY-001 seq 1: v1 -> v2 mid ad break. Only the version changes.
+    env.sendLive(overlayFlip(1, true))
+    env.paint()
+    XCTAssertEqual(env.ui.overlayVersion, 2)
+    XCTAssertEqual(withoutVersion(env.ui), start)
+
+    // seq 2: the kill switch: exactly the state before the first flip.
+    env.sendLive(overlayFlip(2, false))
+    env.paint()
+    XCTAssertEqual(env.ui, start)
+
+    // seq 3 and 4, same tick: the ad ends and the poll waiting behind it opens.
+    env.sendLive(
+      Msg.event(event(3, "ad_break_end")),
+      Msg.event(event(4, "poll_open", ["poll_id": "poll-1"])))
+    env.paint()
+    XCTAssertEqual(env.ui.focus, optionA)
+    XCTAssertEqual(env.ui.announcement, "Poll open: Who will score next?")
+    let open = env.ui
+
+    // seq 5: v1 -> v2 with the poll open and focused.
+    env.sendLive(overlayFlip(5, true))
+    env.paint()
+    XCTAssertEqual(withoutVersion(env.ui), open)
+
+    XCTAssertFalse(env.states.contains { $0.adVisible && $0.poll != nil })
+    var focuses: [String] = []
+    for s in env.states where focuses.last != s.focus { focuses.append(s.focus) }
+    XCTAssertEqual(focuses, [FocusPlan.fallback, optionA], "focus moved exactly once")
+    var announcements: [String] = []
+    for s in env.states where announcements.last != s.announcement { announcements.append(s.announcement) }
+    XCTAssertEqual(announcements, ["", "Poll open: Who will score next?"], "announced once")
+    XCTAssertTrue(env.http.votePosts().isEmpty, "a flip sends no vote")
+  }
+
+  func test_R07_aVoteInFlightSurvivesAFlip() {
+    let env = StoreEnv().pollOpened()
+    env.store.activate(optionB)
+    env.paint()
+    let sending = env.ui
+    XCTAssertEqual(sending.poll?.voteStatus, "Vote sent")
+    env.sendLive(overlayFlip(3, true))
+    env.paint()
+    XCTAssertEqual(env.ui.overlayVersion, 2)
+    XCTAssertEqual(withoutVersion(env.ui), sending, "the same screen, the vote still in flight")
+    env.time.run()
+    env.paint()
+    XCTAssertEqual(env.http.votePosts().count, 1, "one vote request, never a second")
   }
 }

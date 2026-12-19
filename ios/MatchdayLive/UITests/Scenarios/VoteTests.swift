@@ -115,7 +115,15 @@ final class VoteTests: MatchdayUITestCase {
   }
 
   func test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds() throws {
-    let s = try start(Env.pollDuringAd)
+    try pollOpenedDuringAdBreakStaysHidden(.v1)
+  }
+
+  func test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2() throws {
+    try pollOpenedDuringAdBreakStaysHidden(.v2)
+  }
+
+  private func pollOpenedDuringAdBreakStaysHidden(_ overlay: Overlay) throws {
+    let s = try start(Env.pollDuringAd, overlay: overlay, traced: Traced(scenario: "VOTE-005"))
     XCTAssertTrue(exists("ad-overlay"), "ad-overlay is visible at scenario start")
 
     // t+0ms poll_open (seq 1) while the ad break plays

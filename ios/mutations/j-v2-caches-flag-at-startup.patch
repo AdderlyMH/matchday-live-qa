@@ -1,0 +1,21 @@
+Mutation j (overlay v2, R-07 row e): v2 caches the flag at startup: the first overlay version read is kept for the life of the process.
+Apply with ios/scripts/apply-mutation.sh j (CI: Actions > CI > Run workflow, ios_mutation = j).
+
+--- a/ios/Core/Sources/MatchdayCore/OverlayV2.swift
++++ b/ios/Core/Sources/MatchdayCore/OverlayV2.swift
+@@ -16,7 +16,14 @@
+ /// The overlay version for `flags`: 2 only when overlay.v2 is exactly true;
+ /// missing or false means v1 (a non-boolean value never reaches the flags,
+ /// Messages drops it). Called on every derivation, never cached (R-06).
+-public func overlayVersion(_ flags: [String: Bool]) -> Int { flags[overlayV2Flag] == true ? 2 : 1 }
++nonisolated(unsafe) private var startupVersion: Int?
++
++public func overlayVersion(_ flags: [String: Bool]) -> Int {
++  if let startupVersion { return startupVersion }
++  let version = flags[overlayV2Flag] == true ? 2 : 1
++  startupVersion = version
++  return version
++}
+ 
+ /// What v2 puts over the player: exactly one layer, or none.
+ public enum OverlayLayer: Sendable, Equatable {

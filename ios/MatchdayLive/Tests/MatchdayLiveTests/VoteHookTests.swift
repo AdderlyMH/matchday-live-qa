@@ -248,6 +248,13 @@
       XCTAssertTrue(votes.first?["error"] is NSNull, json)
     }
 
+    /// Phase 7B: the parity trace names a vote request by its path (R-07, docs/adr/0015).
+    func test_R07_theVotesJsonGivesEachRequestsPath() throws {
+      let status = StatusBox()
+      wait(for: [send(voteRequest(key: "member-a.poll-1.k1"), session(), into: status)], timeout: 10)
+      XCTAssertEqual(try votesIn(hook.votesJSON).first?["path"] as? String, "/polls/poll-1/votes")
+    }
+
     func test_R03_aLostAnswerAndAReplayedRetryShowAsTwoAttemptsWithOneKey() throws {
       let attempts = Counter()
       hook.reset { request, deliver in

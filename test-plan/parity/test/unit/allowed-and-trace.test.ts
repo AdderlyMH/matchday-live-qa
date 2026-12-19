@@ -10,11 +10,13 @@ const parse = (differences: unknown[]) =>
   parseAllowedDifferences(stringify({ differences }), 'allowed.yaml');
 
 describe('allowed-differences.yaml', () => {
-  test('R-07: the committed file is valid, names its approver, and allows exactly AD-001 and AD-002', () => {
+  test('R-07: the committed file is valid, names its approver, and allows exactly AD-001 to AD-004, each for its platform', () => {
     const list = parseAllowedDifferences(readFileSync(REAL_FILE, 'utf8'), REAL_FILE);
-    expect(list.map((d) => [d.id, d.field])).toEqual([
-      ['AD-001', 'overlayVersion'],
-      ['AD-002', 'elements.path'],
+    expect(list.map((d) => [d.id, d.platform, d.field])).toEqual([
+      ['AD-001', 'tv-web', 'overlayVersion'],
+      ['AD-002', 'tv-web', 'elements.path'],
+      ['AD-003', 'android', 'overlayVersion'],
+      ['AD-004', 'ios', 'overlayVersion'],
     ]);
     for (const d of list) expect(d.approved_by).toBe('portfolio author');
   });

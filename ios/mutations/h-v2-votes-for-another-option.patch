@@ -1,0 +1,14 @@
+Mutation h (overlay v2, R-07 row c): v2 sends a different vote request: every choice votes for option-a.
+Apply with ios/scripts/apply-mutation.sh h (CI: Actions > CI > Run workflow, ios_mutation = h).
+
+--- a/ios/MatchdayLive/Sources/App/OverlayV2Views.swift
++++ b/ios/MatchdayLive/Sources/App/OverlayV2Views.swift
+@@ -132,7 +132,7 @@
+     HStack(spacing: 12) {
+       if row.selectable {
+         CardButton(id: row.id, text: row.buttonText, chosen: row.chosen, minHeight: minTarget, focus: focus) {
+-          onActivate(row.id)
++          onActivate(ElementIds.pollOption("option-a"))
+         }
+       } else {
+         Text(row.buttonText)

@@ -6,6 +6,7 @@ risks: [R-11]
 platforms: [tv-web, android, ios]
 live_sim_scenario: vote-003-poll-on-ad-break-end.yaml
 parity_flags: [overlay.v2] # also runs with the player overlay rewrite on (migration parity, R-07)
+parity_platforms: [tv-web, android, ios] # the mobile subset (CI time on the emulator and macOS, ADR 0015)
 
 preconditions:
   - live-sim has vote-003-poll-on-ad-break-end loaded and vote-service follows that run (POST /control/wait-for-seq { seq 0, min_run }).

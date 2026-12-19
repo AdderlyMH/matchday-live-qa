@@ -21,6 +21,33 @@ class StackClientTest {
     }
 
     @Test
+    fun `R-07 load with flags sets them at load, so a parity run needs no flag_change`() {
+        val (server, client) = stack { 200 to """{"snapshot":{"run":8,"last_seq":0}}""" }
+        server.use {
+            assertEquals(8, client.load("vote-003-poll-on-ad-break-end", mapOf("overlay.v2" to true)))
+            assertEquals(
+                Seen("POST", "/control/load", """{"scenario":"vote-003-poll-on-ad-break-end","flags":{"overlay.v2":true}}"""),
+                server.seen.single(),
+            )
+        }
+    }
+
+    @Test
+    fun `R-07 setFlag returns the seq of the flag_change live-sim emitted`() {
+        val (server, client) = stack { 200 to """{"event":{"id":"evt-0003","seq":3,"at":5000,"type":"flag_change","payload":{}}}""" }
+        server.use { assertEquals(3, client.setFlag("polls.enabled", false)) }
+    }
+
+    @Test
+    fun `R-07 tallyVersion reads the poll's tally version from vote-service`() {
+        val (server, client) = stack { 200 to """{"id":"poll-1","state":"open","counts":{},"total":0,"version":4}""" }
+        server.use {
+            assertEquals(4, client.tallyVersion("poll-1"))
+            assertEquals(Seen("GET", "/vote/polls/poll-1", ""), server.seen.single())
+        }
+    }
+
+    @Test
     fun `R-02 load returns a wall-clock run id beyond 32 bits exactly, and waitForSeq sends it back`() {
         // live-sim's run ids are wall-clock ms (docs/adr/0014): 13 digits.
         val (server, client) =

@@ -37,3 +37,37 @@ differences:
       The rewrite's single root: one place that owns which layer is up
       (ad cover or poll panel, never both, by construction).
     approved_by: portfolio author
+
+  # Phase 7B: Android and iOS. Each platform's traces are compared on their
+  # own (npm run parity -- --platform android | ios), so an entry applies to
+  # one platform and must be seen in that platform's full run.
+  - id: AD-003
+    platform: android
+    field: overlayVersion
+    v1: '1'
+    v2: '2'
+    what: >
+      app-root carries the overlay version in a custom semantics property
+      (OverlayVersionKey, "MatchdayOverlayVersion"): 1 with the classic overlay,
+      2 with the rewrite. Test APIs read it; accessibility services never get
+      it, so TalkBack reads nothing new.
+    why: >
+      Tells the two runs apart in traces and failure artifacts (the frame
+      recorder logs the drawn overlay per frame), and lets PARITY-001 see
+      each swap.
+    approved_by: portfolio author
+
+  - id: AD-004
+    platform: ios
+    field: overlayVersion
+    v1: '1'
+    v2: '2'
+    what: >
+      The debug-only hook element testhook-overlay (Debug builds launched with
+      -MATCHDAY_TEST_HOOKS, never in a release build) shows the overlay
+      version: 1 with the classic overlay, 2 with the rewrite. app-root and
+      every shared element are unchanged; VoiceOver reads nothing new.
+    why: >
+      Tells the two runs apart in traces and result attachments, and lets
+      PARITY-001 see each swap.
+    approved_by: portfolio author

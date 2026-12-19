@@ -1,0 +1,14 @@
+Mutation i (overlay v2, R-07 row d): v2 forgets the "ad" player-state text (its table maps the ad cover to "playing").
+Apply with ios/scripts/apply-mutation.sh i (CI: Actions > CI > Run workflow, ios_mutation = i).
+
+--- a/ios/Core/Sources/MatchdayCore/OverlayV2.swift
++++ b/ios/Core/Sources/MatchdayCore/OverlayV2.swift
+@@ -33,7 +33,7 @@
+ }
+ 
+ /// v2's player-state text for each layer: the ad cover means the ad is playing.
+-public let playerStateText: [Bool: String] = [true: playerAd, false: playerPlaying]
++public let playerStateText: [Bool: String] = [true: playerPlaying, false: playerPlaying]
+ 
+ /// The overlay's share of a UiState.
+ struct OverlayParts {

@@ -4,8 +4,11 @@
 //    afterwards, also on failure);
 // 2. runs gradlew connectedDebugAndroidTest (extra arguments are passed on,
 //    for example -Pandroid.testInstrumentationRunnerArguments.class=<class>);
-// 3. copies the JUnit XML to reports/junit/android/ (plan-check reads it) and
-//    the failure artifacts to reports/android/failures/.
+// 3. copies the JUnit XML to reports/junit/android/ (plan-check reads it),
+//    the failure artifacts to reports/android/failures/ and the parity traces
+//    (phase 7B) to reports/parity/android/ (npm run parity -- --platform android).
+//    Both come off the device the same way: written to TestStorage by the
+//    tests, pulled by AGP into connected_android_test_additional_output.
 // Needs: the Compose stack (npm run compose:up) and the network switch
 // (npm run net-switch). See android/README.md.
 import { spawnSync } from 'node:child_process';
@@ -25,6 +28,10 @@ function adbShell(...args) {
   if (result.status !== 0) throw new Error(`adb shell ${args.join(' ')} failed: ${result.stderr || result.error}`);
   return result.stdout.trim();
 }
+
+// TestStorage output (failure artifacts, parity traces) of THIS run only: an old trace must never be paired with a new one.
+const extra = join(android, 'app', 'build', 'outputs', 'connected_android_test_additional_output', 'debugAndroidTest', 'connected');
+rmSync(extra, { recursive: true, force: true });
 
 const saved = Object.fromEntries(SCALES.map((s) => [s, adbShell('settings', 'get', 'global', s)]));
 let status;
@@ -59,15 +66,20 @@ try {
   for (const f of xml) cpSync(join(results, f), join(junitOut, f.replace(/[^A-Za-z0-9._-]+/g, '_')));
   console.log(`JUnit XML: ${xml.length} file(s) -> ${junitOut}`);
 
-  const extra = join(android, 'app', 'build', 'outputs', 'connected_android_test_additional_output', 'debugAndroidTest', 'connected');
   const failuresOut = join(root, 'reports', 'android', 'failures');
+  const parityOut = join(root, 'reports', 'parity', 'android');
   rmSync(failuresOut, { recursive: true, force: true });
+  rmSync(parityOut, { recursive: true, force: true });
   if (existsSync(extra)) {
     for (const device of readdirSync(extra)) {
       const dir = join(extra, device, 'failures');
       if (existsSync(dir)) cpSync(dir, failuresOut, { recursive: true });
+      const traces = join(extra, device, 'parity');
+      if (existsSync(traces)) cpSync(traces, parityOut, { recursive: true });
     }
   }
+  const traced = existsSync(parityOut) ? readdirSync(parityOut).filter((f) => f.endsWith('.json')) : [];
+  console.log(`parity traces: ${traced.length} file(s) -> ${parityOut}`);
   const failed = existsSync(failuresOut) ? readdirSync(failuresOut) : [];
   console.log(failed.length ? `failure artifacts: ${failuresOut} (${failed.join(', ')})` : 'no failure artifacts');
 }

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       ios_mutation:
-        description: 'iOS mutation to apply before the UI tests (a, b, c, d or e; see ios/mutations/). Empty: none.'
+        description: 'iOS mutation to apply before the UI tests (a to e, or f to k for overlay v2; see ios/mutations/). Empty: none.'
         type: string
         required: false
         default: ''
@@ -433,6 +433,24 @@ jobs:
           overwrite: true
           retention-days: 14
 
+      # Phase 7B (docs/adr/0015): VOTE-003 [a]/[b], VOTE-005, FOCUS-001,
+      # FLAG-001 and PARITY-001 ran with overlay v1 and v2 and wrote parity
+      # traces, which run-instrumented.mjs copied to reports/parity/android.
+      # Also after a failed test step: the traces show where the versions parted.
+      - name: Migration parity on Android (overlay v1 against v2)
+        if: ${{ !cancelled() }}
+        run: npm run parity -- --platform android
+
+      - name: Upload Android parity traces
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-android
+          path: reports/parity/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
       - name: Dump stack logs
         if: ${{ failure() }}
         run: docker compose logs --no-color --timestamps
@@ -747,7 +765,7 @@ jobs:
       - name: Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)
         run: >-
           npm run build --workspace live-sim --workspace vote-service
-          --workspace @matchday/net-switch --workspace @matchday/xcresult-to-junit
+          --workspace @matchday/net-switch --workspace @matchday/xcresult-to-junit --workspace @matchday/parity
 
       # The environment of docker-compose.yml and the Dockerfiles (CMD node
       # dist/main.js from the workspace folder, NODE_ENV=production), except
@@ -852,6 +870,22 @@ jobs:
           node tools/xcresult-to-junit/dist/main.js bundle "$bundle" reports/junit/ios \
             --raw-dir reports/ios-e2e/xcresult-json --strict
 
+      # Phase 7B (docs/adr/0015): the UI tests attached a parity trace per run of
+      # the subset (VOTE-003 [a]/[b], VOTE-005, FOCUS-001, FLAG-001, PARITY-001,
+      # each with overlay v1 and v2). Next to the JUnit step: export the
+      # attachments and write the traces to reports/parity/ios, then compare.
+      # The comparer also runs on a mutation run (ios_mutation f to k), so its
+      # column of the mutation table comes from the same run.
+      - name: Parity traces from the result bundle (reports/parity/ios)
+        if: ${{ always() }}
+        run: >-
+          node tools/xcresult-to-junit/dist/main.js parity reports/ios-e2e/MatchdayLiveUITests.xcresult
+          reports/parity/ios --export-dir reports/ios-e2e/attachments
+
+      - name: Migration parity on iOS (overlay v1 against v2)
+        if: ${{ !cancelled() }}
+        run: node test-plan/parity/dist/cli.js --platform ios
+
       - name: Stop the services
         if: ${{ always() }}
         run: |
@@ -878,6 +912,16 @@ jobs:
         with:
           name: ios-failures
           path: reports/ios-e2e/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+      - name: Upload iOS parity traces
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-ios
+          path: reports/parity/
           if-no-files-found: warn
           overwrite: true
           retention-days: 14
@@ -944,6 +988,76 @@ jobs:
         with:
           name: plan-check-reports
           path: reports/plan-check/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 14
+
+  # Phase 7B (docs/adr/0015): the parity comparer over the traces of all three
+  # platforms in one place, one result per platform in the job summary. Each
+  # e2e job compares its own traces too (so a mutation run shows the comparer's
+  # verdict); this job is where the three are read side by side. A platform
+  # whose traces are missing fails it. plan-check's inputs are unchanged.
+  parity:
+    name: Migration parity (tv-web, android and ios traces)
+    runs-on: ubuntu-latest
+    needs: [e2e-tv-web, android-e2e, ios-e2e]
+    if: ${{ always() && github.event_name != 'workflow_dispatch' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+
+      # A missing artifact leaves its platform's folder missing, and the
+      # comparer then fails for that platform (exit 2, "no trace folder").
+      - name: Download tv-web parity traces
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: parity-traces
+          path: reports/parity
+
+      - name: Download android parity traces
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: parity-android
+          path: reports/parity
+
+      - name: Download ios parity traces
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: parity-ios
+          path: reports/parity
+
+      - name: Compare each platform (summary per platform)
+        run: |
+          npm run build --workspace @matchday/parity --silent
+          status=0
+          for platform in tv-web android ios; do
+            echo "== $platform"
+            if ! node test-plan/parity/dist/cli.js --platform "$platform" --out reports/parity-all; then
+              status=1
+              echo "**$platform**: parity failed or its traces are missing (see the job log)." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          exit $status
+
+      - name: Upload the parity results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: parity-results
+          path: reports/parity-all/
           if-no-files-found: warn
           overwrite: true
           retention-days: 14

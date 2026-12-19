@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.matchday.live.MatchViewModel
 import org.matchday.live.core.ElementIds
 import org.matchday.live.core.UiState
+import org.matchday.live.ui.overlay.v2.layeredOverlay
 
 /** Minimum touch target (Material and WCAG 2.5.8 guidance); every control is at least this tall. */
 private val TouchTarget = 56.dp
@@ -73,7 +76,7 @@ fun MatchScreen(viewModel: MatchViewModel) {
 }
 
 /** Remembers one FocusRequester per shared element id, so FocusPlan's target can be focused by id. */
-private class FocusTargets {
+internal class FocusTargets {
     private val requesters = HashMap<String, FocusRequester>()
 
     fun of(id: String): FocusRequester = requesters.getOrPut(id) { FocusRequester() }
@@ -93,8 +96,26 @@ fun MatchContent(
 ) {
     val model = ScreenModel.from(ui)
     val targets = remember { FocusTargets() }
-    val focusKey = model.focus to (model.poll?.resultsLabel != null) to (model.poll != null)
+    val focusKey = model.focus to (model.poll?.resultsLabel != null) to (model.poll != null) to model.overlayVersion
     LaunchedEffect(focusKey) { targets.request(model.focus) }
+    // A flip of overlay.v2 swaps the overlay's elements. When focus was on
+    // one of them, it goes to the new element with the same id in the same
+    // frame, before anything is drawn (R-07, docs/adr/0015). Never runs while
+    // the flag stays put, so v1 alone behaves exactly as before.
+    val drawnVersion = remember { intArrayOf(model.overlayVersion) }
+    SideEffect {
+        if (drawnVersion[0] != model.overlayVersion) {
+            drawnVersion[0] = model.overlayVersion
+            targets.request(model.focus)
+        }
+    }
+    // The overlay version is read on every frame from the screen model, never remembered.
+    val overlay =
+        if (model.overlayVersion == 2) {
+            layeredOverlay(model, targets, onActivate, onFocused)
+        } else {
+            classicOverlay(model, targets, onActivate, onFocused)
+        }
 
     Column(
         modifier =
@@ -102,16 +123,18 @@ fun MatchContent(
                 .fillMaxSize()
                 .background(Palette.Background)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .semantics { testTagsAsResourceId = true }
-                .testTag(ElementIds.APP_ROOT)
+                .semantics {
+                    testTagsAsResourceId = true
+                    overlayVersion = model.overlayVersion
+                }.testTag(ElementIds.APP_ROOT)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        model.banner?.let { ConnectionBanner(it) }
+        overlay.banner?.invoke()
         ScoreBar(model)
-        PlayerSurface(model)
+        PlayerSurface(model, overlay.cover)
         PollAndFeed(
-            poll = model.poll?.let { poll -> { PollPanel(poll, targets, onActivate, onFocused) } },
+            poll = overlay.card,
             feed = { FeedList(model, targets, onFocused, Modifier.fillMaxSize()) },
             modifier = Modifier.weight(1f),
         )
@@ -231,8 +254,36 @@ private fun ScoreBar(model: ScreenModel) {
     }
 }
 
+/**
+ * What an overlay puts on the screen, as three slots: the banner above the
+ * score bar, the cover over the player, the poll card above the feed. Each is
+ * null when absent. v1 fills them from the screen model's fields
+ * ([classicOverlay]); v2 from one layer decision (overlay/v2/LayeredOverlay).
+ */
+internal class OverlaySlots(
+    val banner: (@Composable () -> Unit)?,
+    val cover: (@Composable BoxScope.() -> Unit)?,
+    val card: (@Composable () -> Unit)?,
+)
+
+/** v1, the classic overlay: unchanged since phase 3, only moved into slots. */
+private fun classicOverlay(
+    model: ScreenModel,
+    targets: FocusTargets,
+    onActivate: (String) -> Unit,
+    onFocused: (String) -> Unit,
+): OverlaySlots =
+    OverlaySlots(
+        banner = model.banner?.let { text -> { ConnectionBanner(text) } },
+        cover = model.adOverlay?.let { text -> { AdOverlay(text) } },
+        card = model.poll?.let { poll -> { PollPanel(poll, targets, onActivate, onFocused) } },
+    )
+
 @Composable
-private fun PlayerSurface(model: ScreenModel) {
+private fun PlayerSurface(
+    model: ScreenModel,
+    cover: (@Composable BoxScope.() -> Unit)?,
+) {
     Box(
         modifier =
             Modifier
@@ -257,24 +308,27 @@ private fun PlayerSurface(model: ScreenModel) {
             fontSize = 20.sp,
             modifier = Modifier.align(Alignment.Center),
         )
-        model.adOverlay?.let { text ->
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .background(Palette.Accent, CardShape)
-                        .testTag(ElementIds.AD_OVERLAY),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text,
-                    color = Palette.OnAccent,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
+        cover?.invoke(this)
+    }
+}
+
+@Composable
+private fun BoxScope.AdOverlay(text: String) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(Palette.Accent, CardShape)
+                .testTag(ElementIds.AD_OVERLAY),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            color = Palette.OnAccent,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(16.dp),
+        )
     }
 }
 

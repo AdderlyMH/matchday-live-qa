@@ -140,6 +140,34 @@
       XCTAssertEqual(recorder.violationsValue, "0")
     }
 
+    /// Phase 7B, the first macOS run: PARITY-001 read ["-", "ad", "poll"] and
+    /// failed "the ad until the poll". The "-" is the app before its first
+    /// snapshot (connecting, nothing to show), not a frame of the show. The
+    /// ready timeline starts with the first ready frame, as I2 does, so "the
+    /// ad on every frame until the poll" is checked from the show's first frame.
+    func test_R07_theReadyTimelineStartsWithTheFirstFrameOfTheShow() throws {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(connected: false), focused: nil)  // launching: "-"
+      recorder.record(screen: screen(connected: false), focused: nil)
+      recorder.record(screen: screen(ad: true), focused: "feed-list")  // the snapshot: ready, the ad
+      recorder.record(screen: screen(ad: true), focused: "feed-list")  // a flip: the same screen
+      recorder.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      XCTAssertEqual(recorder.timeline(.adAndPoll), ["-", "ad", "poll"], "every frame, as the CI run showed")
+      XCTAssertEqual(recorder.timeline(.adAndPollReady), ["ad", "poll"], "the frames of the show")
+      let json = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: Data(recorder.framesValue.utf8)) as? [String: [String]])
+      XCTAssertEqual(json["adAndPollReady"], ["ad", "poll"])
+    }
+
+    /// A gap during the show still shows: a flip that dropped the ad for one frame.
+    func test_R07_aFrameWithoutTheAdDuringTheShowStaysInTheReadyTimeline() {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(ad: true), focused: "feed-list")
+      recorder.record(screen: screen(), focused: "feed-list")
+      recorder.record(screen: screen(ad: true), focused: "feed-list")
+      XCTAssertEqual(recorder.timeline(.adAndPollReady), ["ad", "-", "ad"])
+    }
+
     func test_aTimelineKeepsTheLast50Changes() {
       let recorder = InvariantRecorder()
       for i in 0..<60 { recorder.record(screen: screen(ad: i % 2 == 0), focused: "feed-list") }

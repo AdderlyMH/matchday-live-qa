@@ -43,7 +43,7 @@ Then drive the show from PowerShell with the control API, as in [tv-web's README
 
 ## Instrumented tests (phase 3B)
 
-One test per shared scenario that lists android (eleven tests for ten scenarios: VOTE-003 runs `__a` and `__b`), plus the frame recorder self-test, the R-11 accessibility checks and the R-11 small-screen layout checks, run on the emulator against the real Compose stack. From the repo root, in PowerShell:
+One test per shared scenario that lists android (twelve tests for eleven scenarios: VOTE-003 runs `__a` and `__b`), plus a second run with overlay v2 (`__overlay_v2`) of VOTE-003 `__a`/`__b`, VOTE-005, FOCUS-001, FLAG-001 and PARITY-001 (phase 7B, below: 19 scenario tests), plus the frame recorder self-test, the R-11 accessibility checks and the R-11 small-screen layout checks, run on the emulator against the real Compose stack. From the repo root, in PowerShell:
 
 ```powershell
 npm run compose:up                                  # live-sim :4000, vote-service :4100
@@ -114,4 +114,12 @@ JVM only in 3A. Test names carry risk ids (`R-04 duplicates at or below the appl
 | suite | covers |
 | ----- | ------ |
 | `:core` | Messages (R-08), LiveClient (resume, reset, 4001, duplicates, out of order, gap timeout, burst batching, connected with the snapshot), VoteClient, GameState (every event type), ServerClock (and a scan proving no main source reads the wall clock, R-05), VoteFlow (same-key retries, 409 cases, no second option, kill switch), UiState visibility, FocusPlan, MatchApi, MatchStore (both arrival orders, focus, Back, kill switch, announcer, countdown), ElementIds against the shared table. |
-| `:app` | `AppConfig` (defaults, extras, invalid values), `ScreenModel` (texts, ids, label-in-name), `CleartextConfigTest` (debug-only cleartext). |
+| `:app` | `AppConfig` (defaults, extras, invalid values), `ScreenModel` (texts, ids, label-in-name), `CleartextConfigTest` (debug-only cleartext), `OverlayV2ModelTest` (v1 and v2 give the same screen model for 1,248 screens; v2's copy table). |
+| `:core` overlay v2 (phase 7B) | `OverlayFlagTest` (2 only for exactly true, malformed values, read from the snapshot and every flag_change), `OverlayParityTest` (the same UiState for 3,600 states, never both layers, percentages, the layer decision), `MatchStoreTest` (flips mid ad break and mid poll keep the ad, the poll behind it, focus, the announcer and a vote in flight). |
+| `:testkit` | Also `ParityTraceTest` (the trace model: request and WebSocket normalisation, `<key-N>`, `<run>`, invariant counts, file names) and `StackClient` load with flags, `setFlag`'s seq, `tallyVersion`. |
+
+Counts (phase 7B): `:core` 193, `:app` 18, `:testkit` 35 JVM tests; 26 instrumented tests (19 scenario tests, the frame recorder self-test and the R-11 checks).
+
+## Overlay v2 and migration parity (phase 7B)
+
+The player overlay has two implementations behind the live-sim flag `overlay.v2` ([ADR 0015](../docs/adr/0015-overlay-migration-parity.md)): v1 (the classic one, the default and the kill switch) and v2 (`:core` `OverlayV2.kt`, `:app` `ui/overlay/v2`). The flag is read from the game state on every state; `app-root` carries the version in a custom semantics property (`OverlayVersionKey`, tests only). The instrumented subset VOTE-003 `__a`/`__b`, VOTE-005, FOCUS-001, FLAG-001 and PARITY-001 runs twice (`<name>__overlay_v2` sets the flag at load) and writes a parity trace per run to TestStorage `parity/`; `npm run android:test:instrumented` copies them to `reports/parity/android`, and `npm run parity -- --platform android` compares them. `node android/mutations/overlay-v2.mjs` (with the emulator, the stack and net-switch up) plants six regressions in v2 one at a time and runs the JVM tests, the subset and the comparer (`baseline` for the control run).

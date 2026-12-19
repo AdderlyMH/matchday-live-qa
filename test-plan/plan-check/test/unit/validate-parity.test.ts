@@ -86,3 +86,42 @@ describe('planned', () => {
     ]);
   });
 });
+
+describe('parity_platforms', () => {
+  test('R-07: platforms of the scenario that run the parity flags are kept on the scenario', () => {
+    const result = run({ parity_flags: ['overlay.v2'], parity_platforms: ['android', 'ios'] });
+    expect(result.problems).toEqual([]);
+    expect(result.scenarios[0]).toMatchObject({ parityPlatforms: ['android', 'ios'] });
+  });
+
+  test('absent: parity runs are optional on every platform (as in phase 7A)', () => {
+    expect(run({ parity_flags: ['overlay.v2'] }).scenarios[0]).not.toHaveProperty(
+      'parityPlatforms',
+    );
+  });
+
+  test.each([
+    [
+      { parity_platforms: ['android'] },
+      'parity_platforms: needs parity_flags (which flags run on these platforms?)',
+    ],
+    [
+      { parity_flags: ['overlay.v2'], parity_platforms: ['web'] },
+      'parity_platforms[0]: Invalid option: expected one of "tv-web"|"android"|"ios"',
+    ],
+    [
+      { parity_flags: ['overlay.v2'], platforms: ['tv-web'], parity_platforms: ['android'] },
+      'parity_platforms[0]: android is not in platforms',
+    ],
+    [
+      { parity_flags: ['overlay.v2'], parity_platforms: ['ios', 'ios'] },
+      'parity_platforms: ios is listed twice',
+    ],
+    [
+      { parity_flags: ['overlay.v2'], parity_platforms: [] },
+      'parity_platforms: list at least one platform, or leave the field out',
+    ],
+  ])('%j is rejected', (extra, message) => {
+    expect(errors(extra)).toEqual([`PARITY-001.yaml: ${message}`]);
+  });
+});

@@ -37,7 +37,7 @@ vote-service (phase 1B) accepts and counts votes for live polls. It must agree w
    - Every message, sent and received, is a zod schema in `vote-service/src/messages.ts`, ready to become a contract in phase 5. Received messages are parsed loosely (unknown fields and event types are ignored, R-08).
 
 6. **Control API** (only with `VOTE_CONTROL=1`): `reset`, `votes`, `applied-seq`, `wait-for-seq` (returns when `applied_seq >= seq`, or 504 after at most 10 s) and `fail-next`.
-   - `fail-next` has two modes: `error_before_commit` (503, nothing stored) and `drop_response_after_commit` (commit, then destroy the connection with no response). They recreate the two halves of R-03.
+   - `fail-next` has two modes: `error_before_commit` (503, nothing stored) and `drop_response_after_commit` (commit, then destroy the connection with no response). They recreate the two halves of R-03. A failure not used up belongs to its run: it is cleared when vote-service follows a new live-sim run (a `load`, a `reset`, a restart), so a test that failed before its vote cannot leave it armed for the next test (found in phase 7A, ADR 0015; fixed in 7B with a component test first).
    - `wait-for-seq` also takes `min_run`, live-sim's run id (returned by live-sim's `/control/load` and `/control/reset` in `snapshot.run`, and shown by `GET /control/applied-seq`). After live-sim loads a scenario, vote-service's old `applied_seq` could already be ≥ the target and satisfy the wait too early; waiting for the new run prevents that.
 
 7. **Docker and Compose.**

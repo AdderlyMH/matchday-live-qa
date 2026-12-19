@@ -6,15 +6,27 @@ import XCTest
 @MainActor
 final class Vote003Tests: MatchdayUITestCase {
   func test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a() throws {
-    try pollOpensExactlyAsAdBreakEnds(.asEmitted)
+    try pollOpensExactlyAsAdBreakEnds(.asEmitted, .v1)
   }
 
   func test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b() throws {
-    try pollOpensExactlyAsAdBreakEnds(.reversedWithinTick)
+    try pollOpensExactlyAsAdBreakEnds(.reversedWithinTick, .v1)
   }
 
-  private func pollOpensExactlyAsAdBreakEnds(_ arrival: Arrival) throws {
-    let s = try start(Env.vote003, arrival: arrival)
+  // Parity runs (R-07, test-plan/FORMAT.md): the same steps with overlay.v2 on from the start.
+
+  func test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2() throws {
+    try pollOpensExactlyAsAdBreakEnds(.asEmitted, .v2)
+  }
+
+  func test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2() throws {
+    try pollOpensExactlyAsAdBreakEnds(.reversedWithinTick, .v2)
+  }
+
+  private func pollOpensExactlyAsAdBreakEnds(_ arrival: Arrival, _ overlay: Overlay) throws {
+    let variant = arrival == .asEmitted ? "a" : "b"
+    let s = try start(
+      Env.vote003, arrival: arrival, overlay: overlay, traced: Traced(scenario: "VOTE-003", variant: variant))
     XCTAssertTrue(exists("ad-overlay"), "the ad break plays at scenario start")
 
     // t+0ms ad_break_end and poll_open, same tick, in the session's arrival order

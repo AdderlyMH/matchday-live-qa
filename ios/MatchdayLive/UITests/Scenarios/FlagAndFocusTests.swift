@@ -5,7 +5,15 @@ import XCTest
 @MainActor
 final class FlagAndFocusTests: MatchdayUITestCase {
   func test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting() throws {
-    let s = try start(Env.vote003)
+    try pollsKillSwitch(.v1)
+  }
+
+  func test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2() throws {
+    try pollsKillSwitch(.v2)
+  }
+
+  private func pollsKillSwitch(_ overlay: Overlay) throws {
+    let s = try start(Env.vote003, overlay: overlay, traced: Traced(scenario: "FLAG-001"))
 
     // t+0ms ad_break_end, poll_open
     try s.advanceTo(0)
@@ -15,7 +23,7 @@ final class FlagAndFocusTests: MatchdayUITestCase {
 
     // t+5000ms flag_change polls.enabled=false (PUT /control/flags/polls.enabled)
     try s.advanceTo(5000)
-    try stack.setFlag("polls.enabled", enabled: false)
+    try setFlag("polls.enabled", enabled: false)
     waitForGone("poll-panel")  // no restart, no reload: the same app process
     XCTAssertEqual(app.state, .runningForeground)
     for option in ["a", "b", "c"] {
@@ -48,7 +56,15 @@ final class FlagAndFocusTests: MatchdayUITestCase {
   ///   accessibility escape action.
   /// - OK on poll-dismiss is a tap.
   func test_FOCUS_001_focusFollowsThePollAndIsNeverLost() throws {
-    let s = try start(Env.vote003)
+    try focusFollowsThePoll(.v1)
+  }
+
+  func test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2() throws {
+    try focusFollowsThePoll(.v2)
+  }
+
+  private func focusFollowsThePoll(_ overlay: Overlay) throws {
+    let s = try start(Env.vote003, overlay: overlay, traced: Traced(scenario: "FOCUS-001"))
     waitForFocus("feed-list")  // precondition: the ad break plays, focus is on feed-list
 
     // t+0ms ad_break_end
@@ -62,22 +78,22 @@ final class FlagAndFocusTests: MatchdayUITestCase {
 
     // t+2000ms DOWN
     try s.advanceTo(2000)
-    post(Hook.focusNext)
+    gesture(Hook.focusNext)
     waitForFocus("poll-option--option-b")
 
     // t+2100ms DOWN
     try s.advanceTo(2100)
-    post(Hook.focusNext)
+    gesture(Hook.focusNext)
     waitForFocus("poll-option--option-c")
 
     // t+2200ms UP
     try s.advanceTo(2200)
-    post(Hook.focusPrevious)
+    gesture(Hook.focusPrevious)
     waitForFocus("poll-option--option-b")
 
     // t+2300ms BACK: the app stays on the match screen and focus stays on a visible element
     try s.advanceTo(2300)
-    post(Hook.escape)
+    gesture(Hook.escape)
     waitForExists("app-root")
     XCTAssertEqual(app.state, .runningForeground, "BACK did not leave the app")
     assertFocusIsOnAVisibleElement()

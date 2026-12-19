@@ -7,6 +7,11 @@
  *       macOS only: runs `xcrun xcresulttool get test-results tests` and
  *       `... summary`, saves both raw JSON files FIRST (so CI can upload them
  *       even when the conversion fails), then writes <out dir>/MatchdayLiveUITests.xml.
+ *   parity <bundle.xcresult | exported folder> <out dir> [--export-dir <dir>]
+ *       Phase 7B: the parity traces the UI tests attached. With a bundle (macOS),
+ *       runs `xcrun xcresulttool export attachments` into --export-dir (default
+ *       <out dir>/../ios-attachments); with a folder (any OS), reads it. Writes
+ *       each trace to <out dir>/<scenario>[-<variant>].<v1|v2>.json (src/parity.ts).
  *
  * Exit codes: 0 converted, 1 a conversion or tool failure, 2 bad usage.
  */
@@ -16,6 +21,7 @@ import path from 'node:path';
 import { checkSummary, ConversionError, convertTests } from './convert';
 import type { JunitCase } from './convert';
 import { renderJunit } from './junit';
+import { collectParityTraces } from './parity';
 
 export interface CliIo {
   log(line: string): void;
@@ -27,7 +33,8 @@ export type Exec = (command: string, args: string[]) => Promise<string>;
 
 export const USAGE = `usage:
   xcresult-to-junit convert <tests.json> <out.xml> [--summary <summary.json>] [--strict]
-  xcresult-to-junit bundle <bundle.xcresult> <out dir> [--raw-dir <dir>] [--strict]`;
+  xcresult-to-junit bundle <bundle.xcresult> <out dir> [--raw-dir <dir>] [--strict]
+  xcresult-to-junit parity <bundle.xcresult | exported folder> <out dir> [--export-dir <dir>]`;
 
 export const REPORT_NAME = 'MatchdayLiveUITests';
 
@@ -41,7 +48,8 @@ const realExec: Exec = (command, args) =>
   });
 
 interface Parsed {
-  mode: 'convert' | 'bundle';
+  mode: 'convert' | 'bundle' | 'parity';
+  exportDir?: string;
   input: string;
   output: string;
   summary?: string;
@@ -51,7 +59,7 @@ interface Parsed {
 
 function parse(argv: readonly string[]): Parsed | string {
   const [mode, ...rest] = argv;
-  if (mode !== 'convert' && mode !== 'bundle')
+  if (mode !== 'convert' && mode !== 'bundle' && mode !== 'parity')
     return `unknown command ${JSON.stringify(mode ?? '')}`;
   const positional: string[] = [];
   const parsed: Parsed = { mode, input: '', output: '', strict: false };
@@ -60,11 +68,13 @@ function parse(argv: readonly string[]): Parsed | string {
     if (arg === '--strict') parsed.strict = true;
     else if (
       (arg === '--summary' && mode === 'convert') ||
-      (arg === '--raw-dir' && mode === 'bundle')
+      (arg === '--raw-dir' && mode === 'bundle') ||
+      (arg === '--export-dir' && mode === 'parity')
     ) {
       const value = rest[++i];
       if (value === undefined) return `${arg} needs a value`;
       if (arg === '--summary') parsed.summary = value;
+      else if (arg === '--export-dir') parsed.exportDir = value;
       else parsed.rawDir = value;
     } else if (arg.startsWith('--')) return `unknown option ${arg}`;
     else positional.push(arg);
@@ -114,6 +124,37 @@ export async function runCli(
     if (parsed.mode === 'convert') {
       const summary = parsed.summary === undefined ? undefined : readJson(parsed.summary);
       convert(readJson(parsed.input), summary, parsed.output, parsed.strict, io);
+      return 0;
+    }
+    if (parsed.mode === 'parity') {
+      let folder = parsed.input;
+      if (parsed.input.endsWith('.xcresult')) {
+        folder = parsed.exportDir ?? path.join(path.dirname(parsed.output), 'ios-attachments');
+        try {
+          await exec('xcrun', [
+            'xcresulttool',
+            'export',
+            'attachments',
+            '--path',
+            parsed.input,
+            '--output-path',
+            folder,
+          ]);
+        } catch (error) {
+          throw new ConversionError(
+            `xcresult-to-junit: xcrun xcresulttool export attachments failed (macOS only): ${(error as Error).message}`,
+          );
+        }
+      }
+      const traces = collectParityTraces(folder, parsed.output);
+      if (traces.length === 0) {
+        throw new ConversionError(
+          `xcresult-to-junit: no parity trace in ${folder}: did the UI tests attach them (ParityTracer)?`,
+        );
+      }
+      io.log(
+        `xcresult-to-junit: ${traces.length} parity trace(s) -> ${parsed.output}: ${traces.join(', ')}`,
+      );
       return 0;
     }
     const rawDir = parsed.rawDir ?? parsed.output;

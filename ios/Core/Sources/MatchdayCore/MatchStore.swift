@@ -40,6 +40,10 @@ public final class MatchStore {
   /// The screen. A new value per change; an equal value is not published again.
   public private(set) var state = UiState()
 
+  /// The server time the screen is drawn with (the countdown and the match
+  /// clock): nil before the first sample. The phase 7B debug hook shows it.
+  public var serverNowMs: Int? { clock.now() }
+
   public init(
     settings: MatchSettings,
     liveTransport: any LiveTransport,

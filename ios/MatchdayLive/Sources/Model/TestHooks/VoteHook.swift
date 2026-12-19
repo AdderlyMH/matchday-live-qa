@@ -155,6 +155,7 @@
       let list: [[String: Any]] = snapshot.votes.enumerated().map { index, vote in
         let answer = snapshot.answers[index]
         return [
+          "path": URL(string: vote.url)?.path ?? vote.url,
           "key": vote.idempotencyKey ?? NSNull(),
           "body": vote.body ?? NSNull(),
           "status": answer?.status ?? NSNull(),

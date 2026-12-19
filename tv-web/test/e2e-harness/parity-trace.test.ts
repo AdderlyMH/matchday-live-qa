@@ -13,7 +13,7 @@ import {
 import { parityRunFromTitle } from '../../e2e/harness/parity';
 import { sliceRecorderLog } from '../../e2e/harness/recorder';
 import type { RecorderLog } from '../../e2e/harness/recorder';
-import { overlayVersions } from '../../e2e/harness/parity-rules';
+import { overlayVersions, parityFlagsOf } from '../../e2e/harness/parity-rules';
 import { RequestTracer, sortRequests } from '../../e2e/harness/trace-requests';
 
 const ELEMENT_IDS = path.resolve(__dirname, '..', '..', '..', 'test-plan', 'element-ids.md');
@@ -196,5 +196,14 @@ describe('test names and the overlay parameter', () => {
     expect(overlayVersions('both')).toEqual(['v1', 'v2']);
     expect(overlayVersions('v2')).toEqual(['v2']);
     expect(() => overlayVersions('v3')).toThrow('E2E_OVERLAY must be v1, v2 or both, not v3');
+  });
+});
+
+describe('which scenarios run twice on tv-web (parity_flags, parity_platforms)', () => {
+  test('R-07: a scenario runs its parity flags on tv-web unless parity_platforms leaves tv-web out', () => {
+    expect(parityFlagsOf('VOTE-003')).toEqual(['overlay.v2']);
+    expect(parityFlagsOf('SYNC-001')).toEqual(['overlay.v2']);
+    // PARITY-001 plays both versions in one run on tv-web; its parity pair is on android and ios only.
+    expect(parityFlagsOf('PARITY-001')).toEqual([]);
   });
 });

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Applies exactly one mutation patch from ios/mutations/ (docs/adr/0012):
 #
-#   sh ios/scripts/apply-mutation.sh <id>        id is a, b, c, d or e
+#   sh ios/scripts/apply-mutation.sh <id>        id is a to e (phase 4C) or f to k (overlay v2, phase 7B)
 #   sh ios/scripts/apply-mutation.sh --check     git apply --check of every patch, nothing applied
 #
 # Each patch puts one known bug into the app or the core. CI applies one with
@@ -20,8 +20,8 @@ if [ "${1:-}" = "--check" ]; then
     echo "apply-mutation: $(basename "$patch") applies cleanly"
     count=$((count + 1))
   done
-  if [ "$count" -ne 5 ]; then
-    echo "apply-mutation: expected 5 patches in $dir, found $count" >&2
+  if [ "$count" -ne 11 ]; then
+    echo "apply-mutation: expected 11 patches in $dir, found $count" >&2
     exit 1
   fi
   exit 0
@@ -29,9 +29,9 @@ fi
 
 id="${1:-}"
 case "$id" in
-  a | b | c | d | e) ;;
+  a | b | c | d | e | f | g | h | i | j | k) ;;
   *)
-    echo "usage: apply-mutation.sh <a|b|c|d|e> | --check" >&2
+    echo "usage: apply-mutation.sh <a|b|c|d|e|f|g|h|i|j|k> | --check" >&2
     exit 2
     ;;
 esac

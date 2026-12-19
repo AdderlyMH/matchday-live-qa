@@ -28,6 +28,8 @@ class MatchdayUITestCase: XCTestCase {
   private(set) lazy var app = XCUIApplication()
   private var started = false
   private var attachedArtifacts = false
+  /// The parity trace of this run, when it writes one (phase 7B).
+  private(set) var tracer: ParityTracer?
 
   override func setUpWithError() throws {
     try super.setUpWithError()
@@ -37,6 +39,11 @@ class MatchdayUITestCase: XCTestCase {
 
   override func tearDownWithError() throws {
     // While the app is still on screen: the frame invariants held for the whole test.
+    // The parity trace first (attached even when the test failed: it shows where the versions parted).
+    if let tracer {
+      tracer.attach(tracer.finish(failed: (testRun?.failureCount ?? 0) > 0))
+      self.tracer = nil
+    }
     if started { assertNoViolations() }
     // Restore what a test may have changed, whatever happened.
     post(Hook.releaseVotes)
@@ -78,7 +85,11 @@ class MatchdayUITestCase: XCTestCase {
     /// what was emitted (wait-for-seq with min_run). Returns the emitted events.
     @discardableResult
     func advanceTo(_ atMs: Int) throws -> [Emitted] {
+      test.tracer?.step("advance t+\(atMs)ms")
       let emitted = try test.stack.advance(ms: try timeline.deltaTo(atMs), arrival: arrival)
+      test.tracer?.virtualNow = atMs
+      let types = emitted.map(\.type).joined(separator: ", ")
+      test.tracer?.describe("advance t+\(atMs)ms: \(types.isEmpty ? "nothing" : types)")
       if let last = emitted.last { try test.stack.waitForSeq(last.seq, minRun: run) }
       let what = emitted.map { "\($0.seq) \($0.type)" }.joined(separator: ", ")
       test.steps.log("advanced to t+\(atMs)ms: \(what.isEmpty ? "nothing emitted" : what)")
@@ -97,11 +108,16 @@ class MatchdayUITestCase: XCTestCase {
     _ scenario: String,
     member: String = "member-a",
     arrival: Arrival = .asEmitted,
-    startAtMs: Int = 0
+    startAtMs: Int = 0,
+    overlay: Overlay = .v1,
+    traced: Traced? = nil
   ) throws -> Session {
-    steps.reset("session \(scenario) member=\(member) arrival=\(arrival.rawValue) startAt=\(startAtMs)")
+    steps.reset(
+      "session \(scenario) member=\(member) arrival=\(arrival.rawValue) startAt=\(startAtMs) overlay=\(overlay.rawValue)"
+    )
     try net.up()
-    let run = try stack.load(scenario)
+    // overlay v2 (a parity run, test-plan/FORMAT.md) is set at load: no flag_change, the same seqs as the v1 run.
+    let run = try stack.load(scenario, flags: overlay.flags)
     try stack.waitForSeq(0, minRun: run)
     steps.log("loaded \(scenario): run \(run), vote-service follows it")
     var timeline = VirtualTimeline()
@@ -115,10 +131,18 @@ class MatchdayUITestCase: XCTestCase {
     ]
     steps.timed("launch") { app.launch() }
     started = true
+    if let traced {
+      let tracer = ParityTracer(test: self, traced: traced, overlay: overlay, name: name)
+      tracer.virtualNow = startAtMs
+      tracer.step("launch")
+      self.tracer = tracer
+    }
     waitUntil("app ready (app-root, no banner, a match period)") {
       self.exists("app-root") && !self.exists("connection-banner")
         && Env.periods.contains(self.text("match-period") ?? "")
     }
+    let drawn = overlay == .v2 ? "2" : "1"
+    waitUntil("overlay v\(drawn) drawn", detail: hookValue(Hook.overlay)) { self.hookValue(Hook.overlay) == drawn }
     return Session(test: self, run: run, arrival: arrival, member: member, timeline: timeline)
   }
 

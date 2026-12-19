@@ -3,8 +3,9 @@ title: The overlay flag flips v1 to v2 to v1 during an ad break and nothing a me
 feature: overlay
 priority: P0
 risks: [R-07, R-06, R-01]
-platforms: [tv-web]
-planned: { android: 7B, ios: 7B } # the overlay rewrite comes to the native apps in phase 7B
+platforms: [tv-web, android, ios]
+parity_flags: [overlay.v2] # android and ios also play the show from v2 (2, 2, 1, 2): a parity pair
+parity_platforms: [android, ios] # tv-web runs it once, from v1 (phase 7A)
 live_sim_scenario: parity-001-overlay-flip-mid-ad.yaml
 
 preconditions:
@@ -63,5 +64,9 @@ notes: >
   two overlays are different components, so a flip while an element inside
   the overlay has focus re-creates that element and puts DOM focus on the new
   one in the same commit; the focused shared id does not change, but a screen
-  reader may read the newly focused element again. Android and iOS get the
-  overlay rewrite in phase 7B, then implement this scenario.
+  reader may read the newly focused element again. Android and iOS (phase 7B)
+  play it twice: from v1 as above, and with overlay.v2 on from the load, where
+  the first flip changes nothing (2, 2, 1, 2); the two runs' traces are a
+  parity pair for the comparer. On Android a flip re-requests focus for the
+  same id in the same frame; on iOS VoiceOver focus is bound to the same id
+  again when the drawn overlay changes.
