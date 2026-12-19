@@ -75,11 +75,12 @@ final class ParityTests: MatchdayUITestCase {
     expected.elements["poll-countdown"]?.text = "0:28"
     XCTAssertEqual(seen(), expected, "after overlay.v2 went on with the poll open")
 
-    // The whole show: the ad was on every frame until the poll replaced it, one announcement, no vote.
+    // The whole show from its first frame (the ready timeline; the launch frames before the
+    // snapshot show neither, "-"): the ad on every frame through the three flips, then the
+    // poll in the frame the ad ended, and nothing else. One announcement, no vote.
     let frames = hookFrames
-    let firstPoll = frames.adAndPoll.firstIndex(of: "poll") ?? frames.adAndPoll.count
-    XCTAssertTrue(
-      frames.adAndPoll[..<firstPoll].allSatisfy { $0.hasPrefix("ad") }, "the ad until the poll: \(frames.adAndPoll)")
+    XCTAssertEqual(
+      frames.adAndPollReady, ["ad", "poll"], "the show frame by frame (every frame: \(frames.adAndPoll))")
     XCTAssertEqual(frames.announcements(containing: "Poll open"), 1, "announced once: \(frames.announcement)")
     XCTAssertEqual(try stack.votes(from: s.member), [], "a flip sends no vote")
   }

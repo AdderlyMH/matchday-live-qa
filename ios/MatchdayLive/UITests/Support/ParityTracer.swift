@@ -36,11 +36,10 @@ final class ParityTracer {
   private var steps: [TraceStep] = []
   private var label: String?
   private var requests = TraceRequests()
-  private var votesBefore = 0
-  private var violationsBefore = 0
-  private var announcementsBefore = 0
-  private var focusBefore: String?
-  private var announcerBefore: String?
+  /// The step's start state: the previous step's last snapshot (taken just before
+  /// this step's action), or a fresh one for the first step.
+  private var before: Snapshot?
+  private var lastSnapshot: Snapshot?
 
   /// live-sim's virtual time now (t+N ms).
   var virtualNow = 0
@@ -56,11 +55,7 @@ final class ParityTracer {
   func step(_ action: String) {
     if label != nil { close(settle: true) }
     label = action
-    votesBefore = test.hookVotes.votes.count
-    violationsBefore = Self.violationCount(test.hookValue(Hook.violations))
-    announcementsBefore = test.hookFrames.announcement.count
-    focusBefore = test.focusedId.isEmpty ? nil : test.focusedId
-    announcerBefore = test.text("announcer")
+    before = lastSnapshot ?? take()
   }
 
   /// Names the open step once its action is known (an advance names what it emitted).
@@ -85,46 +80,53 @@ final class ParityTracer {
 
   // MARK: settle and capture
 
-  private func settle() {
+  /// The settled screen: testhook-clock shows the current virtual time and two
+  /// snapshots in a row agree. One snapshot per poll, with the hook values in it
+  /// (the first macOS run: a separate query per hook value cost 2-6 s a step).
+  private func settled() -> Snapshot {
     let now = "\(virtualNow)"
-    test.waitUntil("parity settle: the app has t+\(virtualNow)ms", detail: test.hookValue(Hook.clock)) {
-      self.test.hookValue(Hook.clock) == now
-    }
-    var last = capture()
-    test.waitUntil("parity settle: two equal snapshots") {
-      let next = self.capture()
+    var last = take()
+    var result = last
+    test.waitUntil("parity settle: t+\(virtualNow)ms and two equal snapshots", detail: last.hook(Hook.clock)) {
+      let next = self.take()
       defer { last = next }
-      return next == last
+      result = next
+      return next.hook(Hook.clock) == now && next.seen == last.seen
     }
+    return result
   }
 
   private func close(settle: Bool) {
-    if settle { self.settle() }
-    let seen = capture()
-    let votes = test.hookVotes.votes
+    let end = settle ? settled() : take()
+    let start = before ?? end
+    let votes = HookVotes(json: end.hook(Hook.votes)).votes
+    let votesBefore = HookVotes(json: start.hook(Hook.votes)).votes.count
     let newVotes = votes.count > votesBefore ? Array(votes[votesBefore...]) : []
-    let violations = test.hookValue(Hook.violations)
-    let announcements = test.hookFrames.announcement
-    let focus = test.focusedId.isEmpty ? nil : test.focusedId
+    let violations = end.hook(Hook.violations)
+    let announcements = HookFrames(json: end.hook(Hook.frames)).announcement
+    let announcementsBefore = HookFrames(json: start.hook(Hook.frames)).announcement.count
+    let focus = end.hook(Hook.focus).isEmpty ? nil : end.hook(Hook.focus)
+    let focusBefore = start.hook(Hook.focus).isEmpty ? nil : start.hook(Hook.focus)
     steps.append(
       TraceStep(
         index: steps.count,
         label: label ?? "",
-        overlayVersion: test.hookValue(Hook.overlay),
-        order: seen.order,
-        elements: seen.elements,
+        overlayVersion: end.hook(Hook.overlay),
+        order: end.seen.order,
+        elements: end.seen.elements,
         focus: focus,
         focusPath: collapseRepeats([focusBefore, focus]),
-        announcer: test.text("announcer"),
+        announcer: end.seen.elements["announcer"]?.text,
         announced: newAnnouncements(
-          before: announcerBefore,
+          before: start.seen.elements["announcer"]?.text,
           seen: announcements.count > announcementsBefore ? Array(announcements[announcementsBefore...]) : []),
         invariants: countInvariants(
-          newViolations: max(0, Self.violationCount(violations) - violationsBefore),
+          newViolations: max(0, Self.violationCount(violations) - Self.violationCount(start.hook(Hook.violations))),
           first: violations.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init)),
         requests: newVotes.map { requests.vote(path: $0.path ?? "", key: $0.key, body: $0.body) },
         connections: []
       ))
+    lastSnapshot = end
     label = nil
   }
 
@@ -133,20 +135,34 @@ final class ParityTracer {
     var elements: [String: TraceElement] = [:]
   }
 
-  /// What the screen shows now, by shared id, from one accessibility snapshot of the app.
-  func capture() -> Seen {
+  /// One accessibility snapshot: the shared elements, and the debug hook elements' values.
+  struct Snapshot {
     var seen = Seen()
-    guard let root = try? test.app.snapshot() else { return seen }
+    var hooks: [String: String] = [:]
+
+    func hook(_ id: String) -> String { hooks[id] ?? "" }
+  }
+
+  /// What the screen shows now, by shared id (one accessibility snapshot).
+  func capture() -> Seen { take().seen }
+
+  /// One snapshot of the app: every shared element and every testhook-* value.
+  private func take() -> Snapshot {
+    var snapshot = Snapshot()
+    guard let root = try? test.app.snapshot() else { return snapshot }
     func walk(_ node: XCUIElementSnapshot, _ path: String) {
       let id = node.identifier
+      if id.hasPrefix("testhook-") {
+        snapshot.hooks[id] = node.value.map { "\($0)" } ?? ""
+      }
       let shared = Self.isShared(id)
       if shared {
-        seen.order.append(id)
-        if seen.elements[id] == nil {
+        snapshot.seen.order.append(id)
+        if snapshot.seen.elements[id] == nil {
           var attrs: [String: String] = ["enabled": node.isEnabled ? "true" : "false"]
           if node.isSelected { attrs["selected"] = "true" }
           if let value = node.value.map({ "\($0)" }), !value.isEmpty { attrs["value"] = value }
-          seen.elements[id] = TraceElement(
+          snapshot.seen.elements[id] = TraceElement(
             tag: Self.typeName(node.elementType), path: path.isEmpty ? "/" : path,
             visible: !node.frame.isEmpty, text: node.label, attrs: attrs)
         }
@@ -155,7 +171,7 @@ final class ParityTracer {
       for child in node.children { walk(child, childPath) }
     }
     walk(root, "")
-    return seen
+    return snapshot
   }
 
   private static func violationCount(_ value: String) -> Int {

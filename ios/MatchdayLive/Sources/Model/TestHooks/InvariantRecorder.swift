@@ -131,6 +131,9 @@
     enum Timeline: String, CaseIterable {
       /// FrameSample.adAndPoll: for "poll-panel within one frame of ad-overlay hidden".
       case adAndPoll
+      /// The same, from the first frame the screen was ready (phase 7B): the frames
+      /// of the show, without the launch frames before the first snapshot ("-").
+      case adAndPollReady
       /// poll-vote-status while a poll shows: "Vote sent then Voted", "never Could not send vote".
       case voteStatus
       /// The announcer's text: "announced once", "not announced a second time".
@@ -145,6 +148,7 @@
       violationCount += found.count
       if firstViolation == nil { firstViolation = found.first }
       note(.adAndPoll, frame.adAndPoll)
+      if ready { note(.adAndPollReady, frame.adAndPoll) }
       if let poll = screen.poll { note(.voteStatus, poll.voteStatus) }
       note(.announcement, screen.announcement)
     }
@@ -166,7 +170,7 @@
       return "\(violationCount): \(first)"
     }
 
-    /// Every timeline as JSON, keys sorted: {"adAndPoll":[...],"announcement":[...],"voteStatus":[...]}.
+    /// Every timeline as JSON, keys sorted: {"adAndPoll":[...],"adAndPollReady":[...],"announcement":[...],"voteStatus":[...]}.
     var framesValue: String {
       var document: [String: [String]] = [:]
       for which in Timeline.allCases { document[which.rawValue] = timeline(which) }

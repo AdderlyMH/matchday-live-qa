@@ -90,12 +90,15 @@ struct HookVotes {
 /// testhook-frames, parsed: each timeline's changes, oldest first.
 struct HookFrames {
   let adAndPoll: [String]
+  /// adAndPoll from the first frame the screen was ready (phase 7B): the frames of the show.
+  let adAndPollReady: [String]
   let voteStatus: [String]
   let announcement: [String]
 
   init(json: String) {
     let object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: [String]] ?? [:]
     adAndPoll = object["adAndPoll"] ?? []
+    adAndPollReady = object["adAndPollReady"] ?? []
     voteStatus = object["voteStatus"] ?? []
     announcement = object["announcement"] ?? []
   }
