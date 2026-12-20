@@ -111,14 +111,16 @@ Nothing went uncaught. Unlike tv-web's mutation e, the comparer catches Android'
 
 The same six regressions as patches f to k in `ios/mutations` (a to e are phase 4C's), applied by `ios/scripts/apply-mutation.sh` and by the manual `ios_mutation` workflow input.
 
-| id | planted regression in v2 | where | Linux model tests (verified locally, two rounds each) | UI tests and iOS comparer |
-| --- | --- | --- | --- | --- |
-| f (a) | the poll card while the ad cover is up (`poll: card ?? candidate`) | MatchdayCore | **fail (2)**: `OverlayParityTests` (v1 and v2 differ; both layers up) | macOS run only |
-| g (b) | v2 changes focus: focus goes to the ad cover while it is up | Model (ScreenModel) | **fail (1)**: `OverlayV2ModelTests` (v1 and v2 differ) | macOS run only |
-| h (c) | v2 sends a different vote request: every choice votes for option-a | App (SwiftUI) | pass: SwiftUI is not built on Linux | **macOS run only**: expected VOTE-003 `__overlay_v2` (vote counted for option-a), comparer `requests` body |
-| i (d) | the "ad" player-state text forgotten | MatchdayCore | **fail (3)**: `OverlayParityTests` (2), `MatchStoreOverlayTests` | macOS run only |
-| j (e) | the flag cached at startup | MatchdayCore | **fail (5)**: `OverlayFlagTests` (2), `MatchStoreOverlayTests` (2), `OverlayParityTests` | macOS run only |
-| k (f) | a renamed text | Model (OverlayCopy) | **fail (2)**: `OverlayV2ModelTests` | macOS run only |
+| id | planted regression in v2 | where | Linux model tests (verified locally, two rounds each) | UI tests that failed | iOS parity comparer |
+| --- | --- | --- | --- |---|---|
+| f (a) | the poll card while the ad cover is up (`poll: card ?? candidate`) | MatchdayCore | **fail (2)**: `OverlayParityTests` (v1 and v2 differ; both layers up) | VOTE-005 `__overlay_v2` (invariant I2 violated 14 times) | differs on VOTE-005 (focus, announcer, I2) |
+| g (b) | v2 changes focus: focus goes to the ad cover while it is up | Model (ScreenModel) | **fail (1)**: `OverlayV2ModelTests` (v1 and v2 differ) | FOCUS-001 `__overlay_v2`, PARITY-001 (both versions) | differs on all six scenarios (focus is `ad-overlay`) |
+| h (c) | v2 sends a different vote request: every choice votes for option-a | App (SwiftUI) | pass: SwiftUI is not built on Linux | VOTE-003 `__b__overlay_v2` (vote counted for option-a) | differs on VOTE-003-b (request body, counts) |
+| i (d) | the "ad" player-state text forgotten | MatchdayCore | **fail (3)**: `OverlayParityTests` (2), `MatchStoreOverlayTests` | PARITY-001 (both versions), VOTE-005 `__overlay_v2` | differs on all six (`player-state` is `playing`, not `ad`) |
+| j (e) | the flag cached at startup | MatchdayCore | **fail (5)**: `OverlayFlagTests` (2), `MatchStoreOverlayTests` (2), `OverlayParityTests` | every `__overlay_v2` test (v2 never drawn), 7 failures | differs on all six, and AD-004 is reported stale |
+| k (f) | a renamed text | Model (OverlayCopy) | **fail (2)**: `OverlayV2ModelTests` | PARITY-001 (both versions) | differs on all six (`ad-overlay` text) |
+
+Run once each on 2026-12-19/20, all caught. Mutation k is caught only by PARITY-001 and the comparer, because the other UI tests don't assert the ad text.
 
 `sh ios/mutations/run-linux.sh` applies each patch, runs `npm run ios:test` and reverts it (`reports/mutations/ios-overlay-v2-linux.md`). Five of the six rows (f, g, i, j, k) are verified locally by the Linux tests, the same in both rounds; h is visible only to the UI tests. The first version of patch f did not compile (an unread variable under warnings as errors), so its first two Linux rounds proved nothing; the patch was corrected to `card ?? candidate` and run twice again, caught both times. The UI test and comparer columns of all six rows are verified only on the macOS runner.
 
