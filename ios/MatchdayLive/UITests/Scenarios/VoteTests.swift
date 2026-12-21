@@ -139,7 +139,7 @@ final class VoteTests: MatchdayUITestCase {
     try s.advanceTo(5000)
     waitForGone("ad-overlay")
     waitForExists("poll-panel")
-    assertPollAppearsInTheFrameTheAdEnds()
+    assertPollAppearsWithinOneFrameOfTheAdEnding()
     assertFirstOptionHasFocusAndIsReadFirst()
   }
 }

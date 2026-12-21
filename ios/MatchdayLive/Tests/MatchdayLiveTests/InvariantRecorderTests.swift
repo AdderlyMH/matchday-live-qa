@@ -168,6 +168,45 @@
       XCTAssertEqual(recorder.timeline(.adAndPollReady), ["ad", "-", "ad"])
     }
 
+    /// R-01 "poll-panel is visible within one frame of ad-overlay being hidden":
+    /// the recorder counts the frames showing neither between the last frame
+    /// with the ad and the first frame with the poll (tv-web's recorder counts
+    /// animation frames the same way). The timelines alone cannot: they keep
+    /// changes, so one frame of "-" and ten look the same (the intermittent
+    /// VOTE-003 [a] run on macOS: ["-", "ad", "-", "poll"]).
+    func test_R01_theFramesBetweenTheAdAndThePollAreCounted() {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(ad: true), focused: "feed-list")
+      recorder.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      XCTAssertEqual(recorder.pollAfterAdGaps, [0], "the poll in the frame the ad ended")
+
+      let split = InvariantRecorder()
+      split.record(screen: screen(ad: true), focused: "feed-list")
+      split.record(screen: screen(), focused: "feed-list")
+      split.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      XCTAssertEqual(split.pollAfterAdGaps, [1], "one frame with neither: within one frame")
+
+      let late = InvariantRecorder()
+      late.record(screen: screen(ad: true), focused: "feed-list")
+      late.record(screen: screen(), focused: "feed-list")
+      late.record(screen: screen(), focused: "feed-list")
+      late.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      XCTAssertEqual(late.pollAfterAdGaps, [2], "two frames with neither: later than the rule")
+    }
+
+    func test_R01_theGapsAreInTheFramesHookAndAPollWithoutAnAdBeforeHasNone() throws {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(), focused: "feed-list")
+      recorder.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      XCTAssertEqual(recorder.pollAfterAdGaps, [], "no ad before it: nothing to measure")
+      recorder.record(screen: screen(ad: true), focused: "feed-list")
+      recorder.record(screen: screen(), focused: "feed-list")
+      recorder.record(screen: screen(poll: openPoll()), focused: "poll-option--option-a")
+      let json = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: Data(recorder.framesValue.utf8)) as? [String: [String]])
+      XCTAssertEqual(json["pollAfterAdGaps"], ["1"])
+    }
+
     func test_aTimelineKeepsTheLast50Changes() {
       let recorder = InvariantRecorder()
       for i in 0..<60 { recorder.record(screen: screen(ad: i % 2 == 0), focused: "feed-list") }

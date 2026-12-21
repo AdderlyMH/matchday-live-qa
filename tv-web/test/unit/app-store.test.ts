@@ -49,6 +49,25 @@ describe('app-store', () => {
     expect(calls).toBe(1);
   });
 
+  test('R-01: a frame between the two messages of one tick publishes one view with neither, then the poll (allowed: within one frame)', async () => {
+    // The same case as the intermittent iOS VOTE-003 [a] run: ad_break_end and poll_open are
+    // two WebSocket messages, and a paint can come between them. Batching is per frame, not
+    // per tick, so the store publishes the frame in between; never the ad and the poll together.
+    const h = createHarness();
+    await h.connect();
+    const seen: string[] = [];
+    h.store.subscribe(() => {
+      const v = h.store.getView();
+      seen.push(v.adVisible ? (v.poll ? 'ad+poll' : 'ad') : v.poll ? 'poll' : '-');
+    });
+    h.sendLive(msg.event(AD_BREAK_END));
+    h.paint();
+    h.sendLive(msg.event(POLL_OPEN));
+    h.paint();
+    expect(seen).toEqual(['-', 'poll']);
+    expect(h.store.getView().focus).toBe(OPTION_A);
+  });
+
   test('R-01, R-11: when the poll appears focus moves to the first option', async () => {
     const h = await pollOpen();
     expect(h.store.getView().poll?.id).toBe('poll-1');

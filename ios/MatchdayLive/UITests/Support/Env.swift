@@ -92,6 +92,8 @@ struct HookFrames {
   let adAndPoll: [String]
   /// adAndPoll from the first frame the screen was ready (phase 7B): the frames of the show.
   let adAndPollReady: [String]
+  /// For each poll that followed an ad: the frames in between that showed neither (R-01: at most 1).
+  let pollAfterAdGaps: [Int]
   let voteStatus: [String]
   let announcement: [String]
 
@@ -99,6 +101,7 @@ struct HookFrames {
     let object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: [String]] ?? [:]
     adAndPoll = object["adAndPoll"] ?? []
     adAndPollReady = object["adAndPollReady"] ?? []
+    pollAfterAdGaps = (object["pollAfterAdGaps"] ?? []).compactMap { Int($0) }
     voteStatus = object["voteStatus"] ?? []
     announcement = object["announcement"] ?? []
   }

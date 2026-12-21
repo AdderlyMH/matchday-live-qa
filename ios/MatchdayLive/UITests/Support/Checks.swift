@@ -3,18 +3,32 @@ import XCTest
 /// Expectations several scenarios share, written once (android Checks).
 extension MatchdayUITestCase {
   /// "poll-panel is visible within one frame of ad-overlay being hidden, and
-  /// never while ad-overlay is visible": in the app's frame timeline (every
-  /// display frame, testhook-frames), the first frame without the ad overlay
-  /// already has the poll panel (no frame shows neither), and I1 (never both)
-  /// is checked on every frame anyway (testhook-violations).
-  func assertPollAppearsInTheFrameTheAdEnds(file: StaticString = #filePath, line: UInt = #line) {
-    let frames = hookFrames.adAndPoll
+  /// never while ad-overlay is visible" (VOTE-003, VOTE-005, R-01), read as
+  /// tv-web's test reads it (frames, not renders): the poll appears in the
+  /// frame the ad ended or the next one. ad_break_end and poll_open are two
+  /// WebSocket messages; when a display frame comes between them the app draws
+  /// one frame with neither (the intermittent macOS runs), which the rule
+  /// allows. From the app's recorder (every display frame, testhook-frames):
+  /// never both (no "ad+poll", and I1 on every frame, testhook-violations), the
+  /// first change after the last ad frame is the poll or one gap then the poll,
+  /// and the gap the recorder counted is at most one frame.
+  func assertPollAppearsWithinOneFrameOfTheAdEnding(file: StaticString = #filePath, line: UInt = #line) {
+    let hook = hookFrames
+    let frames = hook.adAndPoll
+    XCTAssertFalse(frames.contains("ad+poll"), "never the poll with the ad: \(frames)", file: file, line: line)
     guard let lastAd = frames.lastIndex(where: { $0.hasPrefix("ad") }) else {
       return XCTFail("the frame timeline never had the ad overlay: \(frames)", file: file, line: line)
     }
-    let after = frames.indices.contains(lastAd + 1) ? frames[lastAd + 1] : nil
-    XCTAssertEqual(
-      after, "poll", "the first frame without ad-overlay has poll-panel: \(frames)", file: file, line: line)
+    let after = Array(frames[(lastAd + 1)...].prefix(2))
+    XCTAssertTrue(
+      after.first == "poll" || after == ["-", "poll"],
+      "after the ad, the poll (or one gap, then the poll): \(frames)", file: file, line: line)
+    guard let gap = hook.pollAfterAdGaps.last else {
+      return XCTFail("the recorder measured no poll after the ad: \(frames)", file: file, line: line)
+    }
+    XCTAssertLessThanOrEqual(
+      gap, 1, "poll-panel within one frame of ad-overlay being hidden (frames with neither: \(gap))",
+      file: file, line: line)
   }
 
   /// "poll-option--option-a has focus (on mobile, accessibility focus)": the

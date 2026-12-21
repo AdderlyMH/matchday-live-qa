@@ -118,7 +118,7 @@ JVM only in 3A. Test names carry risk ids (`R-04 duplicates at or below the appl
 | `:core` overlay v2 (phase 7B) | `OverlayFlagTest` (2 only for exactly true, malformed values, read from the snapshot and every flag_change), `OverlayParityTest` (the same UiState for 3,600 states, never both layers, percentages, the layer decision), `MatchStoreTest` (flips mid ad break and mid poll keep the ad, the poll behind it, focus, the announcer and a vote in flight). |
 | `:testkit` | Also `ParityTraceTest` (the trace model: request and WebSocket normalisation, `<key-N>`, `<run>`, invariant counts, file names) and `StackClient` load with flags, `setFlag`'s seq, `tallyVersion`. |
 
-Counts (phase 7B): `:core` 193, `:app` 18, `:testkit` 35 JVM tests; 26 instrumented tests (19 scenario tests, the frame recorder self-test and the R-11 checks).
+Counts (phase 7B): `:core` 194, `:app` 18, `:testkit` 35 JVM tests; 26 instrumented tests (19 scenario tests, the frame recorder self-test and the R-11 checks).
 
 ## Overlay v2 and migration parity (phase 7B)
 

@@ -562,4 +562,30 @@ class MatchStoreTest {
             env.paint()
             assertEquals(1, env.http.votePosts().size, "one vote request, never a second")
         }
+
+    @Test
+    fun `R-01 a frame between the two messages of one tick publishes one state with neither, then the poll (allowed - within one frame)`() =
+        runTest {
+            // The same case as the intermittent iOS VOTE-003 [a] run: OkHttp hands each message
+            // to the main thread on its own, so a frame can come between ad_break_end and
+            // poll_open. Batching is per frame, not per tick; never the ad and the poll together.
+            val env = StoreEnv(this)
+            env.connect()
+            val from = env.states.size
+            env.sendLive(Msg.event(AD_BREAK_END))
+            env.paint()
+            env.sendLive(Msg.event(POLL_OPEN))
+            env.paint()
+            val shown =
+                env.states.drop(from).map {
+                    when {
+                        it.adVisible && it.poll != null -> "ad+poll"
+                        it.adVisible -> "ad"
+                        it.poll != null -> "poll"
+                        else -> "-"
+                    }
+                }
+            assertEquals(listOf("-", "poll"), shown)
+            assertEquals(OPTION_A, env.ui.focus)
+        }
 }

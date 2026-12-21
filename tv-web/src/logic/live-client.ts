@@ -10,7 +10,10 @@
  *   order (out-of-order arrival, R-01/R-04). A gap open for GAP_TIMEOUT_MS
  *   forces a reconnect with `since`, and the replay fills it.
  * - Everything accepted before the next frame goes out as ONE batch, so the UI
- *   renders once: ad_break_end and poll_open of the same tick paint together.
+ *   renders once: ad_break_end and poll_open of the same tick paint together
+ *   when both arrive before the frame. They are two messages: when a frame
+ *   comes between them, the poll paints one frame later, which R-01 allows
+ *   ("within one frame of ad-overlay being hidden"); never with the ad.
  * - Reconnects back off from 250 ms to 5 s.
  */
 import { parseLiveMessage } from './messages';
