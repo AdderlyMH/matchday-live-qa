@@ -126,6 +126,12 @@
     /// Once the screen was ready (connected, a real match period), it stays so.
     private(set) var ready = false
     private var timelines: [Timeline: [String]] = [:]
+    /// R-01, "poll-panel is visible within one frame of ad-overlay being hidden":
+    /// for each poll that followed an ad, how many frames in between showed
+    /// neither (0: the poll in the frame the ad ended). Oldest first.
+    private(set) var pollAfterAdGaps: [Int] = []
+    /// The last frame that showed the ad, while no poll has followed it yet.
+    private var adSeenAt: Int?
 
     /// What the recorder follows frame by frame (each list keeps its changes, not every frame).
     enum Timeline: String, CaseIterable {
@@ -148,6 +154,12 @@
       violationCount += found.count
       if firstViolation == nil { firstViolation = found.first }
       note(.adAndPoll, frame.adAndPoll)
+      if frame.present.contains(ElementIds.adOverlay) {
+        adSeenAt = frames
+      } else if frame.present.contains(ElementIds.pollPanel), let ad = adSeenAt {
+        pollAfterAdGaps.append(frames - ad - 1)
+        adSeenAt = nil
+      }
       if ready { note(.adAndPollReady, frame.adAndPoll) }
       if let poll = screen.poll { note(.voteStatus, poll.voteStatus) }
       note(.announcement, screen.announcement)
@@ -174,6 +186,7 @@
     var framesValue: String {
       var document: [String: [String]] = [:]
       for which in Timeline.allCases { document[which.rawValue] = timeline(which) }
+      document["pollAfterAdGaps"] = pollAfterAdGaps.map(String.init)
       // Strings only: serialization cannot fail.
       let data = (try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])) ?? Data()
       return String(decoding: data, as: UTF8.self)

@@ -62,7 +62,7 @@ final class ParityTests: MatchdayUITestCase {
     waitForGone("ad-overlay")
     waitForText("player-state", "playing")
     waitForExists("poll-panel")
-    assertPollAppearsInTheFrameTheAdEnds()
+    assertPollAppearsWithinOneFrameOfTheAdEnding()
     assertFirstOptionHasFocusAndIsReadFirst()
     XCTAssertEqual(text("poll-countdown"), "0:30")
     let open = seen()
@@ -79,8 +79,12 @@ final class ParityTests: MatchdayUITestCase {
     // snapshot show neither, "-"): the ad on every frame through the three flips, then the
     // poll in the frame the ad ended, and nothing else. One announcement, no vote.
     let frames = hookFrames
-    XCTAssertEqual(
-      frames.adAndPollReady, ["ad", "poll"], "the show frame by frame (every frame: \(frames.adAndPoll))")
+    // The ad until the poll, through all three flips; at t+6000 the poll comes in the frame the
+    // ad ended or the next one (R-01, "within one frame": a frame between the two messages of
+    // that tick draws neither; the gap itself is bounded at t+6000 above).
+    XCTAssertTrue(
+      [["ad", "poll"], ["ad", "-", "poll"]].contains(frames.adAndPollReady),
+      "the show frame by frame: \(frames.adAndPollReady) (every frame: \(frames.adAndPoll))")
     XCTAssertEqual(frames.announcements(containing: "Poll open"), 1, "announced once: \(frames.announcement)")
     XCTAssertEqual(try stack.votes(from: s.member), [], "a flip sends no vote")
   }

@@ -35,7 +35,7 @@ final class Vote003Tests: MatchdayUITestCase {
     waitForGone("ad-overlay")
     waitForText("player-state", "playing")
     waitForExists("poll-panel")
-    assertPollAppearsInTheFrameTheAdEnds()
+    assertPollAppearsWithinOneFrameOfTheAdEnding()
     for option in ["a", "b", "c"] {
       XCTAssertTrue(exists("poll-option--option-\(option)"), "option \(option) is shown")
     }

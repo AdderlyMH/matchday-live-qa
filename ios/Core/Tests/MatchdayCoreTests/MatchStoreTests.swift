@@ -575,3 +575,42 @@ final class MatchStoreOverlayTests: XCTestCase {
     XCTAssertEqual(env.http.votePosts().count, 1, "one vote request, never a second")
   }
 }
+
+// MARK: two messages of one tick split by a frame (the intermittent iOS VOTE-003 [a] run)
+
+final class MatchStoreTickSplitTests: XCTestCase {
+  private func shown(_ ui: UiState) -> String {
+    switch (ui.adVisible, ui.poll != nil) {
+    case (true, true): "ad+poll"
+    case (true, false): "ad"
+    case (false, true): "poll"
+    case (false, false): "-"
+    }
+  }
+
+  /// The socket delivers each message in its own callback; when a display frame
+  /// comes between ad_break_end and poll_open (same tick, seq 1 and 2), the store
+  /// publishes the frame in between: no ad, no poll yet. R-01 allows that for one
+  /// frame ("within one frame of ad-overlay being hidden"), never both together.
+  func test_R01_aFrameBetweenTheTwoMessagesOfOneTickPublishesOneStateWithNeither() {
+    let env = StoreEnv()
+    env.connect()
+    let from = env.states.count
+    env.sendLive(Msg.event(adBreakEnd))
+    env.paint()
+    env.sendLive(Msg.event(pollOpen))
+    env.paint()
+    XCTAssertEqual(env.states[from...].map(shown), ["-", "poll"])
+    XCTAssertEqual(env.ui.focus, "poll-option--option-a", "focus still follows the poll")
+  }
+
+  /// Both messages before the frame: one state, the poll in the frame the ad ends.
+  func test_R01_bothMessagesOfOneTickBeforeTheFramePublishOneStateWithThePoll() {
+    let env = StoreEnv()
+    env.connect()
+    let from = env.states.count
+    env.sendLive(Msg.event(adBreakEnd), Msg.event(pollOpen))
+    env.paint()
+    XCTAssertEqual(env.states[from...].map(shown), ["poll"])
+  }
+}
