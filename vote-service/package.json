@@ -18,8 +18,8 @@
     "test:smoke": "jest --ci --config jest.smoke.config.js"
   },
   "devDependencies": {
-    "@pact-foundation/pact": "17.1.4",
-    "@swc/core": "1.16.30",
+    "@pact-foundation/pact": "17.1.5",
+    "@swc/core": "1.16.31",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/ws": "8.18.2",
@@ -28,8 +28,8 @@
   },
   "dependencies": {
     "@fastify/websocket": "11.3.8",
-    "fastify": "5.12.9",
-    "ws": "8.23.2",
+    "fastify": "5.12.10",
+    "ws": "8.23.4",
     "zod": "4.6.7"
   }
 }

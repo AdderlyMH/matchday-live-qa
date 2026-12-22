@@ -20,7 +20,7 @@
     "test:ci": "jest --ci --coverage"
   },
   "devDependencies": {
-    "@swc/core": "1.16.30",
+    "@swc/core": "1.16.31",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "jest": "30.5.2",

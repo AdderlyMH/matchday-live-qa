@@ -15,11 +15,11 @@
     "experiments": "jest --config jest.experiments.config.js --runInBand"
   },
   "dependencies": {
-    "ws": "8.23.2",
+    "ws": "8.23.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@swc/core": "1.16.30",
+    "@swc/core": "1.16.31",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/ws": "8.18.2",

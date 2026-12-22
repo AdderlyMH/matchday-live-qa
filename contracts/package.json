@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@asyncapi/parser": "3.6.6",
-    "@pact-foundation/pact": "17.1.4",
-    "@swc/core": "1.16.30",
+    "@pact-foundation/pact": "17.1.5",
+    "@swc/core": "1.16.31",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "jest": "30.5.2",
