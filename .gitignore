@@ -103,3 +103,6 @@ logs/
 
 # ---------- Claude Code ----------
 .claude/settings.local.json
+
+# committed test fixtures, not reports
+!metrics/test/fixtures/**/*.xml

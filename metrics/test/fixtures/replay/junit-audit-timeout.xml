@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MatchdayLiveUITests">
+  <testsuite name="MatchdayLiveUITests">
+    <testcase classname="FlagAndFocusTests" name="test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting" time="20.5"/>
+    <testcase classname="FlagAndFocusTests" name="test_FOCUS_001_focusFollowsThePollAndIsNeverLost" time="21.5"/>
+    <testcase classname="R11AccessibilityTests" name="test_preMatchHasNoAccessibilityIssues" time="22.5">
+      <failure message="Failed to perform accessibility audit: Error Domain=com.apple.dt.xctest.ErrorDomain Code=-56 &quot;Audit failed to complete in time.&quot;">Failed to perform accessibility audit: Error Domain=com.apple.dt.xctest.ErrorDomain Code=-56 &quot;Audit failed to complete in time.&quot;</failure>
+    </testcase>
+    <testcase classname="SyncTests" name="test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed" time="23.5"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a" time="24.5"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b" time="25.5"/>
+  </testsuite>
+</testsuites>
