@@ -98,9 +98,7 @@ describe('generator', () => {
         description: '',
         'x-contract': '',
       });
-      expect(canonical(strip(loose) as never)).toBe(
-        canonical(strip(loosen(strict) as never) as never),
-      );
+      expect(canonical(strip(loose))).toBe(canonical(strip(loosen(strict) as never)));
       expect(text).not.toContain('"additionalProperties": false');
     }
   });
