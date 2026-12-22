@@ -161,6 +161,8 @@ describe('human labels', () => {
   test('the seeded VOTE-003 [a] label covers the iOS runs before the fix, not after', () => {
     const before = facts({
       test: 'test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a',
+      message:
+        'XCTAssertEqual failed: ("-") is not equal to ("poll") - the first frame without ad-overlay has poll-panel',
       created_at: '2026-12-20T08:00:00Z',
     });
     expect(humanLabel(before, labels)).toMatchObject({
@@ -170,6 +172,10 @@ describe('human labels', () => {
     expect(humanLabel({ ...before, created_at: '2026-12-22T08:00:00Z' }, labels)).toBeNull();
     expect(
       humanLabel({ ...before, test: 'test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b' }, labels),
+    ).toBeNull();
+    // Another cause in the same test and window is not that test bug.
+    expect(
+      humanLabel({ ...before, message: 'overlay v2 drawn: not within 20 s' }, labels),
     ).toBeNull();
   });
 

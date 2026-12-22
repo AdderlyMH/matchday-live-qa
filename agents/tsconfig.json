@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node", "jest"],
+    // From source, so typecheck and lint never need metrics/dist (CLAUDE.md rule 12).
+    "paths": {
+      "@matchday/metrics": ["../metrics/src/index.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

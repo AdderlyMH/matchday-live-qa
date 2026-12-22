@@ -8,7 +8,10 @@ dist/
 /*.md
 docs/
 test-plan/*.md
-agents/
+agents/*.md
+# Written by npm run triage:golden, in its own stable form.
+agents/golden/cases/
+agents/golden/labels.json
 android/
 chaos/*.md
 chaos/reports/

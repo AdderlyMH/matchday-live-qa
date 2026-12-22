@@ -73,6 +73,8 @@ const runBase = {
   /** The branch for a push, the head branch for a pull request. */
   branch: z.string().nullable(),
   pr: z.number().int().positive().nullable(),
+  /** none: GitHub was asked which pull request the commit belongs to, and none matched (the collector does not ask again). */
+  pr_lookup: z.literal('none').optional(),
   event: z.string(),
   /** When the run was created (the first attempt). */
   created_at: isoTime,

@@ -77,11 +77,13 @@ jobs:
             reports/junit/tv-web/
             reports/junit/plan-check/
             reports/junit/parity/
+            reports/junit/agents/
             reports/coverage/live-sim/
             reports/coverage/vote-service/
             reports/coverage/tv-web/
             reports/coverage/plan-check/
             reports/coverage/parity/
+            reports/coverage/agents/
             reports/plan-check/
           if-no-files-found: warn
           retention-days: 14

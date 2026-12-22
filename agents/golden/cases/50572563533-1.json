@@ -1,0 +1,510 @@
+{
+ "schema": "matchday.metrics.ci/1",
+ "kind": "ci",
+ "run_id": 50572563533,
+ "attempt": 1,
+ "sha": "ed12702580d906c1803ab9421c24bbd932ac3adc",
+ "branch": "main",
+ "pr": null,
+ "event": "workflow_dispatch",
+ "created_at": "2026-12-20T02:52:02Z",
+ "attempt_started_at": "2026-12-20T02:52:02Z",
+ "recorded_at": "2026-12-22T02:31:30.780Z",
+ "source": "backfill",
+ "problems": [],
+ "mutation": null,
+ "jobs": [
+  {
+   "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:06Z",
+   "completed_at": "2026-12-20T03:07:14Z",
+   "duration_s": 908,
+   "failed_step": "UI tests on the simulator (shared scenarios and R-11 audits)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 4
+    },
+    {
+     "name": "Toolchain and simulators (for diagnosing failures)",
+     "conclusion": "success",
+     "duration_s": 10
+    },
+    {
+     "name": "Apply the mutation (workflow_dispatch with ios_mutation only)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Install XcodeGen (pinned release asset, SHA-256 checked)",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 15
+    },
+    {
+     "name": "Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)",
+     "conclusion": "success",
+     "duration_s": 9
+    },
+    {
+     "name": "Start live-sim, vote-service and net-switch (background, logs in reports/ios-e2e/services)",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Wait until the services answer",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Generate the Xcode project",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Build for testing (Debug, the UI test scheme)",
+     "conclusion": "success",
+     "duration_s": 48
+    },
+    {
+     "name": "Boot the simulator and wait until it has finished booting",
+     "conclusion": "success",
+     "duration_s": 105
+    },
+    {
+     "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+     "conclusion": "failure",
+     "duration_s": 671
+    },
+    {
+     "name": "xcresult to JUnit (raw JSON to reports/ios-e2e/xcresult-json, JUnit to reports/junit/ios)",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Parity traces from the result bundle (reports/parity/ios)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Migration parity on iOS (overlay v1 against v2)",
+     "conclusion": "failure",
+     "duration_s": 1
+    },
+    {
+     "name": "Stop the services",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Upload JUnit (plan-check reads it)",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Upload the result bundle, the raw JSON and the logs",
+     "conclusion": "success",
+     "duration_s": 10
+    },
+    {
+     "name": "Upload iOS parity traces",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 14
+    }
+   ],
+   "messages": [
+    "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges, failed - overlay v2 drawn at t+2000ms: not within 20 s. 1",
+    "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "##[error] test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges, failed - overlay v2 drawn at t+2000ms: not within 20 s. 1",
+    "##[error] test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "##[error] test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "##[error] test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2, failed - overlay v2 drawn: not within 20 s. 1",
+    "echo \"::error::no result bundle at $bundle: the UI tests did not run, so there is no JUnit (plan-check will say MISSING)\""
+   ]
+  },
+  {
+   "name": "Lint, typecheck and test (Node workspaces)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS app (Xcode build, unit tests on the simulator, release build)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Contracts (drift, compatibility, pact files, provider verification of every pact)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "tv-web end to end (Puppeteer against the Compose stack)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Compose stack smoke test",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android instrumented tests (emulator against the Compose stack)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS core, network layer and app model (Swift packages on Linux)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:04Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android unit tests, lint and debug build (no emulator)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T02:52:09Z",
+   "completed_at": "2026-12-20T02:52:04Z",
+   "duration_s": null,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Migration parity (tv-web, android and ios traces)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T03:07:14Z",
+   "completed_at": "2026-12-20T03:07:14Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Plan check (scenario x platform matrix from tv-web, android and ios)",
+   "conclusion": "skipped",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T03:07:14Z",
+   "completed_at": "2026-12-20T03:07:14Z",
+   "duration_s": 0,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  }
+ ],
+ "tests": [
+  {
+   "platform": "ios",
+   "scenario": "FLAG-001",
+   "name": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2",
+   "classname": "FlagAndFocusTests",
+   "index": 1,
+   "result": "failed",
+   "duration_s": 80.917,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "FLAG-001",
+   "name": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+   "classname": "FlagAndFocusTests",
+   "index": 2,
+   "result": "passed",
+   "duration_s": 17.958,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "FOCUS-001",
+   "name": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+   "classname": "FlagAndFocusTests",
+   "index": 3,
+   "result": "failed",
+   "duration_s": 26.372,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "FOCUS-001",
+   "name": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+   "classname": "FlagAndFocusTests",
+   "index": 4,
+   "result": "passed",
+   "duration_s": 63.522,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "PARITY-001",
+   "name": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+   "classname": "ParityTests",
+   "index": 5,
+   "result": "failed",
+   "duration_s": 31.522,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "PARITY-001",
+   "name": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+   "classname": "ParityTests",
+   "index": 6,
+   "result": "failed",
+   "duration_s": 29.064,
+   "message": "ParityTests.swift:38: failed - overlay v2 drawn at t+2000ms: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_adBreakHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 7,
+   "result": "passed",
+   "duration_s": 13.184,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_pollOpenHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 8,
+   "result": "passed",
+   "duration_s": 11.544,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_preMatchHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 9,
+   "result": "passed",
+   "duration_s": 11.756,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_reconnectingHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 10,
+   "result": "passed",
+   "duration_s": 11.739,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_resultsHaveNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 11,
+   "result": "passed",
+   "duration_s": 11.795,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-001",
+   "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+   "classname": "SyncTests",
+   "index": 12,
+   "result": "passed",
+   "duration_s": 8.307,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-002",
+   "name": "test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting",
+   "classname": "SyncTests",
+   "index": 13,
+   "result": "passed",
+   "duration_s": 8.219,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-003",
+   "name": "test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce",
+   "classname": "SyncTests",
+   "index": 14,
+   "result": "passed",
+   "duration_s": 8.307,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+   "classname": "Vote003Tests",
+   "index": 15,
+   "result": "failed",
+   "duration_s": 29.144,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+   "classname": "Vote003Tests",
+   "index": 16,
+   "result": "passed",
+   "duration_s": 14.947,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+   "classname": "Vote003Tests",
+   "index": 17,
+   "result": "failed",
+   "duration_s": 27.208,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+   "classname": "Vote003Tests",
+   "index": 18,
+   "result": "passed",
+   "duration_s": 12.545,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-001",
+   "name": "test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce",
+   "classname": "VoteTests",
+   "index": 19,
+   "result": "passed",
+   "duration_s": 12.408,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-002",
+   "name": "test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce",
+   "classname": "VoteTests",
+   "index": 20,
+   "result": "passed",
+   "duration_s": 10.89,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-004",
+   "name": "test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold",
+   "classname": "VoteTests",
+   "index": 21,
+   "result": "passed",
+   "duration_s": 13.633,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-005",
+   "name": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+   "classname": "VoteTests",
+   "index": 22,
+   "result": "failed",
+   "duration_s": 27.109,
+   "message": "MatchdayUITestCase.swift:145: failed - overlay v2 drawn: not within 20 s. 1"
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-005",
+   "name": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds",
+   "classname": "VoteTests",
+   "index": 23,
+   "result": "passed",
+   "duration_s": 8.999,
+   "message": null
+  }
+ ],
+ "junit": {
+  "tv-web": "expired",
+  "android": "expired",
+  "ios": "read"
+ }
+}

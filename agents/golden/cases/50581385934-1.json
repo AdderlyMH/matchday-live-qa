@@ -1,0 +1,1079 @@
+{
+ "schema": "matchday.metrics.ci/1",
+ "kind": "ci",
+ "run_id": 50581385934,
+ "attempt": 1,
+ "sha": "eff03f634466c2d44412510e48d8484848781e25",
+ "branch": "docs/adr-0015-ios-mutation-results",
+ "pr": null,
+ "pr_lookup": "none",
+ "event": "pull_request",
+ "created_at": "2026-12-20T04:33:53Z",
+ "attempt_started_at": "2026-12-20T04:33:53Z",
+ "recorded_at": "2026-12-22T02:31:30.780Z",
+ "source": "backfill",
+ "problems": [],
+ "mutation": null,
+ "jobs": [
+  {
+   "name": "iOS core, network layer and app model (Swift packages on Linux)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:01Z",
+   "completed_at": "2026-12-20T04:35:31Z",
+   "duration_s": 90,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android unit tests, lint and debug build (no emulator)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:16Z",
+   "completed_at": "2026-12-20T04:35:09Z",
+   "duration_s": 53,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS app (Xcode build, unit tests on the simulator, release build)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:33:57Z",
+   "completed_at": "2026-12-20T04:39:33Z",
+   "duration_s": 336,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Compose stack smoke test",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:01Z",
+   "completed_at": "2026-12-20T04:35:04Z",
+   "duration_s": 63,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android instrumented tests (emulator against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:14Z",
+   "completed_at": "2026-12-20T04:39:24Z",
+   "duration_s": 310,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Contracts (drift, compatibility, pact files, provider verification of every pact)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:12Z",
+   "completed_at": "2026-12-20T04:34:42Z",
+   "duration_s": 30,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Lint, typecheck and test (Node workspaces)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:33:59Z",
+   "completed_at": "2026-12-20T04:35:39Z",
+   "duration_s": 100,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "tv-web end to end (Puppeteer against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:34:01Z",
+   "completed_at": "2026-12-20T04:36:47Z",
+   "duration_s": 166,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:33:56Z",
+   "completed_at": "2026-12-20T04:45:48Z",
+   "duration_s": 712,
+   "failed_step": "UI tests on the simulator (shared scenarios and R-11 audits)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Toolchain and simulators (for diagnosing failures)",
+     "conclusion": "success",
+     "duration_s": 23
+    },
+    {
+     "name": "Apply the mutation (workflow_dispatch with ios_mutation only)",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Install XcodeGen (pinned release asset, SHA-256 checked)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 9
+    },
+    {
+     "name": "Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)",
+     "conclusion": "success",
+     "duration_s": 6
+    },
+    {
+     "name": "Start live-sim, vote-service and net-switch (background, logs in reports/ios-e2e/services)",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Wait until the services answer",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Generate the Xcode project",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Build for testing (Debug, the UI test scheme)",
+     "conclusion": "success",
+     "duration_s": 30
+    },
+    {
+     "name": "Boot the simulator and wait until it has finished booting",
+     "conclusion": "success",
+     "duration_s": 79
+    },
+    {
+     "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+     "conclusion": "failure",
+     "duration_s": 524
+    },
+    {
+     "name": "xcresult to JUnit (raw JSON to reports/ios-e2e/xcresult-json, JUnit to reports/junit/ios)",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Parity traces from the result bundle (reports/parity/ios)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Migration parity on iOS (overlay v1 against v2)",
+     "conclusion": "failure",
+     "duration_s": 0
+    },
+    {
+     "name": "Stop the services",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Upload JUnit (plan-check reads it)",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Upload the result bundle, the raw JSON and the logs",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Upload iOS parity traces",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 15
+    }
+   ],
+   "messages": [
+    "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a, XCTAssertEqual failed: (\"Optional(\"-\")\") is not equal to (\"Optional(\"poll\")\") - the first frame without ad-overlay has poll-panel: [\"-\", \"ad\", \"-\", \"poll\"]",
+    "[MatchdayLive] RegisterExecutionPolicyException MatchdayLive.app",
+    "[MatchdayLiveUITests] RegisterExecutionPolicyException MatchdayLiveUITests.xctest",
+    "echo \"::error::no available simulator '$name' with runtime $runtime\"",
+    "##[error] test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a, XCTAssertEqual failed: (\"Optional(\"-\")\") is not equal to (\"Optional(\"poll\")\") - the first frame without ad-overlay has poll-panel: [\"-\", \"ad\", \"-\", \"poll\"]",
+    "echo \"::error::no result bundle at $bundle: the UI tests did not run, so there is no JUnit (plan-check will say MISSING)\"",
+    "parity FAILED"
+   ]
+  },
+  {
+   "name": "Migration parity (tv-web, android and ios traces)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:45:58Z",
+   "completed_at": "2026-12-20T04:46:23Z",
+   "duration_s": 25,
+   "failed_step": "Compare each platform (summary per platform)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 6
+    },
+    {
+     "name": "Download tv-web parity traces",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Download android parity traces",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Download ios parity traces",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Compare each platform (summary per platform)",
+     "conclusion": "failure",
+     "duration_s": 1
+    },
+    {
+     "name": "Upload the parity results",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 0
+    }
+   ],
+   "messages": [
+    "parity FAILED"
+   ]
+  },
+  {
+   "name": "Plan check (scenario x platform matrix from tv-web, android and ios)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-20T04:46:06Z",
+   "completed_at": "2026-12-20T04:46:34Z",
+   "duration_s": 28,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  }
+ ],
+ "tests": [
+  {
+   "platform": "tv-web",
+   "scenario": "PARITY-001",
+   "name": "PARITY-001: The overlay flag flips v1 to v2 to v1 during an ad break and nothing a member sees changes",
+   "classname": "",
+   "index": 1,
+   "result": "passed",
+   "duration_s": 4.597,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-002",
+   "name": "SYNC-002: The connection drops while events keep coming; after reconnecting the missed events appear once, in order",
+   "classname": "",
+   "index": 2,
+   "result": "passed",
+   "duration_s": 2.562,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-002",
+   "name": "SYNC-002: The connection drops while events keep coming; after reconnecting the missed events appear once, in order [overlay.v2]",
+   "classname": "",
+   "index": 3,
+   "result": "passed",
+   "duration_s": 2.546,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-003",
+   "name": "VOTE-003: Poll opens exactly as the ad break ends [a]",
+   "classname": "",
+   "index": 4,
+   "result": "passed",
+   "duration_s": 3.549,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-003",
+   "name": "VOTE-003: Poll opens exactly as the ad break ends [a] [overlay.v2]",
+   "classname": "",
+   "index": 5,
+   "result": "passed",
+   "duration_s": 3.546,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-003",
+   "name": "VOTE-003: Poll opens exactly as the ad break ends [b]",
+   "classname": "",
+   "index": 6,
+   "result": "passed",
+   "duration_s": 3.533,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-003",
+   "name": "VOTE-003: Poll opens exactly as the ad break ends [b] [overlay.v2]",
+   "classname": "",
+   "index": 7,
+   "result": "passed",
+   "duration_s": 3.533,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-001",
+   "name": "SYNC-001: A member who opens the app mid-match sees the right score, period and feed, with nothing replayed",
+   "classname": "",
+   "index": 8,
+   "result": "passed",
+   "duration_s": 2.564,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-001",
+   "name": "SYNC-001: A member who opens the app mid-match sees the right score, period and feed, with nothing replayed [overlay.v2]",
+   "classname": "",
+   "index": 9,
+   "result": "passed",
+   "duration_s": 2.562,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-001",
+   "name": "VOTE-001: A member votes once on the open poll and the vote is counted once",
+   "classname": "",
+   "index": 10,
+   "result": "passed",
+   "duration_s": 2.815,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-001",
+   "name": "VOTE-001: A member votes once on the open poll and the vote is counted once [overlay.v2]",
+   "classname": "",
+   "index": 11,
+   "result": "passed",
+   "duration_s": 2.694,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-002",
+   "name": "VOTE-002: The answer to a vote is lost; the retry with the same key ends on Voted, counted once",
+   "classname": "",
+   "index": 12,
+   "result": "passed",
+   "duration_s": 2.917,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-002",
+   "name": "VOTE-002: The answer to a vote is lost; the retry with the same key ends on Voted, counted once [overlay.v2]",
+   "classname": "",
+   "index": 13,
+   "result": "passed",
+   "duration_s": 2.896,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-004",
+   "name": "VOTE-004: A vote that reaches vote-service after poll_close is not counted, and the member is told",
+   "classname": "",
+   "index": 14,
+   "result": "passed",
+   "duration_s": 4.585,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-004",
+   "name": "VOTE-004: A vote that reaches vote-service after poll_close is not counted, and the member is told [overlay.v2]",
+   "classname": "",
+   "index": 15,
+   "result": "passed",
+   "duration_s": 4.543,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "FOCUS-001",
+   "name": "FOCUS-001: Focus follows the poll through open, navigation, Back, close and dismiss, and is never lost",
+   "classname": "",
+   "index": 16,
+   "result": "passed",
+   "duration_s": 6.601,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "FOCUS-001",
+   "name": "FOCUS-001: Focus follows the poll through open, navigation, Back, close and dismiss, and is never lost [overlay.v2]",
+   "classname": "",
+   "index": 17,
+   "result": "passed",
+   "duration_s": 6.595,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "AXE-001",
+   "name": "AXE-001: No accessibility violations in pre-match, ad break, poll open, results and reconnecting",
+   "classname": "",
+   "index": 18,
+   "result": "passed",
+   "duration_s": 5.572,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "AXE-001",
+   "name": "AXE-001: No accessibility violations in pre-match, ad break, poll open, results and reconnecting [overlay.v2]",
+   "classname": "",
+   "index": 19,
+   "result": "passed",
+   "duration_s": 5.547,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "FLAG-001",
+   "name": "FLAG-001: The polls kill switch hides an open poll at once and blocks voting",
+   "classname": "",
+   "index": 20,
+   "result": "passed",
+   "duration_s": 3.563,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "FLAG-001",
+   "name": "FLAG-001: The polls kill switch hides an open poll at once and blocks voting [overlay.v2]",
+   "classname": "",
+   "index": 21,
+   "result": "passed",
+   "duration_s": 3.568,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-005",
+   "name": "VOTE-005: A poll that opens during an ad break stays hidden until the ad ends",
+   "classname": "",
+   "index": 22,
+   "result": "passed",
+   "duration_s": 1.569,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "VOTE-005",
+   "name": "VOTE-005: A poll that opens during an ad break stays hidden until the ad ends [overlay.v2]",
+   "classname": "",
+   "index": 23,
+   "result": "passed",
+   "duration_s": 1.53,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-003",
+   "name": "SYNC-003: A duplicated event appears once in the feed and changes the score once",
+   "classname": "",
+   "index": 24,
+   "result": "passed",
+   "duration_s": 2.567,
+   "message": null
+  },
+  {
+   "platform": "tv-web",
+   "scenario": "SYNC-003",
+   "name": "SYNC-003: A duplicated event appears once in the feed and changes the score once [overlay.v2]",
+   "classname": "",
+   "index": 25,
+   "result": "passed",
+   "duration_s": 2.533,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "recorderReportsBothOverlaysLostFocusAndDuplicateFeedItems",
+   "classname": "org.matchday.live.e2e.FrameRecorderSelfTest",
+   "index": 1,
+   "result": "passed",
+   "duration_s": 2.698,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "pollOpenHasNoAccessibilityIssues",
+   "classname": "org.matchday.live.e2e.R11AccessibilityChecksTest",
+   "index": 2,
+   "result": "passed",
+   "duration_s": 3.821,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "adBreakHasNoAccessibilityIssues",
+   "classname": "org.matchday.live.e2e.R11AccessibilityChecksTest",
+   "index": 3,
+   "result": "passed",
+   "duration_s": 1.916,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "reconnectingHasNoAccessibilityIssues",
+   "classname": "org.matchday.live.e2e.R11AccessibilityChecksTest",
+   "index": 4,
+   "result": "passed",
+   "duration_s": 2.055,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "resultsHaveNoAccessibilityIssues",
+   "classname": "org.matchday.live.e2e.R11AccessibilityChecksTest",
+   "index": 5,
+   "result": "passed",
+   "duration_s": 2.499,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "preMatchHasNoAccessibilityIssues",
+   "classname": "org.matchday.live.e2e.R11AccessibilityChecksTest",
+   "index": 6,
+   "result": "passed",
+   "duration_s": 1.517,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "pollOpenOnASmallScreenKeepsTheFeedVisibleAndEveryOptionReachable",
+   "classname": "org.matchday.live.e2e.R11SmallScreenLayoutTest",
+   "index": 7,
+   "result": "passed",
+   "duration_s": 2.327,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": null,
+   "name": "resultsOnASmallScreenKeepTheFeedVisibleAndDismissReachable",
+   "classname": "org.matchday.live.e2e.R11SmallScreenLayoutTest",
+   "index": 8,
+   "result": "passed",
+   "duration_s": 2.987,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "FOCUS-001",
+   "name": "FOCUS_001_focusFollowsThePollAndIsNeverLost",
+   "classname": "org.matchday.live.e2e.scenarios.FlagAndFocusTests",
+   "index": 9,
+   "result": "passed",
+   "duration_s": 7.923,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "FLAG-001",
+   "name": "FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+   "classname": "org.matchday.live.e2e.scenarios.FlagAndFocusTests",
+   "index": 10,
+   "result": "passed",
+   "duration_s": 4.384,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "FOCUS-001",
+   "name": "FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.FlagAndFocusTests",
+   "index": 11,
+   "result": "passed",
+   "duration_s": 7.809,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "FLAG-001",
+   "name": "FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.FlagAndFocusTests",
+   "index": 12,
+   "result": "passed",
+   "duration_s": 3.876,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "PARITY-001",
+   "name": "PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.ParityTests",
+   "index": 13,
+   "result": "passed",
+   "duration_s": 4.82,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "PARITY-001",
+   "name": "PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+   "classname": "org.matchday.live.e2e.scenarios.ParityTests",
+   "index": 14,
+   "result": "passed",
+   "duration_s": 4.811,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "SYNC-002",
+   "name": "SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting",
+   "classname": "org.matchday.live.e2e.scenarios.SyncTests",
+   "index": 15,
+   "result": "passed",
+   "duration_s": 4.213,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "SYNC-001",
+   "name": "SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+   "classname": "org.matchday.live.e2e.scenarios.SyncTests",
+   "index": 16,
+   "result": "passed",
+   "duration_s": 2.886,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "SYNC-003",
+   "name": "SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce",
+   "classname": "org.matchday.live.e2e.scenarios.SyncTests",
+   "index": 17,
+   "result": "passed",
+   "duration_s": 2.492,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-003",
+   "name": "VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.Vote003Test",
+   "index": 18,
+   "result": "passed",
+   "duration_s": 4.774,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-003",
+   "name": "VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+   "classname": "org.matchday.live.e2e.scenarios.Vote003Test",
+   "index": 19,
+   "result": "passed",
+   "duration_s": 5.279,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-003",
+   "name": "VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+   "classname": "org.matchday.live.e2e.scenarios.Vote003Test",
+   "index": 20,
+   "result": "passed",
+   "duration_s": 3.835,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-003",
+   "name": "VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.Vote003Test",
+   "index": 21,
+   "result": "passed",
+   "duration_s": 3.813,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-001",
+   "name": "VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce",
+   "classname": "org.matchday.live.e2e.scenarios.VoteTests",
+   "index": 22,
+   "result": "passed",
+   "duration_s": 2.272,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-002",
+   "name": "VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce",
+   "classname": "org.matchday.live.e2e.scenarios.VoteTests",
+   "index": 23,
+   "result": "passed",
+   "duration_s": 2.245,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-005",
+   "name": "VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds",
+   "classname": "org.matchday.live.e2e.scenarios.VoteTests",
+   "index": 24,
+   "result": "passed",
+   "duration_s": 1.837,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-004",
+   "name": "VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold",
+   "classname": "org.matchday.live.e2e.scenarios.VoteTests",
+   "index": 25,
+   "result": "passed",
+   "duration_s": 1.765,
+   "message": null
+  },
+  {
+   "platform": "android",
+   "scenario": "VOTE-005",
+   "name": "VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+   "classname": "org.matchday.live.e2e.scenarios.VoteTests",
+   "index": 26,
+   "result": "passed",
+   "duration_s": 2.727,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "FLAG-001",
+   "name": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2",
+   "classname": "FlagAndFocusTests",
+   "index": 1,
+   "result": "passed",
+   "duration_s": 26.865,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "FLAG-001",
+   "name": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+   "classname": "FlagAndFocusTests",
+   "index": 2,
+   "result": "passed",
+   "duration_s": 12.363,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "FOCUS-001",
+   "name": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+   "classname": "FlagAndFocusTests",
+   "index": 3,
+   "result": "passed",
+   "duration_s": 50.016,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "FOCUS-001",
+   "name": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+   "classname": "FlagAndFocusTests",
+   "index": 4,
+   "result": "passed",
+   "duration_s": 19.941,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "PARITY-001",
+   "name": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+   "classname": "ParityTests",
+   "index": 5,
+   "result": "passed",
+   "duration_s": 9.271,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "PARITY-001",
+   "name": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+   "classname": "ParityTests",
+   "index": 6,
+   "result": "passed",
+   "duration_s": 11.177,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_adBreakHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 7,
+   "result": "passed",
+   "duration_s": 28.608,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_pollOpenHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 8,
+   "result": "passed",
+   "duration_s": 10.273,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_preMatchHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 9,
+   "result": "passed",
+   "duration_s": 8.927,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_reconnectingHasNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 10,
+   "result": "passed",
+   "duration_s": 10.913,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": null,
+   "name": "test_resultsHaveNoAccessibilityIssues",
+   "classname": "R11AccessibilityTests",
+   "index": 11,
+   "result": "passed",
+   "duration_s": 10.774,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-001",
+   "name": "test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed",
+   "classname": "SyncTests",
+   "index": 12,
+   "result": "passed",
+   "duration_s": 7.996,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-002",
+   "name": "test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting",
+   "classname": "SyncTests",
+   "index": 13,
+   "result": "passed",
+   "duration_s": 7.855,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "SYNC-003",
+   "name": "test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce",
+   "classname": "SyncTests",
+   "index": 14,
+   "result": "passed",
+   "duration_s": 7.426,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+   "classname": "Vote003Tests",
+   "index": 15,
+   "result": "passed",
+   "duration_s": 12.669,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+   "classname": "Vote003Tests",
+   "index": 16,
+   "result": "failed",
+   "duration_s": 9.684,
+   "message": "Vote003Tests.swift:38: XCTAssertEqual failed: (\"Optional(\"-\")\") is not equal to (\"Optional(\"poll\")\") - the first frame without ad-overlay has poll-panel: [\"-\", \"ad\", \"-\", \"poll\"]"
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+   "classname": "Vote003Tests",
+   "index": 17,
+   "result": "passed",
+   "duration_s": 14.504,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-003",
+   "name": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b",
+   "classname": "Vote003Tests",
+   "index": 18,
+   "result": "passed",
+   "duration_s": 14.852,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-001",
+   "name": "test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce",
+   "classname": "VoteTests",
+   "index": 19,
+   "result": "passed",
+   "duration_s": 11.982,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-002",
+   "name": "test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce",
+   "classname": "VoteTests",
+   "index": 20,
+   "result": "passed",
+   "duration_s": 8.78,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-004",
+   "name": "test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold",
+   "classname": "VoteTests",
+   "index": 21,
+   "result": "passed",
+   "duration_s": 9.3,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-005",
+   "name": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+   "classname": "VoteTests",
+   "index": 22,
+   "result": "passed",
+   "duration_s": 7.934,
+   "message": null
+  },
+  {
+   "platform": "ios",
+   "scenario": "VOTE-005",
+   "name": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds",
+   "classname": "VoteTests",
+   "index": 23,
+   "result": "passed",
+   "duration_s": 9.594,
+   "message": null
+  }
+ ],
+ "junit": {
+  "tv-web": "read",
+  "android": "read",
+  "ios": "read"
+ }
+}

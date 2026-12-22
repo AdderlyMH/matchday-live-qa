@@ -9,7 +9,7 @@
 import { cpSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { failures, flakeStats, observe, runOutcomes } from '../../src/analyse';
+import { failures, flakeStats, observe, recordFailures, runOutcomes } from '../../src/analyse';
 import { humanLabel } from '../../src/classify';
 import { collect } from '../../src/collect';
 import { loadAlerts, loadLabels, loadQuarantine, loadRules, parseLabels } from '../../src/config';
@@ -110,7 +110,7 @@ describe('(a) the pull request of a backfilled record', () => {
     expect(again.pullCalls).toEqual([]);
   });
 
-  test('a commit no pull request has as its head keeps pr null, and says so', async () => {
+  test('a commit no pull request matches keeps pr null, and says so', async () => {
     const api = pullsApi();
     api.pulls.set(SHA_PR20, [
       { number: 19, head: { ref: 'phase-7a-overlay-migration', sha: 'x' } },
@@ -118,8 +118,74 @@ describe('(a) the pull request of a backfilled record', () => {
     const report = await collect(api, dir, { days: 3, now });
     expect(loadHistory(dir).ci.find((r) => r.run_id === 50394157274)?.pr).toBeNull();
     expect(report.problems).toEqual([
-      `run 50394157274: no pull request has ${SHA_PR20} as its head (phase-7b-mobile-overlay-parity)`,
+      `run 50394157274: no pull request matches ${SHA_PR20} (phase-7b-mobile-overlay-parity); not asked again`,
     ]);
+  });
+
+  // Phase 9A: what GitHub really answers for this repository's own history (2026-12-22).
+  test('a run of an EARLIER push: the pull request has a later head, and the same head branch', async () => {
+    const api = pullsApi();
+    const later = '87cdd21500000000000000000000000000000000';
+    api.pulls.set(SHA_PR14_A, [{ number: 14, head: { ref: 'phase-4c-ios-e2e', sha: later } }]);
+    const report = await collect(api, dir, { days: 3, now });
+    expect(report).toMatchObject({ prs_resolved: 5, problems: [] });
+    expect(
+      loadHistory(dir)
+        .ci.filter((r) => r.run_id === 49916360560)
+        .map((r) => r.pr),
+    ).toEqual([14, 14]);
+  });
+
+  test('the head commit wins over the head branch; two pull requests of one branch stay ambiguous', async () => {
+    const api = pullsApi();
+    const branch = 'phase-7b-mobile-overlay-parity';
+    api.pulls.set(SHA_PR20, [
+      { number: 21, head: { ref: branch, sha: 'later' } },
+      { number: 20, head: { ref: branch, sha: SHA_PR20 } },
+    ]);
+    await collect(api, dir, { days: 3, now });
+    expect(loadHistory(dir).ci.find((r) => r.run_id === 50394157274)?.pr).toBe(20);
+
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(fixtureDir, dir, { recursive: true });
+    api.pulls.set(SHA_PR20, [
+      { number: 21, head: { ref: branch, sha: 'later' } },
+      { number: 20, head: { ref: branch, sha: 'later-too' } },
+    ]);
+    const report = await collect(api, dir, { days: 3, now });
+    expect(loadHistory(dir).ci.find((r) => r.run_id === 50394157274)?.pr).toBeNull();
+    expect(report.problems).toEqual([
+      `run 50394157274: pull requests 21, 20 all match ${SHA_PR20} (${branch}); pr left empty`,
+    ]);
+  });
+
+  test.each([
+    ['GitHub lists none (a force-pushed branch)', []],
+    [
+      'GitHub lists only another branch',
+      [{ number: 22, head: { ref: 'fix/vote003-within-one-frame', sha: 'x' } }],
+    ],
+  ])('%s: reported once, stored, and never asked again', async (_what, pulls) => {
+    const api = pullsApi();
+    api.pulls.set(SHA_PR20, pulls);
+    const first = await collect(api, dir, { days: 3, now });
+    expect(first.problems).toHaveLength(1);
+    expect(loadHistory(dir).ci.find((r) => r.run_id === 50394157274)).toMatchObject({
+      pr: null,
+      pr_lookup: 'none',
+    });
+    api.pullCalls = [];
+    const second = await collect(api, dir, { days: 3, now });
+    expect(second).toMatchObject({ prs_resolved: 0, problems: [] });
+    expect(api.pullCalls).toEqual([]);
+  });
+
+  test('a lookup that failed is not an answer: the commit is asked again', async () => {
+    const api = pullsApi();
+    api.failOn = 'pulls';
+    await collect(api, dir, { days: 3, now });
+    api.failOn = null;
+    expect(await collect(api, dir, { days: 3, now })).toMatchObject({ prs_resolved: 5 });
   });
 
   test('a new backfill of a pull-request run whose API answer lists no pull request gets its pr', async () => {
@@ -431,5 +497,20 @@ describe('(c) knock-ons in the flake numbers', () => {
       runs: 1,
       flaky: 1,
     });
+  });
+});
+
+describe('recordFailures: the facts of one attempt, before any label (phase 9A)', () => {
+  test('a manual (mutation) run is never measured, and its failures can still be read', () => {
+    const measured = record(49934533687, 2);
+    const manual = { ...measured, event: 'workflow_dispatch' };
+    expect(items([manual])).toEqual([]);
+    expect(recordFailures(manual).map((f) => f.facts.test)).toEqual(
+      items([measured]).map((f) => f.test),
+    );
+  });
+
+  test('knock-ons are marked with the job they follow', () => {
+    expect(recordFailures(record(50394157274, 1)).every((f) => f.knock_on !== null)).toBe(true);
   });
 });

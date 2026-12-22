@@ -65,6 +65,7 @@ labels:
     to: 2026-12-21
     platform: ios
     test: '^test_VOTE_003_.*__a'
+    message: 'first frame without ad-overlay'
     label: test
     who: AdderlyMH
     note: >-
@@ -72,6 +73,19 @@ labels:
       required the poll in the very frame the ad ended. The test now checks VOTE-003 as the shared rule
       says (poll within one frame of the ad ending); the recorder counts the frames between.
     ref: 'PR #22 (commit 9d11b74)'
+
+  # The same test, another cause: a mutation run (expected to fail), not the test bug above.
+  - run_id: 50572563533
+    attempt: 1
+    platform: ios
+    test: '^test_VOTE_003_.*__a__overlay_v2$'
+    message: 'overlay v2 drawn: not within 20 s'
+    label: product
+    who: AdderlyMH
+    note: >-
+      Planted bug (iOS mutation j, the overlay flag cached at startup): overlay v2 is never drawn, so the test
+      waits for it in vain. One of the 7 failures ADR 0015 lists for j.
+    ref: 'docs/adr/0015-overlay-migration-parity.md (Proof on iOS)'
 
   # Intermittent environment failures on the macOS runner (iOS UI tests).
   - from: 2026-12-16

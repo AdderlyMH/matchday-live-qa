@@ -438,13 +438,80 @@ export function knockOn(r: CiRecord, j: JobRecord): KnockOn[] | null {
   return causes;
 }
 
+/** One failure of one record, before anybody labels it. */
+export interface RecordFailure {
+  facts: FailureFacts;
+  scenario: string | null;
+  /** The observation key: "<platform>|<test name>" or "job|<job name>". */
+  key: string;
+  knock_on: KnockOn[] | null;
+}
+
 /**
- * Every failure to label: each failed test, and each failed job that no
- * failed test of the same attempt explains. plan-check and parity failing
- * on the missing artifact of a job that did not succeed are knock-ons
- * (shown, never counted); failing when another job of the attempt failed,
- * they are consequences, not failures.
+ * The failures of one run attempt: each failed test, and each failed job
+ * that no failed test of the same attempt explains. plan-check and parity
+ * failing on the missing artifact of a job that did not succeed are
+ * knock-ons; failing when another job of the attempt failed, they are
+ * consequences, not failures. No rule and no label is read here (the triage
+ * agent, agents/, starts from the same facts).
  */
+export function recordFailures(r: CiRecord): RecordFailure[] {
+  const out: RecordFailure[] = [];
+  const base = { run_id: r.run_id, attempt: r.attempt, pr: r.pr, created_at: r.created_at };
+  const failedTests = r.tests.filter((t) => t.result === 'failed');
+  for (const t of failedTests) {
+    const j = jobOfPlatform(r, t.platform);
+    out.push({
+      facts: {
+        ...base,
+        kind: 'test',
+        platform: t.platform,
+        job: j?.name ?? '',
+        step: j?.failed_step ?? null,
+        test: t.name,
+        message: t.message ?? '',
+        lines: t.message ? [t.message] : [],
+        tests_in_message: [],
+        index: t.index,
+      },
+      scenario: t.scenario,
+      key: `${t.platform}|${t.name}`,
+      knock_on: null,
+    });
+  }
+  const failedJobs = r.jobs.filter((j) => ranHere(j, r) && jobResult(j.conclusion) === 'failed');
+  for (const j of failedJobs) {
+    const platform = PLATFORMS.find((p) => PLATFORM_JOBS[p].test(j.name)) ?? null;
+    if (platform !== null && failedTests.some((t) => t.platform === platform)) continue;
+    const knock = knockOn(r, j);
+    if (
+      knock === null &&
+      DOWNSTREAM.some((d) => d.test(j.name)) &&
+      failedJobs.some((other) => other !== j && !DOWNSTREAM.some((d) => d.test(other.name)))
+    )
+      continue;
+    out.push({
+      facts: {
+        ...base,
+        kind: 'job',
+        platform,
+        job: j.name,
+        step: j.failed_step,
+        test: null,
+        message: j.messages.join(' | '),
+        lines: j.messages,
+        tests_in_message: testsInLines(j.messages),
+        index: null,
+      },
+      scenario: null,
+      key: `job|${j.name}`,
+      knock_on: knock,
+    });
+  }
+  return out;
+}
+
+/** Every failure to label (recordFailures) of the measured records, with its suspected and human labels. */
 export function failures(
   records: readonly CiRecord[],
   outcomes: readonly RunOutcome[],
@@ -455,90 +522,31 @@ export function failures(
   const flaky = new Set(
     outcomes.filter((o) => o.outcome === 'flaky').map((o) => `${o.key}\u0000${o.run_id}`),
   );
-  const items: FailureItem[] = [];
-  const add = (
-    r: CiRecord,
-    facts: FailureFacts,
-    scenario: string | null,
-    key: string,
-    knock: KnockOn[] | null = null,
-  ): void => {
-    const suspected = classify(facts, rules);
-    const human = humanLabel(facts, labels);
-    const label = human?.label ?? suspected?.label ?? null;
-    const isFlaky = flaky.has(`${key}\u0000${r.run_id}`);
-    items.push({
-      ...facts,
-      sha: r.sha,
-      branch: r.branch,
-      event: r.event,
-      scenario,
-      suspected,
-      human,
-      label,
-      flaky: isFlaky,
-      knock_on: knock,
-      debt: knock === null && label === null && (isMain(r) || isFlaky),
-      age_days: daysBetween(r.created_at, now),
-    });
-  };
-  for (const r of [...records]
+  return [...records]
     .filter(isMeasured)
-    .sort((a, b) => chronological(a, b) || a.attempt - b.attempt)) {
-    const base = { run_id: r.run_id, attempt: r.attempt, pr: r.pr, created_at: r.created_at };
-    const failedTests = r.tests.filter((t) => t.result === 'failed');
-    for (const t of failedTests) {
-      const j = jobOfPlatform(r, t.platform);
-      add(
-        r,
-        {
-          ...base,
-          kind: 'test',
-          platform: t.platform,
-          job: j?.name ?? '',
-          step: j?.failed_step ?? null,
-          test: t.name,
-          message: t.message ?? '',
-          lines: t.message ? [t.message] : [],
-          tests_in_message: [],
-          index: t.index,
-        },
-        t.scenario,
-        `${t.platform}|${t.name}`,
-      );
-    }
-    const failedJobs = r.jobs.filter((j) => ranHere(j, r) && jobResult(j.conclusion) === 'failed');
-    for (const j of failedJobs) {
-      const platform = PLATFORMS.find((p) => PLATFORM_JOBS[p].test(j.name)) ?? null;
-      if (platform !== null && failedTests.some((t) => t.platform === platform)) continue;
-      const knock = knockOn(r, j);
-      if (
-        knock === null &&
-        DOWNSTREAM.some((d) => d.test(j.name)) &&
-        failedJobs.some((other) => other !== j && !DOWNSTREAM.some((d) => d.test(other.name)))
-      )
-        continue;
-      add(
-        r,
-        {
-          ...base,
-          kind: 'job',
-          platform,
-          job: j.name,
-          step: j.failed_step,
-          test: null,
-          message: j.messages.join(' | '),
-          lines: j.messages,
-          tests_in_message: testsInLines(j.messages),
-          index: null,
-        },
-        null,
-        `job|${j.name}`,
-        knock,
-      );
-    }
-  }
-  return items;
+    .sort((a, b) => chronological(a, b) || a.attempt - b.attempt)
+    .flatMap((r) =>
+      recordFailures(r).map(({ facts, scenario, key, knock_on }) => {
+        const suspected = classify(facts, rules);
+        const human = humanLabel(facts, labels);
+        const label = human?.label ?? suspected?.label ?? null;
+        const isFlaky = flaky.has(`${key}\u0000${r.run_id}`);
+        return {
+          ...facts,
+          sha: r.sha,
+          branch: r.branch,
+          event: r.event,
+          scenario,
+          suspected,
+          human,
+          label,
+          flaky: isFlaky,
+          knock_on,
+          debt: knock_on === null && label === null && (isMain(r) || isFlaky),
+          age_days: daysBetween(r.created_at, now),
+        };
+      }),
+    );
 }
 
 // ---------- durations ----------
