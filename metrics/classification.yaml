@@ -10,7 +10,8 @@
 #     platform         tv-web, android or ios
 #     job              the job name
 #     step             the job's first failed step
-#     test             the test name
+#     test             the test name; for a failed job, a test named at the start of one of
+#                      its lines ("test_X, failed ..."), and then `message` must match that line
 #     message          the failure message (a test's, or the job's annotations and log lines)
 #     first_in_report  true: the test is the first one in its platform's report
 #                      (XCTest and the Android runner run in report order)

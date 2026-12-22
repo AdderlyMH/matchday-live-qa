@@ -48,6 +48,12 @@ export interface ApiRun {
   pull_requests?: { number: number }[];
 }
 
+/** A pull request as commits/{sha}/pulls lists it (the fields the collector reads). */
+export interface ApiPull {
+  number: number;
+  head: { ref: string; sha: string };
+}
+
 export interface ApiArtifact {
   id: number;
   name: string;
@@ -211,6 +217,16 @@ export class GitHubClient implements IssueApi {
       2,
     );
     return list.filter((a) => a.annotation_level === 'failure').map((a) => a.message);
+  }
+
+  /** The pull requests a commit is part of (pull-requests: read). One page: a commit is in few. */
+  async pullRequestsForCommit(sha: string): Promise<ApiPull[]> {
+    const pulls = await this.paginate<ApiPull>(
+      `/commits/${encodeURIComponent(sha)}/pulls?per_page=100`,
+      null,
+      1,
+    );
+    return pulls.map(({ number, head }) => ({ number, head: { ref: head.ref, sha: head.sha } }));
   }
 
   // ---------- Issues (issues: write) ----------

@@ -21,6 +21,8 @@ function facts(partial: Partial<FailureFacts>): FailureFacts {
     step: 'UI tests on the simulator (shared scenarios and R-11 audits)',
     test: 'test_VOTE_001_memberVotesOnce',
     message: '',
+    lines: [],
+    tests_in_message: [],
     index: 3,
     run_id: 1,
     attempt: 1,

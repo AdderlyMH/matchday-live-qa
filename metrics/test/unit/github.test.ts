@@ -124,6 +124,32 @@ describe('requests', () => {
     expect(calls).toHaveLength(3);
   });
 
+  test('the pull requests of a commit: number and head only, one page', async () => {
+    const { fetch, calls } = fakeFetch([
+      [
+        'GET /commits/2574dd0/pulls?per_page=100',
+        {
+          json: [
+            {
+              number: 20,
+              state: 'closed',
+              title: 'Phase 7B',
+              head: { ref: 'phase-7b-mobile-overlay-parity', sha: '2574dd0', label: 'x' },
+              base: { ref: 'main', sha: 'b' },
+            },
+          ],
+          headers: { link: '<https://api.github.com/next>; rel="next"' },
+        },
+      ],
+    ]);
+    expect(await client(fetch).pullRequestsForCommit('2574dd0')).toEqual([
+      { number: 20, head: { ref: 'phase-7b-mobile-overlay-parity', sha: '2574dd0' } },
+    ]);
+    expect(calls.map((c) => c.url)).toEqual([
+      'https://api.github.com/repos/example/repo/commits/2574dd0/pulls?per_page=100',
+    ]);
+  });
+
   test('a download follows the redirect itself, without sending the token to the storage host', async () => {
     const { fetch, calls } = fakeFetch([
       [

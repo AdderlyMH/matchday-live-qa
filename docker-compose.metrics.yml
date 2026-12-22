@@ -1,0 +1,83 @@
+# LOCAL AND CI ONLY. The quality metrics in Grafana (phase 8B,
+# docs/adr/0017-grafana-as-code.md, docs/metrics.md, "Grafana"): Grafana OSS
+# and PostgreSQL as a separate Compose project (matchday-metrics), so it never
+# joins the app stack or the chaos stack. Ports are published on 127.0.0.1
+# only; do not change that, and do not use this file for a real deployment.
+#
+# No password is in this file or anywhere in the repository. Set three in the
+# shell first (any random strings; CI makes new ones for every run):
+#
+#   $env:METRICS_PG_PASSWORD        the loader's role (owner of the tables)
+#   $env:METRICS_PG_READER_PASSWORD Grafana's role (SELECT only)
+#   $env:GRAFANA_ADMIN_PASSWORD     Grafana's admin (the API the parity test reads)
+#
+#   npm run metrics:grafana:up      # start both, wait until healthy
+#   npm run metrics:grafana:load    # load metrics (demo data, or -- --data <metrics-data checkout>)
+#   npm run metrics:grafana:test    # alert parity: Grafana's states = the TypeScript evaluator's
+#   npm run metrics:grafana:down    # stop both and delete the data
+#
+# Grafana:    http://127.0.0.1:3300 (admin and $GRAFANA_ADMIN_PASSWORD)
+# PostgreSQL: 127.0.0.1:5433, database matchday_metrics
+#
+# Everything Grafana shows is provisioned from metrics/grafana: the data
+# source, the dashboard and the alert rules (generated from metrics/alerts.yaml
+# by npm run metrics:grafana:generate; npm run metrics:grafana:check fails
+# when they differ). Grafana's UI cannot change them (provisioned, read-only).
+
+name: matchday-metrics
+
+services:
+  postgres:
+    # Pinned: PostgreSQL 19.0, the current release (2026-11), on Alpine 3.25.
+    image: postgres:19.0-alpine3.25
+    environment:
+      POSTGRES_DB: matchday_metrics
+      POSTGRES_USER: metrics
+      POSTGRES_PASSWORD: ${METRICS_PG_PASSWORD:?set METRICS_PG_PASSWORD (docker-compose.metrics.yml)}
+      # Read by metrics/grafana/postgres-init/01-reader.sql on the first start only.
+      METRICS_PG_READER_PASSWORD: ${METRICS_PG_READER_PASSWORD:?set METRICS_PG_READER_PASSWORD (docker-compose.metrics.yml)}
+    volumes:
+      - ./metrics/grafana/postgres-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - '127.0.0.1:5433:5432'
+    healthcheck:
+      test: ['CMD', 'pg_isready', '--username=metrics', '--dbname=matchday_metrics']
+      interval: 2s
+      timeout: 3s
+      start_period: 10s
+      retries: 15
+
+  grafana:
+    # Pinned: Grafana OSS 13.4.1, the current release (2026-12). grafana/grafana
+    # is the OSS edition (grafana/grafana-oss stopped at 13.0.2).
+    image: grafana/grafana:13.4.1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD (docker-compose.metrics.yml)}
+      # Interpolated into provisioning/datasources/metrics.yaml.
+      METRICS_PG_READER_PASSWORD: ${METRICS_PG_READER_PASSWORD:?set METRICS_PG_READER_PASSWORD (docker-compose.metrics.yml)}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      # Built-in data sources and panels only: no plugin is installed, and
+      # nothing is fetched from grafana.com or reported to it.
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      # The alert rules evaluate every 10 s (the rule group's interval).
+      GF_UNIFIED_ALERTING_MIN_INTERVAL: 10s
+    volumes:
+      - ./metrics/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./metrics/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - '127.0.0.1:3300:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/api/health']
+      interval: 2s
+      timeout: 3s
+      start_period: 20s
+      retries: 30

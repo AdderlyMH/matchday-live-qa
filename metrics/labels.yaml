@@ -9,6 +9,8 @@
 #                         were not written down; replace with run ids after the first backfill)
 # One of run_id, pr or from+to is required. Then at least one filter:
 #   test / job / message (case-insensitive regular expressions), platform.
+#   A failed job without JUnit matches `test` through a line that starts with the test's
+#   name ("test_X, failed ..."); `message` must then match that same line.
 # And: label (product, test, environment, infra), who, note, ref (PR, ADR or issue).
 #
 # Seeded with the failures this project diagnosed before phase 8A. The ones
@@ -121,14 +123,9 @@ labels:
     note: Maven Central rate-limited a Gradle dependency download (HTTP 429); a re-run passed.
     ref: run ids to be added after the backfill
 
-  # Labelled after the first backfill (2026-12-21).
-  - from: 2026-12-16
-    to: 2026-12-22
-    message: 'Artifact not found for name: (junit|parity)-ios'
-    label: infra
-    who: AdderlyMH
-    note: Knock-on failure. The iOS UI test job was cancelled, so plan-check and parity had nothing to download.
-    ref: first backfill, Metrics run 50959386120
+  # Labelled after the first backfill (2026-12-21). plan-check and parity failing on
+  # "Artifact not found for name: junit-ios / parity-ios" after the iOS UI tests failed or
+  # were cancelled need no label: they are knock-ons (docs/metrics.md, "Knock-on failures").
   - run_id: 50736549859
     attempt: 1
     message: 'app ready[^|]*not within 20 s'

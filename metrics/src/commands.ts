@@ -6,6 +6,8 @@
  *   collect       --data <dir> [--days 3] [--backfill] [--budget 900]
  *   site          [--data <dir>] [--out reports/metrics-site] [--repo-url <url>]
  *   alerts        [--data <dir>] [--dry-run] [--json <file>] [--dashboard-url <url>]
+ *   grafana-generate | grafana-check | grafana-load [--data <dir>] | grafana-parity [--data <dir>]
+ *                 | grafana-mutations [--only a,b]   (src/grafana/commands.ts, phase 8B)
  *
  * Without --data, site and alerts use generated demo data (refused in CI).
  */
@@ -15,10 +17,12 @@ import type { AlertResult } from './alerts';
 import type { ActionsApi } from './collect';
 import { collect, liveChaosRecord, liveCiRecord } from './collect';
 import { loadAlerts, loadLabels, loadQuarantine, loadRules } from './config';
+import type { DashboardInput } from './dashboard';
 import { buildDashboard } from './dashboard';
 import { demoHistory } from './demo';
 import type { History } from './history';
 import { loadHistory, prune, writeRollups } from './history';
+import * as grafana from './grafana/commands';
 import type { IssueApi } from './issues';
 import { ALERT_LABEL, planIssues, syncIssues } from './issues';
 import { renderSite } from './site/render';
@@ -204,7 +208,7 @@ async function collectCommand(args: Args, deps: Deps): Promise<number> {
   const lines = [
     `### Metrics collection (${backfill ? `backfill, ${days} days` : `last ${days} days`})`,
     '',
-    `Record artifacts read: ${report.live}. Attempts rebuilt from the API: ${report.backfilled}. Already recorded: ${report.skipped}. API requests: ${report.requests}.`,
+    `Record artifacts read: ${report.live}. Attempts rebuilt from the API: ${report.backfilled}. Already recorded: ${report.skipped}. Pull requests found for pull-request records: ${report.prs_resolved}. API requests: ${report.requests}.`,
     `History now: ${history.ci.length} CI and ${history.chaos.length} chaos records; ${removed.length} folders or files pruned (raw 90 days, rollups 730 days).`,
     ...(report.partial
       ? [
@@ -292,9 +296,35 @@ async function alertsCommand(args: Args, deps: Deps): Promise<number> {
   return 0;
 }
 
+function grafanaDeps(deps: Deps): grafana.GrafanaDeps {
+  return {
+    env: deps.env,
+    now: deps.now,
+    out: deps.out,
+    repoRoot: deps.repoRoot,
+    input: (data): { input: DashboardInput; source: string } => {
+      const { history, note } = historyFrom(data ? { data } : {}, deps);
+      return {
+        input: { history, ...ruleFiles(deps), now: deps.now, dataNote: note },
+        source: data ? `metrics-data checkout (${data})` : 'demo data (src/demo.ts)',
+      };
+    },
+  };
+}
+
 export async function runCommand(argv: readonly string[], deps: Deps): Promise<number> {
   const { command, args } = parseArgs(argv);
   switch (command) {
+    case 'grafana-generate':
+      return grafana.generate(grafanaDeps(deps));
+    case 'grafana-check':
+      return grafana.check(grafanaDeps(deps));
+    case 'grafana-load':
+      return grafana.load(str(args, 'data'), grafanaDeps(deps));
+    case 'grafana-parity':
+      return grafana.parity(str(args, 'data'), grafanaDeps(deps));
+    case 'grafana-mutations':
+      return grafana.mutations(str(args, 'only'), grafanaDeps(deps));
     case 'record':
       return record('ci', args, deps);
     case 'record-chaos':
@@ -307,7 +337,7 @@ export async function runCommand(argv: readonly string[], deps: Deps): Promise<n
       return alertsCommand(args, deps);
     default:
       deps.out(
-        'usage: matchday-metrics record|record-chaos|collect|site|alerts [options] (see metrics/README.md)',
+        'usage: matchday-metrics record|record-chaos|collect|site|alerts|grafana-generate|grafana-check|grafana-load|grafana-parity|grafana-mutations [options] (see metrics/README.md)',
       );
       return command === 'help' ? 0 : 2;
   }

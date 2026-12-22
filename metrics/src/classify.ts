@@ -9,6 +9,13 @@ export interface FailureFacts {
   step: string | null;
   test: string | null;
   message: string;
+  /**
+   * A job failure's lines (its annotations and log lines; one line for a
+   * test). A line can name the test it is about: see testOfLine.
+   */
+  lines: string[];
+  /** The tests the lines name (a job failure without JUnit: a backfill, or no report). */
+  tests_in_message: string[];
   /** Position of the test in its platform's report (null for a job). */
   index: number | null;
   run_id: number;
@@ -26,6 +33,43 @@ export interface Suspected {
 const matches = (pattern: string | undefined, value: string | null): boolean =>
   pattern === undefined || (value !== null && new RegExp(pattern, 'i').test(value));
 
+/**
+ * A failure line that starts with a test name: XCTest's annotation
+ * ("test_FLAG_001_..., failed - ..."), also as the runner's error line
+ * ("##[error] test_..."), and xcodebuild's "-[Module.Class test_...]". A
+ * test name has an underscore, so "Executed 2 tests, with ..." and
+ * "Error, ..." name nothing.
+ */
+const LEADING_TEST = /^(?:##\[error\]\s*)?([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+)(?:\(\))?,\s/;
+const XCODEBUILD_TEST = /-\[[\w.]+ ([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+)\]/;
+
+export function testOfLine(line: string): string | null {
+  return LEADING_TEST.exec(line)?.[1] ?? XCODEBUILD_TEST.exec(line)?.[1] ?? null;
+}
+
+export function testsInLines(lines: readonly string[]): string[] {
+  return [...new Set(lines.map(testOfLine).filter((t): t is string => t !== null))];
+}
+
+/**
+ * The test and message filters of a rule or label. A failure with no test
+ * (a failed job) matches a test filter through a line that names the test,
+ * and the message filter must then match that same line: one test never
+ * borrows another one's message.
+ */
+function testAndMessage(
+  test: string | undefined,
+  message: string | undefined,
+  failure: FailureFacts,
+): boolean {
+  if (test === undefined || failure.test !== null)
+    return matches(test, failure.test) && matches(message, failure.message);
+  return failure.lines.some((line) => {
+    const name = testOfLine(line);
+    return name !== null && matches(test, name) && matches(message, line);
+  });
+}
+
 /** The first classification rule whose every field matches, or null ("unlabelled, needs a human"). */
 export function classify(failure: FailureFacts, rules: readonly Rule[]): Suspected | null {
   for (const rule of rules) {
@@ -35,8 +79,7 @@ export function classify(failure: FailureFacts, rules: readonly Rule[]): Suspect
     if (m.first_in_report !== undefined && m.first_in_report !== (failure.index === 1)) continue;
     if (!matches(m.job, failure.job)) continue;
     if (!matches(m.step, failure.step)) continue;
-    if (!matches(m.test, failure.test)) continue;
-    if (!matches(m.message, failure.message)) continue;
+    if (!testAndMessage(m.test, m.message, failure)) continue;
     return { label: rule.label, rule: rule.id, reason: rule.reason };
   }
   return null;
@@ -56,11 +99,7 @@ export function humanLabel(
       if (l.from !== undefined && date < l.from) return false;
       if (l.to !== undefined && date > l.to) return false;
       if (l.platform !== undefined && l.platform !== failure.platform) return false;
-      return (
-        matches(l.test, failure.test) &&
-        matches(l.job, failure.job) &&
-        matches(l.message, failure.message)
-      );
+      return matches(l.job, failure.job) && testAndMessage(l.test, l.message, failure);
     }) ?? null
   );
 }

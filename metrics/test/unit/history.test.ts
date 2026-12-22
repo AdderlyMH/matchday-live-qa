@@ -132,6 +132,7 @@ describe('daily rollups', () => {
       results: 4,
       flaky: 2,
       failures: { product: 0, test: 0, environment: 0, infra: 0, unlabelled: 1 },
+      knock_on: 0,
       debt: 1,
       jobs: {
         [JOB.ios]: { n: 2, p50: 1300, p95: 1500 },
