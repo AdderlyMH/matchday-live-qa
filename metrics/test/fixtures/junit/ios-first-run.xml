@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="MatchdayLiveUITests" tests="16" failures="7" errors="0" skipped="0" time="555.806">
+  <testsuite name="FlagAndFocusTests" tests="2" failures="2" errors="0" skipped="0" time="129.660">
+    <testcase classname="FlagAndFocusTests" name="test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting" time="53.134">
+      <failure message="Http.swift:111: failed: caught error: &quot;POST http://127.0.0.1:5900/up: network error: The request timed out.&quot;">Http.swift:111: failed: caught error: "POST http://127.0.0.1:5900/up: network error: The request timed out."</failure>
+    </testcase>
+    <testcase classname="FlagAndFocusTests" name="test_FOCUS_001_focusFollowsThePollAndIsNeverLost" time="76.526">
+      <failure message="FlagAndFocusTests.swift:93: failed - poll-panel gone: not within 20 s. ">FlagAndFocusTests.swift:93: failed - poll-panel gone: not within 20 s. </failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="R11AccessibilityTests" tests="5" failures="5" errors="0" skipped="0" time="216.216">
+    <testcase classname="R11AccessibilityTests" name="test_adBreakHasNoAccessibilityIssues" time="76.694">
+      <failure message="R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (ad break), 4 issue(s):">R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (ad break), 4 issue(s):
+ad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+match-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.</failure>
+    </testcase>
+    <testcase classname="R11AccessibilityTests" name="test_pollOpenHasNoAccessibilityIssues" time="19.753">
+      <failure message="R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (poll open), 17 issue(s):">R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (poll open), 17 issue(s):
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+announcer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-countdown: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+match-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+poll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+announcer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.</failure>
+    </testcase>
+    <testcase classname="R11AccessibilityTests" name="test_preMatchHasNoAccessibilityIssues" time="69.675">
+      <failure message="R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (pre-match), 3 issue(s):">R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (pre-match), 3 issue(s):
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+match-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.</failure>
+    </testcase>
+    <testcase classname="R11AccessibilityTests" name="test_reconnectingHasNoAccessibilityIssues" time="21.760">
+      <failure message="R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (reconnecting), 5 issue(s):">R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (reconnecting), 5 issue(s):
+ad-overlay: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+match-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+connection-banner: Label not human-readable. The accessibilityLabel of this SwiftUI.AccessibilityNode is not human-readable.</failure>
+    </testcase>
+    <testcase classname="R11AccessibilityTests" name="test_resultsHaveNoAccessibilityIssues" time="28.334">
+      <failure message="R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (results), 18 issue(s):">R11AccessibilityTests.swift:33: XCTAssertTrue failed - accessibility audit (results), 18 issue(s):
+poll-option--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-results-label: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-dismiss: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-question: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-option--option-a: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-option--option-b: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+announcer: Dynamic Type font sizes are unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+poll-count--option-c: Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Dynamic Type font sizes are partially unsupported. User will not be able to change the font size of this SwiftUI.AccessibilityNode
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+match-period: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+poll-question: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+announcer: Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.
+(no identifier): Text clipped. Text of this SwiftUI.AccessibilityNode may be clipped at larger Dynamic Type sizes.</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="SyncTests" tests="3" failures="0" errors="0" skipped="0" time="67.510">
+    <testcase classname="SyncTests" name="test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed" time="26.738"/>
+    <testcase classname="SyncTests" name="test_SYNC_002_missedEventsAppearOnceAndInOrderAfterReconnecting" time="24.486"/>
+    <testcase classname="SyncTests" name="test_SYNC_003_duplicatedEventAppearsOnceAndChangesTheScoreOnce" time="16.287"/>
+  </testsuite>
+  <testsuite name="Vote003Tests" tests="2" failures="0" errors="0" skipped="0" time="53.519">
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a" time="29.374"/>
+    <testcase classname="Vote003Tests" name="test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b" time="24.145"/>
+  </testsuite>
+  <testsuite name="VoteTests" tests="4" failures="0" errors="0" skipped="0" time="88.901">
+    <testcase classname="VoteTests" name="test_VOTE_001_memberVotesOnceAndTheVoteIsCountedOnce" time="22.735"/>
+    <testcase classname="VoteTests" name="test_VOTE_002_lostAnswerIsRetriedWithTheSameKeyAndCountedOnce" time="20.917"/>
+    <testcase classname="VoteTests" name="test_VOTE_004_voteArrivingAfterPollCloseIsNotCountedAndTheMemberIsTold" time="29.432"/>
+    <testcase classname="VoteTests" name="test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds" time="15.816"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,136 @@
+{
+  "run": {
+    "id": 900000042,
+    "name": "CI",
+    "run_attempt": 3,
+    "head_sha": "0000000000000000000000000000000000f1a901",
+    "head_branch": "phase-7b-mobile-overlay-parity",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "created_at": "2026-12-19T10:20:00Z",
+    "run_started_at": "2026-12-19T12:40:00Z",
+    "pull_requests": [
+      {
+        "number": 20
+      }
+    ]
+  },
+  "jobs": {
+    "1": [
+      {
+        "id": 71,
+        "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "status": "completed",
+        "conclusion": "failure",
+        "started_at": "2026-12-19T10:21:00Z",
+        "completed_at": "2026-12-19T10:48:12Z",
+        "run_attempt": 1,
+        "steps": [
+          {
+            "name": "Install",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T10:21:00Z",
+            "completed_at": "2026-12-19T10:21:00Z"
+          },
+          {
+            "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 1,
+            "started_at": "2026-12-19T10:21:00Z",
+            "completed_at": "2026-12-19T10:48:12Z"
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "id": 72,
+        "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "status": "completed",
+        "conclusion": "failure",
+        "started_at": "2026-12-19T11:30:00Z",
+        "completed_at": "2026-12-19T11:57:40Z",
+        "run_attempt": 2,
+        "steps": [
+          {
+            "name": "Install",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T11:30:00Z",
+            "completed_at": "2026-12-19T11:30:00Z"
+          },
+          {
+            "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 1,
+            "started_at": "2026-12-19T11:30:00Z",
+            "completed_at": "2026-12-19T11:57:40Z"
+          }
+        ]
+      }
+    ],
+    "3": [
+      {
+        "id": 73,
+        "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-19T12:41:00Z",
+        "completed_at": "2026-12-19T13:10:05Z",
+        "run_attempt": 3,
+        "steps": [
+          {
+            "name": "Install",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T12:41:00Z",
+            "completed_at": "2026-12-19T12:41:00Z"
+          },
+          {
+            "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1,
+            "started_at": "2026-12-19T12:41:00Z",
+            "completed_at": "2026-12-19T13:10:05Z"
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "71": [
+      "Process completed with exit code 65."
+    ],
+    "72": [
+      "Process completed with exit code 65."
+    ]
+  },
+  "logs": {
+    "71": "2026-12-19T10:31:02.1000000Z Test Suite 'FlagAndFocusTests' started at 2026-12-19 10:31:02.100.\n2026-12-19T10:31:24.5000000Z /Users/runner/work/matchday-live-qa/matchday-live-qa/ios/MatchdayLive/UITests/Support/MatchdayUITestCase.swift:223: error: -[MatchdayLiveUITests.FlagAndFocusTests test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting] : failed - app ready (app-root, no banner, a match period): not within 20 s. \n2026-12-19T10:31:24.6000000Z Test Case '-[MatchdayLiveUITests.FlagAndFocusTests test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting]' failed (22.481 seconds).\n2026-12-19T10:48:10.0000000Z ** TEST EXECUTE FAILED **\n2026-12-19T10:48:10.2000000Z ##[error]Process completed with exit code 65.",
+    "72": "2026-12-19T11:41:02.1000000Z Test Suite 'FlagAndFocusTests' started at 2026-12-19 11:41:02.100.\n2026-12-19T11:41:24.5000000Z /Users/runner/work/matchday-live-qa/matchday-live-qa/ios/MatchdayLive/UITests/Support/MatchdayUITestCase.swift:223: error: -[MatchdayLiveUITests.FlagAndFocusTests test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting] : failed - app ready (app-root, no banner, a match period): not within 20 s. \n2026-12-19T11:41:24.6000000Z Test Case '-[MatchdayLiveUITests.FlagAndFocusTests test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting]' failed (22.481 seconds).\n2026-12-19T10:48:10.0000000Z ** TEST EXECUTE FAILED **\n2026-12-19T10:48:10.2000000Z ##[error]Process completed with exit code 65."
+  },
+  "artifacts": [
+    {
+      "id": 5001,
+      "name": "junit-ios",
+      "expired": false,
+      "files": {
+        "MatchdayLiveUITests.xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites name=\"MatchdayLiveUITests\">\n  <testsuite name=\"MatchdayLiveUITests\">\n    <testcase classname=\"FlagAndFocusTests\" name=\"test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting\" time=\"20.5\"/>\n    <testcase classname=\"FlagAndFocusTests\" name=\"test_FOCUS_001_focusFollowsThePollAndIsNeverLost\" time=\"21.5\"/>\n    <testcase classname=\"R11AccessibilityTests\" name=\"test_preMatchHasNoAccessibilityIssues\" time=\"22.5\"/>\n    <testcase classname=\"SyncTests\" name=\"test_SYNC_001_memberWhoJoinsMidMatchSeesTheRightStateWithNothingReplayed\" time=\"23.5\"/>\n    <testcase classname=\"Vote003Tests\" name=\"test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a\" time=\"24.5\"/>\n    <testcase classname=\"Vote003Tests\" name=\"test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b\" time=\"25.5\"/>\n  </testsuite>\n</testsuites>\n"
+      }
+    },
+    {
+      "id": 5002,
+      "name": "ios-failures",
+      "expired": false,
+      "files": {}
+    }
+  ]
+}

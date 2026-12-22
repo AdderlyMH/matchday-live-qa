@@ -1,0 +1,97 @@
+# Suspected labels for CI failures (docs/metrics.md, "Failure classification";
+# ADR 0016). A rule SUSPECTS a label from what a failure says: it never
+# decides one. A human label in labels.yaml always wins, and the dashboard
+# shows both.
+#
+# - The first rule that matches wins; order the specific ones first.
+# - Every field under `match` must match (AND). Patterns are JavaScript
+#   regular expressions, case-insensitive. Fields:
+#     kind             test (a failed test case) or job (a failed job no failed test explains)
+#     platform         tv-web, android or ios
+#     job              the job name
+#     step             the job's first failed step
+#     test             the test name
+#     message          the failure message (a test's, or the job's annotations and log lines)
+#     first_in_report  true: the test is the first one in its platform's report
+#                      (XCTest and the Android runner run in report order)
+# - `product` is never a suspected label: a failure no rule matches is
+#   "unlabelled, needs a human", and counts as reliability debt until labelled.
+#
+# Labels (CLAUDE.md rule 6): infra = GitHub's runners and third-party
+# services the build downloads from; environment = the test environment we
+# set up on the runner (simulator, emulator, services, network switch);
+# test = the test code or its checks.
+rules:
+  - id: runner-not-acquired
+    label: infra
+    reason: GitHub gave the job no runner (hosted runner capacity, mostly the macOS pool); no step ran.
+    match:
+      kind: job
+      message: 'job was not acquired|waiting for a runner|lost communication with the server|runner has received a shutdown signal'
+
+  - id: maven-central-429
+    label: infra
+    reason: Maven Central (or the Gradle plugin portal) rate-limited a dependency download (HTTP 429); no code ran.
+    match:
+      message: '(maven|gradle|\.pom|\.jar|\.module)[^|]*(\b429\b|Too Many Requests)|(\b429\b|Too Many Requests)[^|]*(maven|gradle|\.pom|\.jar)'
+
+  - id: docker-pull-limit
+    label: infra
+    reason: Docker Hub refused an image pull (pull rate limit), R-12.
+    match:
+      message: 'toomanyrequests|pull rate limit'
+
+  - id: ios-audit-timeout
+    label: environment
+    reason: >-
+      XCUITest's accessibility audit gave up on a slow simulator ("Audit failed to complete in time",
+      Code=-56) before it reported any issue: the audit did not run, it did not find a problem.
+    match:
+      platform: ios
+      message: 'Audit failed to complete in time|Code=-56'
+
+  - id: first-test-not-ready
+    label: environment
+    reason: >-
+      The first test of the run waited 20 s for the app or the first control call while the simulator
+      was still setting up automation (ADR 0012, decision 10).
+    match:
+      kind: test
+      first_in_report: true
+      message: 'not within 20 s'
+
+  - id: first-test-not-ready-in-log
+    label: environment
+    reason: >-
+      The same as first-test-not-ready, seen in the iOS job log when there is no JUnit (a backfilled
+      record): xcodebuild's error line names FlagAndFocusTests.test_FLAG_001_..., the first test of the
+      run (XCTest runs the test classes in alphabetical order).
+    match:
+      kind: job
+      platform: ios
+      message: 'FlagAndFocusTests[^|]*test_FLAG_001_[^|]*app ready[^|]*not within 20 s'
+
+  - id: control-call-timeout
+    label: environment
+    reason: >-
+      A control call from the simulator to the network switch or a service's control API timed out
+      (net-switch :5900, live-sim and vote-service /control); the same call answers in milliseconds
+      once the simulator is ready (ADR 0012, decision 10).
+    match:
+      kind: test
+      message: '(GET|POST) https?://127\.0\.0\.1:(5900/\S*|4000/control\S*|4100/control\S*): network error: The request timed out'
+
+  - id: emulator-boot-timeout
+    label: environment
+    reason: The Android emulator did not boot in time; no instrumented test ran.
+    match:
+      kind: job
+      platform: android
+      message: 'Timeout waiting for emulator to boot|emulator did not boot|device offline'
+
+  - id: test-source-rules
+    label: test
+    reason: A test-code rule failed (scenario test names, no fixed sleeps, element queries, stale committed pacts).
+    match:
+      kind: job
+      step: '^UI test sources|^Pacts are not stale|verifyScenarioNames|verifyNoFixedSleeps'

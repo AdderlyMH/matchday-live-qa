@@ -140,3 +140,31 @@ jobs:
       - name: Stop the stack
         if: ${{ always() }}
         run: npm run chaos:down
+
+      # Phase 8A (docs/adr/0016-quality-metrics.md): this run's record for the
+      # metrics history (per experiment: verdict, iterations, key numbers;
+      # CH-003's p95). Last, after the stack is down, and never failing the
+      # run: continue-on-error, its own timeout, and `|| true` so the step
+      # exits 0 (the recorder writes its own problems to the job summary).
+      - name: Record metrics (this chaos run; never fails the run)
+        if: ${{ always() }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          npm run build --workspace @matchday/metrics --silent \
+            && node metrics/dist/main.js record-chaos --summary chaos/reports/summary.json --out reports/metrics/chaos-record.json \
+            || echo "No metrics record for this run (the build or the recorder failed; see the log). The collector rebuilds it from the API." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the metrics record (one artifact per run attempt, 90 days)
+        if: ${{ always() }}
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: metrics-record-chaos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/metrics/chaos-record.json
+          if-no-files-found: warn
+          retention-days: 90
