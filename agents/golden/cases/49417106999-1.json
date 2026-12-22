@@ -1,0 +1,226 @@
+{
+ "schema": "matchday.metrics.ci/1",
+ "kind": "ci",
+ "run_id": 49417106999,
+ "attempt": 1,
+ "sha": "0ef6ca901c239ca84217bfa9f1f94f7089c31727",
+ "branch": "phase-3b-android-tests",
+ "pr": 9,
+ "event": "pull_request",
+ "created_at": "2026-12-14T23:13:38Z",
+ "attempt_started_at": "2026-12-14T23:13:38Z",
+ "recorded_at": "2026-12-22T03:02:39.244Z",
+ "source": "backfill",
+ "problems": [],
+ "mutation": null,
+ "jobs": [
+  {
+   "name": "Compose stack smoke test",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-14T23:13:41Z",
+   "completed_at": "2026-12-14T23:14:47Z",
+   "duration_s": 66,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android unit tests, lint and debug build (no emulator)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-14T23:13:40Z",
+   "completed_at": "2026-12-14T23:14:28Z",
+   "duration_s": 48,
+   "failed_step": "Spotless, Lint, JVM tests, coverage gate, debug APK",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Run actions/setup-java@v6",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Run gradle/actions/setup-gradle@v6",
+     "conclusion": "success",
+     "duration_s": 6
+    },
+    {
+     "name": "Spotless, Lint, JVM tests, coverage gate, debug APK",
+     "conclusion": "failure",
+     "duration_s": 33
+    },
+    {
+     "name": "Collect reports",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Upload reports",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run gradle/actions/setup-gradle@v6",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Post Run actions/setup-java@v6",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 0
+    }
+   ],
+   "messages": [
+    "FAILURE: Build failed with an exception.",
+    "> Could not resolve all files for configuration ':app:debugAndroidTestCompileClasspath'.",
+    "> Could not resolve com.google.errorprone:error_prone_annotations:2.30.0.",
+    "> Could not resolve org.hamcrest:hamcrest-library:1.3.",
+    "> Received status code 429 from server: Too Many Requests",
+    "BUILD FAILED in 32s"
+   ]
+  },
+  {
+   "name": "Lint, typecheck and test (Node workspaces)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-14T23:13:40Z",
+   "completed_at": "2026-12-14T23:15:06Z",
+   "duration_s": 86,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "tv-web end to end (Puppeteer against the Compose stack)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-14T23:13:40Z",
+   "completed_at": "2026-12-14T23:14:34Z",
+   "duration_s": 54,
+   "failed_step": "End-to-end tests (JUnit to reports/junit/tv-web/e2e.xml)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Start the stack (build, wait until healthy)",
+     "conclusion": "success",
+     "duration_s": 27
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 6
+    },
+    {
+     "name": "Build tv-web",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Puppeteer version",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Cache the Puppeteer browser",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Install Chrome for Puppeteer",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "End-to-end tests (JUnit to reports/junit/tv-web/e2e.xml)",
+     "conclusion": "failure",
+     "duration_s": 3
+    },
+    {
+     "name": "Plan check (real reports)",
+     "conclusion": "failure",
+     "duration_s": 1
+    },
+    {
+     "name": "Upload reports",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Dump stack logs",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Stop the stack",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Post Cache the Puppeteer browser",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 0
+    }
+   ],
+   "messages": [
+    "Error: Jest: Got error running globalSetup - global-setup.ts, reason: Cannot find module 'index.js'. Please verify that the package.json has a valid \"main\" entry",
+    "npm error Lifecycle script `e2e` failed with error:",
+    "plan-check: FAILED (9 errors, 3 warnings)"
+   ]
+  }
+ ],
+ "tests": [],
+ "junit": {
+  "tv-web": "expired",
+  "android": "expired",
+  "ios": "expired"
+ }
+}

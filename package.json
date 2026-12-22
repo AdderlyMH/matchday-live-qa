@@ -17,7 +17,8 @@
     "tools/net-switch",
     "tools/xcresult-to-junit",
     "chaos",
-    "metrics"
+    "metrics",
+    "agents"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -66,7 +67,11 @@
     "metrics:grafana:load": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-load",
     "metrics:grafana:parity": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-parity",
     "metrics:grafana:test": "npm run test:grafana --workspace @matchday/metrics",
-    "metrics:grafana:mutations": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-mutations"
+    "metrics:grafana:mutations": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-mutations",
+    "triage": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js triage",
+    "triage:eval": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js eval",
+    "triage:golden": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js golden",
+    "triage:check-cli": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js check-cli"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

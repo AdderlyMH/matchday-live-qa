@@ -5,6 +5,7 @@
   "description": "Quality metrics from CI: per-run records, a history on the metrics-data branch, flake and failure classification, alert rules, a static dashboard (phase 8A) and Grafana as code with alert parity (phase 8B).",
   "license": "MIT",
   "main": "dist/index.js",
+  "types": "dist/index.d.ts",
   "bin": {
     "matchday-metrics": "dist/main.js"
   },

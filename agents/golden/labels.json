@@ -1,0 +1,512 @@
+[
+  {
+    "id": "49417106999-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "job|Android unit tests, lint and debug build (no emulator)",
+        "test": null,
+        "label": "infra",
+        "source": "human",
+        "diagnosis": "2026-12-14..2026-12-21 · ^Android  · \\b429\\b|Too Many Requests",
+        "ref": "run ids to be added after the backfill"
+      }
+    ]
+  },
+  {
+    "id": "49934533687-2",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+        "test": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "pr 14 · ^test_FLAG_001_ · request timed out|not within 20 s",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "test": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "label": "test",
+        "source": "human",
+        "diagnosis": "pr 14 · ^test_FOCUS_001_ · poll-panel gone: not within 20 s",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_adBreakHasNoAccessibilityIssues",
+        "test": "test_adBreakHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_pollOpenHasNoAccessibilityIssues",
+        "test": "test_pollOpenHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_preMatchHasNoAccessibilityIssues",
+        "test": "test_preMatchHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_reconnectingHasNoAccessibilityIssues",
+        "test": "test_reconnectingHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_resultsHaveNoAccessibilityIssues",
+        "test": "test_resultsHaveNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      }
+    ]
+  },
+  {
+    "id": "49987224197-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "test": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · ^test_FOCUS_001_ · violation|I2",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 9), PR #14"
+      },
+      {
+        "key": "ios|test_adBreakHasNoAccessibilityIssues",
+        "test": "test_adBreakHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_pollOpenHasNoAccessibilityIssues",
+        "test": "test_pollOpenHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_preMatchHasNoAccessibilityIssues",
+        "test": "test_preMatchHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_reconnectingHasNoAccessibilityIssues",
+        "test": "test_reconnectingHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_resultsHaveNoAccessibilityIssues",
+        "test": "test_resultsHaveNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      }
+    ]
+  },
+  {
+    "id": "49990086866-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+        "test": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting",
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "pr 14 · ^test_FLAG_001_ · request timed out|not within 20 s",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "test": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · ^test_FOCUS_001_ · violation|I2",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 9), PR #14"
+      },
+      {
+        "key": "ios|test_adBreakHasNoAccessibilityIssues",
+        "test": "test_adBreakHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_pollOpenHasNoAccessibilityIssues",
+        "test": "test_pollOpenHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_preMatchHasNoAccessibilityIssues",
+        "test": "test_preMatchHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_reconnectingHasNoAccessibilityIssues",
+        "test": "test_reconnectingHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_resultsHaveNoAccessibilityIssues",
+        "test": "test_resultsHaveNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      }
+    ]
+  },
+  {
+    "id": "50074626846-2",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_adBreakHasNoAccessibilityIssues",
+        "test": "test_adBreakHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_pollOpenHasNoAccessibilityIssues",
+        "test": "test_pollOpenHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_preMatchHasNoAccessibilityIssues",
+        "test": "test_preMatchHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_reconnectingHasNoAccessibilityIssues",
+        "test": "test_reconnectingHasNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      },
+      {
+        "key": "ios|test_resultsHaveNoAccessibilityIssues",
+        "test": "test_resultsHaveNoAccessibilityIssues",
+        "label": "product",
+        "source": "human",
+        "diagnosis": "pr 14 · AccessibilityIssues$ · issue\\(s\\)",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14"
+      }
+    ]
+  },
+  {
+    "id": "50178712469-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "job|iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "test": null,
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · AccessibilityIssues$ · Audit failed to complete in time|Code=-56",
+        "ref": "diagnosed in the phase 7B CI runs; run ids to be added after the backfill"
+      }
+    ]
+  },
+  {
+    "id": "50209846259-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "job|iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "test": null,
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · network error: The request timed out",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10); run ids to be added after the backfill"
+      }
+    ]
+  },
+  {
+    "id": "50394157274-2",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_resultsHaveNoAccessibilityIssues",
+        "test": "test_resultsHaveNoAccessibilityIssues",
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · AccessibilityIssues$ · Audit failed to complete in time|Code=-56",
+        "ref": "diagnosed in the phase 7B CI runs; run ids to be added after the backfill"
+      }
+    ]
+  },
+  {
+    "id": "50550689320-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_adBreakHasNoAccessibilityIssues",
+        "test": "test_adBreakHasNoAccessibilityIssues",
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · AccessibilityIssues$ · Audit failed to complete in time|Code=-56",
+        "ref": "diagnosed in the phase 7B CI runs; run ids to be added after the backfill"
+      },
+      {
+        "key": "ios|test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "test": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation f",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50567272285-1",
+    "split": "holdout",
+    "labels": [
+      {
+        "key": "ios|test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+        "test": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation g",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation g",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation g",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50569105522-1",
+    "split": "holdout",
+    "labels": [
+      {
+        "key": "ios|test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+        "test": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+        "label": "test",
+        "source": "human",
+        "diagnosis": "2026-12-18..2026-12-21 · ^test_VOTE_003_.*__a · first frame without ad-overlay",
+        "ref": "PR #22 (commit 9d11b74)"
+      },
+      {
+        "key": "ios|test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+        "test": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation h",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50570932831-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation i",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation i",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "test": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation i",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50572563533-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2",
+        "test": "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+        "test": "test_FOCUS_001_focusFollowsThePollAndIsNeverLost__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+        "test": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+        "test": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__b__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "test": "test_VOTE_005_pollOpenedDuringAdBreakStaysHiddenUntilTheAdEnds__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation j",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50574674283-1",
+    "split": "holdout",
+    "labels": [
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges__overlay_v2",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation k",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      },
+      {
+        "key": "ios|test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "test": "test_PARITY_001_overlayFlipsMidAdBreakAndNothingTheMemberSeesChanges",
+        "label": "product",
+        "source": "mutation",
+        "diagnosis": "mutation k",
+        "ref": "docs/adr/0015-overlay-migration-parity.md (Proof on iOS)"
+      }
+    ]
+  },
+  {
+    "id": "50581385934-1",
+    "split": "tune",
+    "labels": [
+      {
+        "key": "ios|test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+        "test": "test_VOTE_003_pollOpensExactlyAsAdBreakEnds__a",
+        "label": "test",
+        "source": "human",
+        "diagnosis": "2026-12-18..2026-12-21 · ^test_VOTE_003_.*__a · first frame without ad-overlay",
+        "ref": "PR #22 (commit 9d11b74)"
+      }
+    ]
+  },
+  {
+    "id": "50736549859-1",
+    "split": "holdout",
+    "labels": [
+      {
+        "key": "job|iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "test": null,
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · ^test_FLAG_001_ · app ready[^|]*not within 20 s",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10); run ids to be added after the backfill"
+      }
+    ]
+  },
+  {
+    "id": "50736549859-2",
+    "split": "holdout",
+    "labels": [
+      {
+        "key": "job|iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+        "test": null,
+        "label": "environment",
+        "source": "human",
+        "diagnosis": "2026-12-16..2026-12-21 · network error: The request timed out",
+        "ref": "docs/adr/0012-ios-ui-tests.md (decision 10); run ids to be added after the backfill"
+      }
+    ]
+  }
+]

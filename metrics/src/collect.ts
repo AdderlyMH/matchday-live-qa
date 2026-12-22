@@ -3,12 +3,13 @@
  * and the collector's pass over recent runs (their record artifacts, or a
  * record rebuilt from the API when there is none: backfill).
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildChaosRecord } from './chaos-record';
 import type { ApiArtifact, ApiPull, ApiRun } from './github';
 import { GitHubError } from './github';
-import { hasRecord, writeRecord } from './history';
+import { hasRecord, loadHistory, writeRecord } from './history';
 import type { ApiJob, JunitFile, RunMeta } from './record';
 import { buildCiRecord, logExcerpt, PLATFORM_JOBS } from './record';
 import type { ChaosRecord, CiRecord, Platform } from './types';
@@ -19,6 +20,7 @@ import { readZip } from './zip';
 export interface ActionsApi {
   requests: number;
   rateRemaining: number | null;
+  getRun(id: number): Promise<ApiRun>;
   getRunAttempt(id: number, attempt: number): Promise<ApiRun>;
   listWorkflowRuns(workflow: string, since: string): Promise<ApiRun[]>;
   listJobs(runId: number, attempt: number): Promise<ApiJob[]>;
@@ -227,6 +229,16 @@ export interface CollectReport {
   requests: number;
 }
 
+const emptyReport = (): CollectReport => ({
+  live: 0,
+  backfilled: 0,
+  skipped: 0,
+  prs_resolved: 0,
+  partial: false,
+  problems: [],
+  requests: 0,
+});
+
 class BudgetExhausted extends Error {}
 
 async function call<T>(promise: Promise<T>): Promise<T> {
@@ -308,9 +320,11 @@ async function collectRun(
   run: ApiRun,
   now: Date,
   report: CollectReport,
+  only: number | null = null,
 ): Promise<void> {
   const todo: number[] = [];
   for (let attempt = 1; attempt <= run.run_attempt; attempt++) {
+    if (only !== null && attempt !== only) continue;
     const existing = hasRecord(dir, kind, run.id, attempt);
     if (existing.source === 'live') report.skipped += 1;
     else todo.push(attempt);
@@ -376,6 +390,34 @@ async function collectRun(
   }
 }
 
+/**
+ * The record of ONE CI run attempt (null: the latest), outside any history:
+ * its record artifact, else rebuilt from the API, exactly as collect does.
+ */
+export async function fetchCiRecord(
+  api: ActionsApi,
+  runId: number,
+  attempt: number | null,
+  now: Date,
+): Promise<CiRecord> {
+  const run = await api.getRun(runId);
+  const wanted = attempt ?? run.run_attempt;
+  if (wanted > run.run_attempt)
+    throw new Error(`run ${runId} has ${run.run_attempt} attempt(s), not ${wanted}`);
+  if (run.status !== 'completed' && wanted === run.run_attempt)
+    throw new Error(`run ${runId} attempt ${wanted} is not completed (${run.status})`);
+  const dir = mkdtempSync(join(tmpdir(), 'matchday-run-'));
+  try {
+    const report = emptyReport();
+    await collectRun(api, dir, 'ci', run, now, report, wanted);
+    const record = loadHistory(dir).ci[0];
+    if (!record) throw new Error(`run ${runId}: no record (${report.problems.join('; ')})`);
+    return { ...record, problems: [...record.problems, ...report.problems] };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Events whose run belongs to a pull request. */
 const PR_EVENTS = new Set(['pull_request', 'pull_request_target']);
 
@@ -389,48 +431,75 @@ function ciRecordFiles(dir: string): string[] {
 }
 
 /**
+ * The pull requests a run's commit belongs to, best evidence first: those
+ * whose head IS the commit (on the run's branch, else on any), else those
+ * from the run's head branch. The last is a run of an earlier push: the
+ * pull request's head has moved on since. A pull request that only contains
+ * the commit (it merged that branch) is never a match.
+ */
+function matchingPulls(pulls: readonly ApiPull[], sha: string, branch: string | null): number[] {
+  const heads = pulls.filter((p) => p.head.sha === sha);
+  const sameBranch = (list: readonly ApiPull[]): readonly ApiPull[] =>
+    branch === null ? [] : list.filter((p) => p.head.ref === branch);
+  const best = [sameBranch(heads), heads, sameBranch(pulls)].find((list) => list.length > 0) ?? [];
+  return [...new Set(best.map((p) => p.number))];
+}
+
+/**
  * The pr of every pull-request record that has none, new or stored long
  * ago. A backfill reads the run from the API, and GitHub lists no pull
  * request on a run once its pull request is merged or closed (and never for
  * a fork's): the record then has pr null, and a `pr:` label never matches
- * it. The pull request is the one whose head is the run's commit (the
- * commit can be in others too, which merged it). One request per commit;
- * only `pr` of the stored record changes.
+ * it. See matchingPulls for which pull request it is. One request per
+ * commit. When GitHub answers and none matches (a force-pushed branch), the
+ * record says so (pr_lookup: none) and is not asked about again. Only `pr`
+ * or `pr_lookup` of the stored record changes.
  */
 async function resolvePullRequests(
   api: ActionsApi,
   dir: string,
   report: CollectReport,
 ): Promise<void> {
-  const found = new Map<string, number | null>();
+  const answers = new Map<string, ApiPull[]>();
+  const reported = new Set<string>();
   for (const file of ciRecordFiles(dir)) {
-    let raw: { pr?: unknown; event?: unknown; sha?: unknown; branch?: unknown; run_id?: unknown };
+    let raw: {
+      pr?: unknown;
+      pr_lookup?: unknown;
+      event?: unknown;
+      sha?: unknown;
+      branch?: unknown;
+      run_id?: unknown;
+    };
     try {
       raw = JSON.parse(readFileSync(file, 'utf8')) as typeof raw;
     } catch {
       continue; // loadHistory reports unreadable files
     }
     if (raw.pr !== null || typeof raw.event !== 'string' || !PR_EVENTS.has(raw.event)) continue;
+    if (raw.pr_lookup === 'none') continue;
     const sha = typeof raw.sha === 'string' ? raw.sha : 'unknown';
     if (sha === 'unknown') continue;
     const branch = typeof raw.branch === 'string' ? raw.branch : null;
-    if (!found.has(sha)) {
-      const heads = (await call(api.pullRequestsForCommit(sha))).filter((p) => p.head.sha === sha);
-      const onBranch = branch === null ? heads : heads.filter((p) => p.head.ref === branch);
-      const numbers = [...new Set((onBranch.length > 0 ? onBranch : heads).map((p) => p.number))];
-      found.set(sha, numbers.length === 1 ? numbers[0]! : null);
-      if (numbers.length !== 1) {
-        report.problems.push(
-          numbers.length === 0
-            ? `run ${String(raw.run_id)}: no pull request has ${sha} as its head (${branch ?? 'no branch'})`
-            : `run ${String(raw.run_id)}: pull requests ${numbers.join(', ')} all have ${sha} as their head; pr left empty`,
-        );
-      }
+    let pulls = answers.get(sha);
+    if (!pulls) {
+      pulls = await call(api.pullRequestsForCommit(sha));
+      answers.set(sha, pulls);
     }
-    const pr = found.get(sha) ?? null;
-    if (pr === null) continue;
-    writeFileSync(file, `${JSON.stringify({ ...raw, pr })}\n`);
-    report.prs_resolved += 1;
+    const numbers = matchingPulls(pulls, sha, branch);
+    const where = `${sha} (${branch ?? 'no branch'})`;
+    if (numbers.length !== 1 && !reported.has(where)) {
+      reported.add(where);
+      report.problems.push(
+        numbers.length === 0
+          ? `run ${String(raw.run_id)}: no pull request matches ${where}; not asked again`
+          : `run ${String(raw.run_id)}: pull requests ${numbers.join(', ')} all match ${where}; pr left empty`,
+      );
+    }
+    if (numbers.length > 1) continue;
+    const change = numbers.length === 1 ? { pr: numbers[0]! } : { pr_lookup: 'none' as const };
+    writeFileSync(file, `${JSON.stringify({ ...raw, ...change })}\n`);
+    if (numbers.length === 1) report.prs_resolved += 1;
   }
 }
 
@@ -445,15 +514,7 @@ export async function collect(
   dir: string,
   options: CollectOptions,
 ): Promise<CollectReport> {
-  const report: CollectReport = {
-    live: 0,
-    backfilled: 0,
-    skipped: 0,
-    prs_resolved: 0,
-    partial: false,
-    problems: [],
-    requests: 0,
-  };
+  const report = emptyReport();
   const since = new Date(options.now.getTime() - options.days * 86_400_000)
     .toISOString()
     .slice(0, 10);

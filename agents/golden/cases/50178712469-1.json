@@ -1,0 +1,238 @@
+{
+ "schema": "matchday.metrics.ci/1",
+ "kind": "ci",
+ "run_id": 50178712469,
+ "attempt": 1,
+ "sha": "a9bcfc4c65cc32d655c840d2f597d3101c285c03",
+ "branch": "main",
+ "pr": null,
+ "event": "push",
+ "created_at": "2026-12-17T23:00:39Z",
+ "attempt_started_at": "2026-12-17T23:00:39Z",
+ "recorded_at": "2026-12-22T03:02:39.244Z",
+ "source": "backfill",
+ "problems": [],
+ "mutation": null,
+ "jobs": [
+  {
+   "name": "iOS core, network layer and app model (Swift packages on Linux)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:50Z",
+   "completed_at": "2026-12-17T23:02:07Z",
+   "duration_s": 77,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Compose stack smoke test",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:42Z",
+   "completed_at": "2026-12-17T23:01:48Z",
+   "duration_s": 66,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android unit tests, lint and debug build (no emulator)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:47Z",
+   "completed_at": "2026-12-17T23:01:36Z",
+   "duration_s": 49,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android instrumented tests (emulator against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:47Z",
+   "completed_at": "2026-12-17T23:06:02Z",
+   "duration_s": 315,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "tv-web end to end (Puppeteer against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:58Z",
+   "completed_at": "2026-12-17T23:02:16Z",
+   "duration_s": 78,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Lint, typecheck and test (Node workspaces)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:53Z",
+   "completed_at": "2026-12-17T23:02:22Z",
+   "duration_s": 89,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS app (Xcode build, unit tests on the simulator, release build)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:48Z",
+   "completed_at": "2026-12-17T23:10:04Z",
+   "duration_s": 556,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:00:48Z",
+   "completed_at": "2026-12-17T23:16:22Z",
+   "duration_s": 934,
+   "failed_step": "UI tests on the simulator (shared scenarios and R-11 audits)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 4
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Toolchain and simulators (for diagnosing failures)",
+     "conclusion": "success",
+     "duration_s": 14
+    },
+    {
+     "name": "Apply the mutation (workflow_dispatch with ios_mutation only)",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Install XcodeGen (pinned release asset, SHA-256 checked)",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 22
+    },
+    {
+     "name": "Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)",
+     "conclusion": "success",
+     "duration_s": 9
+    },
+    {
+     "name": "Start live-sim, vote-service and net-switch (background, logs in reports/ios-e2e/services)",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Wait until the services answer",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Generate the Xcode project",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Build for testing (Debug, the UI test scheme)",
+     "conclusion": "success",
+     "duration_s": 66
+    },
+    {
+     "name": "Boot the simulator and wait until it has finished booting",
+     "conclusion": "success",
+     "duration_s": 161
+    },
+    {
+     "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+     "conclusion": "failure",
+     "duration_s": 598
+    },
+    {
+     "name": "xcresult to JUnit (raw JSON to reports/ios-e2e/xcresult-json, JUnit to reports/junit/ios)",
+     "conclusion": "success",
+     "duration_s": 4
+    },
+    {
+     "name": "Stop the services",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Upload JUnit (plan-check reads it)",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Upload the result bundle, the raw JSON and the logs",
+     "conclusion": "success",
+     "duration_s": 8
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 27
+    }
+   ],
+   "messages": [
+    "test_reconnectingHasNoAccessibilityIssues, failed: caught error: \"Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 \"Audit failed to complete in time\" UserInfo={NSLocalizedDescription=Audit failed to complete in time}\"",
+    "[MatchdayCore] RegisterExecutionPolicyException MatchdayCore.o",
+    "[MatchdayNet] RegisterExecutionPolicyException MatchdayNet.o",
+    "[MatchdayLive] RegisterExecutionPolicyException MatchdayLive.app",
+    "[MatchdayLiveUITests] RegisterExecutionPolicyException MatchdayLiveUITests.xctest",
+    "echo \"::error::no available simulator '$name' with runtime $runtime\"",
+    "##[error] test_reconnectingHasNoAccessibilityIssues, failed: caught error: \"Error Domain=com.apple.xcode.xctest.accessibilityAudit Code=-56 \"Audit failed to complete in time\" UserInfo={NSLocalizedDescription=Audit failed to complete in time}\"",
+    "echo \"::error::no result bundle at $bundle: the UI tests did not run, so there is no JUnit (plan-check will say MISSING)\""
+   ]
+  },
+  {
+   "name": "Plan check (scenario x platform matrix from tv-web, android and ios)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-17T23:16:24Z",
+   "completed_at": "2026-12-17T23:16:39Z",
+   "duration_s": 15,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  }
+ ],
+ "tests": [],
+ "junit": {
+  "tv-web": "expired",
+  "android": "expired",
+  "ios": "expired"
+ }
+}

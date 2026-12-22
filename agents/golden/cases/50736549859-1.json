@@ -1,0 +1,337 @@
+{
+ "schema": "matchday.metrics.ci/1",
+ "kind": "ci",
+ "run_id": 50736549859,
+ "attempt": 1,
+ "sha": "05ed5814336df5a33941490137c27aaa23b07a19",
+ "branch": "main",
+ "pr": null,
+ "event": "push",
+ "created_at": "2026-12-21T05:36:43Z",
+ "attempt_started_at": "2026-12-21T05:36:43Z",
+ "recorded_at": "2026-12-22T02:31:30.780Z",
+ "source": "backfill",
+ "problems": [],
+ "mutation": null,
+ "jobs": [
+  {
+   "name": "Contracts (drift, compatibility, pact files, provider verification of every pact)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:49Z",
+   "completed_at": "2026-12-21T05:37:08Z",
+   "duration_s": 19,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "tv-web end to end (Puppeteer against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:51Z",
+   "completed_at": "2026-12-21T05:39:30Z",
+   "duration_s": 159,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Lint, typecheck and test (Node workspaces)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:51Z",
+   "completed_at": "2026-12-21T05:39:03Z",
+   "duration_s": 132,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS UI tests (XCUITest on the simulator against live-sim, vote-service and net-switch)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:46Z",
+   "completed_at": "2026-12-21T05:51:37Z",
+   "duration_s": 891,
+   "failed_step": "UI tests on the simulator (shared scenarios and R-11 audits)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 3
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Toolchain and simulators (for diagnosing failures)",
+     "conclusion": "success",
+     "duration_s": 52
+    },
+    {
+     "name": "Apply the mutation (workflow_dispatch with ios_mutation only)",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Install XcodeGen (pinned release asset, SHA-256 checked)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 10
+    },
+    {
+     "name": "Build the services (live-sim, vote-service, net-switch, xcresult-to-junit)",
+     "conclusion": "success",
+     "duration_s": 7
+    },
+    {
+     "name": "Start live-sim, vote-service and net-switch (background, logs in reports/ios-e2e/services)",
+     "conclusion": "success",
+     "duration_s": 5
+    },
+    {
+     "name": "Wait until the services answer",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Generate the Xcode project",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Build for testing (Debug, the UI test scheme)",
+     "conclusion": "success",
+     "duration_s": 41
+    },
+    {
+     "name": "Boot the simulator and wait until it has finished booting",
+     "conclusion": "success",
+     "duration_s": 108
+    },
+    {
+     "name": "UI tests on the simulator (shared scenarios and R-11 audits)",
+     "conclusion": "failure",
+     "duration_s": 628
+    },
+    {
+     "name": "xcresult to JUnit (raw JSON to reports/ios-e2e/xcresult-json, JUnit to reports/junit/ios)",
+     "conclusion": "success",
+     "duration_s": 4
+    },
+    {
+     "name": "Parity traces from the result bundle (reports/parity/ios)",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Migration parity on iOS (overlay v1 against v2)",
+     "conclusion": "failure",
+     "duration_s": 0
+    },
+    {
+     "name": "Stop the services",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Upload JUnit (plan-check reads it)",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Upload the result bundle, the raw JSON and the logs",
+     "conclusion": "success",
+     "duration_s": 6
+    },
+    {
+     "name": "Upload iOS parity traces",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 15
+    }
+   ],
+   "messages": [
+    "test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2, failed - app ready (app-root, no banner, a match period): not within 20 s.",
+    "[MatchdayLiveUITests] RegisterExecutionPolicyException MatchdayLiveUITests.xctest",
+    "echo \"::error::no available simulator '$name' with runtime $runtime\"",
+    "##[error] test_FLAG_001_pollsKillSwitchHidesAnOpenPollAtOnceAndBlocksVoting__overlay_v2, failed - app ready (app-root, no banner, a match period): not within 20 s.",
+    "Executed 2 tests, with 0 failures (0 unexpected) in 36.428 (36.429) seconds",
+    "echo \"::error::no result bundle at $bundle: the UI tests did not run, so there is no JUnit (plan-check will say MISSING)\"",
+    "parity FAILED"
+   ]
+  },
+  {
+   "name": "iOS core, network layer and app model (Swift packages on Linux)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:50Z",
+   "completed_at": "2026-12-21T05:38:23Z",
+   "duration_s": 93,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "iOS app (Xcode build, unit tests on the simulator, release build)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:46Z",
+   "completed_at": "2026-12-21T05:41:41Z",
+   "duration_s": 295,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android instrumented tests (emulator against the Compose stack)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:49Z",
+   "completed_at": "2026-12-21T05:42:35Z",
+   "duration_s": 346,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Android unit tests, lint and debug build (no emulator)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:50Z",
+   "completed_at": "2026-12-21T05:38:32Z",
+   "duration_s": 102,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Compose stack smoke test",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:36:50Z",
+   "completed_at": "2026-12-21T05:38:09Z",
+   "duration_s": 79,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Plan check (scenario x platform matrix from tv-web, android and ios)",
+   "conclusion": "success",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:51:57Z",
+   "completed_at": "2026-12-21T05:52:21Z",
+   "duration_s": 24,
+   "failed_step": null,
+   "steps": [],
+   "messages": []
+  },
+  {
+   "name": "Migration parity (tv-web, android and ios traces)",
+   "conclusion": "failure",
+   "ran_in_attempt": 1,
+   "started_at": "2026-12-21T05:51:44Z",
+   "completed_at": "2026-12-21T05:52:04Z",
+   "duration_s": 20,
+   "failed_step": "Compare each platform (summary per platform)",
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success",
+     "duration_s": 2
+    },
+    {
+     "name": "Install",
+     "conclusion": "success",
+     "duration_s": 10
+    },
+    {
+     "name": "Download tv-web parity traces",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Download android parity traces",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Download ios parity traces",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Compare each platform (summary per platform)",
+     "conclusion": "failure",
+     "duration_s": 2
+    },
+    {
+     "name": "Upload the parity results",
+     "conclusion": "success",
+     "duration_s": 1
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "skipped",
+     "duration_s": 0
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success",
+     "duration_s": 0
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success",
+     "duration_s": 0
+    }
+   ],
+   "messages": [
+    "parity FAILED"
+   ]
+  }
+ ],
+ "tests": [],
+ "junit": {
+  "tv-web": "expired",
+  "android": "expired",
+  "ios": "expired"
+ }
+}

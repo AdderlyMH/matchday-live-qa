@@ -1,0 +1,86 @@
+name: Triage a failed run (AI suggestion)
+
+# Phase 9A (docs/adr/0018-triage-agent.md, agents/README.md): an AI agent
+# reads the record of one CI run attempt and SUGGESTS a label per failure in
+# the job summary. A person decides and writes metrics/labels.yaml.
+# By hand only: every run uses the owner's Claude plan (one call).
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'The CI run id (the number in the run URL: .../actions/runs/<run id>).'
+        type: string
+        required: true
+      attempt:
+        description: 'The run attempt. Empty: the latest.'
+        type: string
+        required: false
+        default: ''
+
+permissions: {}
+
+jobs:
+  triage:
+    name: Suggest a label for each failure (one model call)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # The run, its jobs, logs and record artifact.
+      actions: read
+      # A failed job's annotations.
+      checks: read
+    env:
+      # Pinned: triage:check-cli proves the locked-down flags for this version.
+      CLAUDE_CODE_VERSION: '2.1.355'
+      DISABLE_AUTOUPDATER: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # No token is left on disk for the steps that follow.
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and build
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci && npm run build --workspace @matchday/metrics --workspace @matchday/agents
+
+      - name: Install Claude Code (pinned)
+        run: npm install --global "@anthropic-ai/claude-code@$CLAUDE_CODE_VERSION"
+
+      # Against a stub on this machine: no token, no quota.
+      - name: Check what Claude Code sends (no tools, no project files, no retries)
+        run: node agents/dist/main.js check-cli
+
+      # The only step with a GitHub token. The inputs go in as variables, never
+      # as script text, and the command accepts whole numbers only.
+      - name: Read the run's record
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: node agents/dist/main.js fetch --run-id "$RUN_ID" --attempt "$ATTEMPT" --out reports/triage/record.json
+
+      # The only step with the Claude token.
+      - name: Triage (one call; suggestions to the job summary)
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::error::The secret CLAUDE_CODE_OAUTH_TOKEN is not set (agents/README.md)."
+            exit 1
+          fi
+          node agents/dist/main.js triage --record reports/triage/record.json --out reports/triage/suggestions.json
+
+      - name: Upload the suggestions
+        uses: actions/upload-artifact@v7
+        with:
+          name: triage-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/triage/suggestions.json
+          if-no-files-found: error
+          retention-days: 14

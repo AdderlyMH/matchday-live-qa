@@ -7,3 +7,7 @@ export * from './dashboard';
 export * from './history';
 export * from './issues';
 export { renderSite } from './site/render';
+export type { ActionsApi } from './collect';
+export { fetchCiRecord } from './collect';
+export { GitHubClient } from './github';
+export { cleanMessage, redact } from './redact';

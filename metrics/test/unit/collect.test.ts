@@ -1,7 +1,13 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { collect, liveChaosRecord, liveCiRecord, recordArtifactName } from '../../src/collect';
+import {
+  collect,
+  fetchCiRecord,
+  liveChaosRecord,
+  liveCiRecord,
+  recordArtifactName,
+} from '../../src/collect';
 import type { ApiRun } from '../../src/github';
 import { hasRecord, loadHistory, writeRecord } from '../../src/history';
 import type { ApiJob } from '../../src/record';
@@ -313,5 +319,42 @@ describe('collect: records of recent runs into the history', () => {
     expect(readFileSync(join(dir, 'records', 'ci', '2026-12-19', '10-1.json'), 'utf8')).toContain(
       '"source":"backfill"',
     );
+  });
+});
+
+// Phase 9A: the triage agent reads one run attempt, with or without a history.
+describe('the record of one run attempt (fetchCiRecord)', () => {
+  const now = new Date('2026-12-22T12:00:00Z');
+
+  test('its record artifact when there is one, and only that attempt is read', async () => {
+    const api = new FakeActions();
+    api.runs['ci.yml'] = [run(30, 2)];
+    api.artifacts.set(30, [
+      {
+        id: 7,
+        name: recordArtifactName('ci', 30, 1),
+        expired: false,
+        files: { 'record.json': JSON.stringify(ci({ run_id: 30, attempt: 1, source: 'live' })) },
+      },
+    ]);
+    const record = await fetchCiRecord(api, 30, 1, now);
+    expect(record).toMatchObject({ run_id: 30, attempt: 1, source: 'live' });
+  });
+
+  test('no artifact: rebuilt from the API; without an attempt, the latest one', async () => {
+    const api = new FakeActions();
+    api.runs['ci.yml'] = [run(31, 2)];
+    api.jobs.set('31/2', [apiJob(5, IOS, 2, 'failure')]);
+    api.notes.set(5, ['The job was not acquired by Runner of type hosted']);
+    const record = await fetchCiRecord(api, 31, null, now);
+    expect(record).toMatchObject({ run_id: 31, attempt: 2, source: 'backfill' });
+    expect(record.jobs[0]?.messages).toEqual(['The job was not acquired by Runner of type hosted']);
+  });
+
+  test('an attempt that does not exist, or has not finished, is refused', async () => {
+    const api = new FakeActions();
+    api.runs['ci.yml'] = [run(32, 1, { status: 'in_progress' })];
+    await expect(fetchCiRecord(api, 32, 3, now)).rejects.toThrow('has 1 attempt(s), not 3');
+    await expect(fetchCiRecord(api, 32, null, now)).rejects.toThrow('not completed (in_progress)');
   });
 });

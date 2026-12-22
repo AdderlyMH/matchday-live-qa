@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"],
+    // The build uses metrics' own build output (built first: workspace order).
+    "paths": {}
+  },
+  "include": ["src"]
+}
