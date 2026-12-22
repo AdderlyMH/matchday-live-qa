@@ -120,3 +120,19 @@ labels:
     who: AdderlyMH
     note: Maven Central rate-limited a Gradle dependency download (HTTP 429); a re-run passed.
     ref: run ids to be added after the backfill
+
+  # Labelled after the first backfill (2026-12-21).
+  - from: 2026-12-16
+    to: 2026-12-22
+    message: 'Artifact not found for name: (junit|parity)-ios'
+    label: infra
+    who: AdderlyMH
+    note: Knock-on failure. The iOS UI test job was cancelled, so plan-check and parity had nothing to download.
+    ref: first backfill, Metrics run 50959386120
+  - run_id: 50736549859
+    attempt: 1
+    message: 'app ready[^|]*not within 20 s'
+    label: environment
+    who: AdderlyMH
+    note: FLAG-001, the first test of the run, hit "app ready not within 20 s" on a slow simulator; a later attempt passed with no change.
+    ref: docs/adr/0012-ios-ui-tests.md (decision 10)
