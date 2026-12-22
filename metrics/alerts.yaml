@@ -1,0 +1,66 @@
+# Alert rules (docs/metrics.md, "Alerts", has the numbers behind each
+# threshold; ADR 0016). The collector (.github/workflows/metrics.yml)
+# evaluates them after every update and keeps one GitHub issue per alert,
+# labelled quality-alert: opened when it fires, a comment when it fires
+# again after it cleared, closed when it clears. `npm run metrics:alerts --
+# --dry-run` prints what it would do.
+#
+# metric: one of the metrics src/alerts.ts implements (each is defined in docs/metrics.md).
+# window: runs (the last N runs that have a result) or days.
+# op: the comparison that FIRES the alert (value <op> threshold).
+# min_samples: below this many samples the alert reports "not enough data" and never fires.
+# severity: high (act this week) or medium (look at it in triage).
+alerts:
+  - name: main-pass-rate
+    metric: main_pass_rate
+    window: { runs: 20 }
+    op: '<'
+    threshold: 0.95
+    min_samples: 10
+    severity: high
+    description: Share of main CI runs whose first attempt had no failed job.
+
+  - name: test-flake-rate
+    metric: test_flake_rate_max
+    window: { runs: 30 }
+    op: '>'
+    threshold: 0.05
+    min_samples: 20
+    severity: medium
+    description: The highest flake rate of any test (flaky runs / runs it ran in); jobs are on the page, not in this alert.
+
+  - name: job-p95-regression
+    metric: job_p95_growth
+    window: { days: 30 }
+    op: '>'
+    threshold: 0.5
+    min_samples: 10
+    severity: medium
+    description: The largest rise of a job's p95 duration, last 30 days against the 30 days before.
+
+  - name: unlabelled-failures
+    metric: unlabelled_failure_max_age_days
+    window: { days: 90 }
+    op: '>'
+    threshold: 7
+    min_samples: 0
+    severity: medium
+    description: Age in days of the oldest failure on main (or flaky anywhere) with no label at all.
+
+  - name: chaos-nightly
+    metric: chaos_consecutive_failures
+    window: { runs: 10 }
+    op: '>='
+    threshold: 2
+    min_samples: 2
+    severity: high
+    description: Scheduled chaos runs that failed in a row, newest first.
+
+  - name: quarantine-expired
+    metric: quarantine_expired
+    window: { days: 0 }
+    op: '>'
+    threshold: 0
+    min_samples: 0
+    severity: high
+    description: Entries of test-plan/quarantine.yaml past their expiry date.

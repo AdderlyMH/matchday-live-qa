@@ -1,0 +1,138 @@
+[
+  {
+    "id": "CH-003",
+    "risk": "R-03, R-10",
+    "hypothesis": "1,000 members vote through 200 ms latency; every vote counted once.",
+    "fault": "latency 200 ms",
+    "passed": 1,
+    "verdict": "flaky",
+    "iterations": [
+      {
+        "iteration": 1,
+        "passed": true,
+        "tests": [
+          {
+            "title": "CH-003: a burst under latency",
+            "status": "passed",
+            "message": ""
+          }
+        ],
+        "numbers": {
+          "members": 1000,
+          "wall_ms": 5120,
+          "attempt_ms": {
+            "min": 210,
+            "p50": 420,
+            "p95": 880,
+            "max": 1400
+          },
+          "outcomes": {
+            "accepted": 1000
+          },
+          "bounds_ms": {
+            "p95": 2000,
+            "max": 5000
+          }
+        }
+      },
+      {
+        "iteration": 2,
+        "passed": false,
+        "tests": [
+          {
+            "title": "CH-003: a burst under latency",
+            "status": "failed",
+            "message": "expect(received).toBeLessThanOrEqual(expected) Expected: <= 2000 Received: 2310"
+          }
+        ],
+        "numbers": {
+          "members": 1000,
+          "wall_ms": 6230,
+          "attempt_ms": {
+            "min": 220,
+            "p50": 610,
+            "p95": 2310,
+            "max": 4100
+          },
+          "outcomes": {
+            "accepted": 1000
+          },
+          "bounds_ms": {
+            "p95": 2000,
+            "max": 5000
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "CH-102",
+    "risk": "R-02, R-04",
+    "hypothesis": "A member joining mid-match through 800 ms latency and sliced TCP data reaches SYNC-001's screen, with nothing replayed and the invariants holding.",
+    "fault": "latency 800 ms + slicer 16+/-12 bytes on the live proxy, downstream, from before the join",
+    "iterations": [
+      {
+        "iteration": 5,
+        "passed": true,
+        "tests": [
+          {
+            "title": "CH-102: a member joining mid-match over a slow, sliced network sees the right state with nothing replayed",
+            "status": "passed",
+            "message": ""
+          }
+        ],
+        "numbers": {
+          "join_to_first_snapshot_ms": 2235,
+          "advance_to_poll_visible_ms": 843,
+          "event_frames": 5,
+          "feed_items": 4
+        }
+      }
+    ],
+    "passed": 5,
+    "verdict": "pass"
+  },
+  {
+    "id": "CH-104",
+    "risk": "R-03",
+    "hypothesis": "A UI vote whose answer is lost after commit ends on Voted, counted once, and the retry used the same Idempotency-Key.",
+    "fault": "reset_peer downstream on the vote proxy while the member votes, removed after the first attempt failed",
+    "iterations": [
+      {
+        "iteration": 5,
+        "passed": true,
+        "tests": [
+          {
+            "title": "CH-104: a UI vote whose answer is lost ends on Voted, counted once, with one Idempotency-Key",
+            "status": "passed",
+            "message": ""
+          }
+        ],
+        "numbers": {
+          "attempts": [
+            {
+              "status": 502,
+              "replay": false,
+              "failure": null
+            },
+            {
+              "status": 200,
+              "replay": true,
+              "failure": null
+            }
+          ],
+          "same_key": true,
+          "stored_when_first_failed": 1,
+          "counted": 1,
+          "vote_statuses": [
+            "Vote sent",
+            "Voted"
+          ],
+          "skew_measured_ms": null
+        }
+      }
+    ],
+    "passed": 5,
+    "verdict": "pass"
+  }
+]

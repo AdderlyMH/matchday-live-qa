@@ -1061,3 +1061,110 @@ jobs:
           if-no-files-found: warn
           overwrite: true
           retention-days: 14
+
+  # Phase 8A (docs/adr/0016-quality-metrics.md, docs/metrics.md): one small
+  # JSON record of THIS run attempt for the metrics history: every job of the
+  # attempt (conclusion, duration, failed step, its failure annotations and
+  # the log lines that say why) and the scenario tests of the JUnit artifacts
+  # that exist now. The collector (metrics.yml) reads it from the artifact.
+  # Runs after every other job, also when they failed or were cancelled, and
+  # NEVER fails or blocks the run: nothing needs it, every step continues on
+  # error with its own timeout (shorter than the job's), and the recorder
+  # exits 0 and writes its own problems to the job summary.
+  record-metrics:
+    name: Record metrics (this run attempt, never fails the run)
+    runs-on: ubuntu-latest
+    needs:
+      [
+        node,
+        contracts,
+        compose-smoke,
+        e2e-tv-web,
+        android-unit,
+        android-e2e,
+        ios-core,
+        ios-app,
+        ios-e2e,
+        plan-check,
+        parity,
+      ]
+    if: ${{ always() }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      # This run's attempt, its jobs and steps, and a failed job's log.
+      actions: read
+      # A failed job's annotations ("The job was not acquired", the exit code): a job is a check run.
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+        continue-on-error: true
+        timeout-minutes: 3
+
+      - uses: actions/setup-node@v7
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and build the metrics workspace
+        continue-on-error: true
+        timeout-minutes: 6
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci && npm run build --workspace @matchday/metrics
+
+      # The same artifacts plan-check reads. A missing one (a job that did not
+      # run or upload) leaves its folder missing and the record says "missing".
+      - name: Download tv-web JUnit
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-tv-web
+          path: reports/junit/tv-web
+
+      - name: Download android JUnit
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-android
+          path: reports/junit/android
+
+      - name: Download ios JUnit
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/download-artifact@v8
+        with:
+          name: junit-ios
+          path: reports/junit/ios
+
+      # Inputs reach the script through the environment, never pasted into it.
+      - name: Write the record (exits 0; problems go to the job summary)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          METRICS_PR: ${{ github.event.pull_request.number || '' }}
+          METRICS_MUTATION: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_mutation || '' }}
+        run: node metrics/dist/main.js record --out reports/metrics/record.json --junit-root reports/junit
+
+      - name: Upload the record (one artifact per run attempt, 90 days)
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: metrics-record-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          path: reports/metrics/record.json
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Say so when there is no record
+        if: ${{ always() }}
+        continue-on-error: true
+        run: |
+          if [ ! -f reports/metrics/record.json ]; then
+            echo "No metrics record for this attempt (an earlier step of this job failed; see its log). The collector rebuilds it from the API." >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -1,0 +1,122 @@
+# Human labels for CI failures (CLAUDE.md: every red run gets a label here or
+# in its pull request; docs/metrics.md; ADR 0016). A human label overrides the
+# suspected one from classification.yaml; the dashboard shows both.
+#
+# Each entry names WHICH failures it labels, as narrowly as possible:
+#   run_id: 12345678     (best; optional attempt: 2)
+#   pr: 22               (every failure of that pull request's runs that the filters below match)
+#   from / to            (YYYY-MM-DD, UTC, inclusive: a window, for incidents whose run ids
+#                         were not written down; replace with run ids after the first backfill)
+# One of run_id, pr or from+to is required. Then at least one filter:
+#   test / job / message (case-insensitive regular expressions), platform.
+# And: label (product, test, environment, infra), who, note, ref (PR, ADR or issue).
+#
+# Seeded with the failures this project diagnosed before phase 8A. The ones
+# without a run id are windows: tighten them to run ids once the backfill
+# shows the runs (docs/metrics.md, "First collection").
+labels:
+  # The first iOS UI test run (phase 4C, PR #14): ADR 0012, decision 10.
+  - pr: 14
+    platform: ios
+    test: '^test_FLAG_001_'
+    message: 'request timed out|not within 20 s'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      The run's first control call from the simulator (net.up) got no answer in 20 s; the same call
+      took 144 ms a minute later. The simulator was still setting up automation. Fixed in CI: boot the
+      simulator and wait for simctl bootstatus before the tests.
+    ref: 'docs/adr/0012-ios-ui-tests.md (decision 10), PR #14'
+  - pr: 14
+    platform: ios
+    test: '^test_FOCUS_001_'
+    message: 'poll-panel gone: not within 20 s'
+    label: test
+    who: AdderlyMH
+    note: >-
+      First run: matching(identifier:) also matched testhook-focus by its label and tapped that 1 pt
+      element instead of the button. The UI tests now find elements by the identifier predicate only.
+    ref: 'docs/adr/0012-ios-ui-tests.md (decision 10), PR #14'
+  - pr: 14
+    platform: ios
+    test: '^test_FOCUS_001_'
+    message: 'violation|I2'
+    label: product
+    who: AdderlyMH
+    note: >-
+      Second run: one frame with focus on poll-dismiss after the panel was gone (I2). The view bound focus
+      after drawing; fixed in the app (ADR 0011, decision 9), reproduced first on Linux.
+    ref: 'docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 9), PR #14'
+  - pr: 14
+    platform: ios
+    test: 'AccessibilityIssues$'
+    message: 'issue\(s\)'
+    label: product
+    who: AdderlyMH
+    note: >-
+      Real audit findings: text clipped at large sizes and Dynamic Type partly unsupported on the poll texts.
+      Fixed in the app (ADR 0011, decision 10).
+    ref: 'docs/adr/0012-ios-ui-tests.md (decision 10), docs/adr/0011-ios-app.md (decision 10), PR #14'
+
+  # VOTE-003 [a] on iOS: the test checked "the same frame" where the shared rule says "within one frame".
+  - from: 2026-12-18
+    to: 2026-12-21
+    platform: ios
+    test: '^test_VOTE_003_.*__a'
+    label: test
+    who: AdderlyMH
+    note: >-
+      A real test bug: the two same-tick messages can arrive one display frame apart, and the test
+      required the poll in the very frame the ad ended. The test now checks VOTE-003 as the shared rule
+      says (poll within one frame of the ad ending); the recorder counts the frames between.
+    ref: 'PR #22 (commit 9d11b74)'
+
+  # Intermittent environment failures on the macOS runner (iOS UI tests).
+  - from: 2026-12-16
+    to: 2026-12-21
+    platform: ios
+    test: 'AccessibilityIssues$'
+    message: 'Audit failed to complete in time|Code=-56'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      XCUITest's accessibility audit timed out on a slow simulator before reporting anything; a re-run
+      passed. Not a finding: the audit did not run.
+    ref: diagnosed in the phase 7B CI runs; run ids to be added after the backfill
+  - from: 2026-12-16
+    to: 2026-12-21
+    platform: ios
+    test: '^test_FLAG_001_'
+    message: 'app ready[^|]*not within 20 s'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      FLAG-001, the first test of the run: "app ready (...): not within 20 s" while the simulator was still
+      setting up automation; attempts 1 and 2 failed, attempt 3 passed with no change.
+    ref: docs/adr/0012-ios-ui-tests.md (decision 10); run ids to be added after the backfill
+  - from: 2026-12-16
+    to: 2026-12-21
+    platform: ios
+    message: 'network error: The request timed out'
+    label: environment
+    who: AdderlyMH
+    note: A control call from the simulator to net-switch or a control API timed out; the same call answers in milliseconds later in the run.
+    ref: docs/adr/0012-ios-ui-tests.md (decision 10); run ids to be added after the backfill
+
+  # CI infrastructure.
+  - from: 2026-12-16
+    to: 2026-12-21
+    job: '^iOS '
+    message: 'not acquired'
+    label: infra
+    who: AdderlyMH
+    note: The macOS hosted runner pool gave the job no runner; nothing ran. Re-run when the pool has capacity.
+    ref: run ids to be added after the backfill
+  - from: 2026-12-14
+    to: 2026-12-21
+    job: '^Android '
+    message: '\b429\b|Too Many Requests'
+    label: infra
+    who: AdderlyMH
+    note: Maven Central rate-limited a Gradle dependency download (HTTP 429); a re-run passed.
+    ref: run ids to be added after the backfill

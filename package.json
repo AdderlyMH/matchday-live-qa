@@ -16,7 +16,8 @@
     "test-plan/parity",
     "tools/net-switch",
     "tools/xcresult-to-junit",
-    "chaos"
+    "chaos",
+    "metrics"
   ],
   "scripts": {
     "lint": "eslint . && prettier --check .",
@@ -54,7 +55,10 @@
     "ios:format": "node ios/run-swift.mjs format",
     "ios:project:check": "node ios/run-swift.mjs project:check",
     "ios:junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js bundle",
-    "xcresult-to-junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js"
+    "xcresult-to-junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js",
+    "metrics:site": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js site",
+    "metrics:alerts": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js alerts",
+    "metrics": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

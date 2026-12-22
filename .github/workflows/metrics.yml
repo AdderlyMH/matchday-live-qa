@@ -1,0 +1,199 @@
+name: Metrics
+
+# Phase 8A (docs/adr/0016-quality-metrics.md, docs/metrics.md, metrics/README.md):
+# collects the per-run records into the history on the orphan branch
+# metrics-data, evaluates the alert rules (one GitHub issue per alert,
+# label quality-alert), builds the dashboard and deploys it to GitHub Pages.
+# Runs after every CI and Chaos run, daily as a catch-up, and by hand
+# (backfill: the last 90 days from the API, for history on day one).
+on:
+  workflow_run:
+    workflows: [CI, Chaos]
+    types: [completed]
+  schedule:
+    # 05:23 UTC: an odd minute (GitHub delays and drops scheduled runs most at
+    # the top of the hour), after the nightly chaos run (03:37, up to 45 min).
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+    inputs:
+      backfill:
+        description: 'Read the last 90 days of CI and chaos runs from the API (for runs without a record). Run it again if the summary says it stopped early.'
+        type: boolean
+        required: false
+        default: false
+
+# Nothing by default; each job asks for what it needs.
+permissions: {}
+
+# One collector at a time, never cancelled midway: two runs never write
+# metrics-data at once. GitHub keeps one pending run per group and replaces
+# an older pending one; nothing is lost, because every run also catches up
+# on the last three days of runs.
+concurrency:
+  group: metrics-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Collect run records into the metrics-data branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      # Push the metrics-data branch. The token could write any branch: this
+      # job pushes only refs/heads/metrics-data, and only from main.
+      contents: write
+      # Runs, attempts, jobs, logs and artifacts.
+      actions: read
+      # A failed job's annotations (backfill).
+      checks: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and build the metrics workspace
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci && npm run build --workspace @matchday/metrics
+
+      # The branch holds data only (an orphan, one commit). The first run creates it.
+      - name: Check out the history (metrics-data) or start an empty one
+        run: |
+          if git ls-remote --exit-code --heads origin metrics-data > /dev/null; then
+            git fetch --depth=1 origin metrics-data:refs/remotes/origin/metrics-data
+            git worktree add --detach metrics-data origin/metrics-data
+          else
+            echo "No metrics-data branch yet: this run creates it."
+            mkdir -p metrics-data
+          fi
+
+      - name: Collect (records of recent runs; with backfill, the last 90 days)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BACKFILL: ${{ github.event_name == 'workflow_dispatch' && inputs.backfill && '--backfill' || '' }}
+        # $BACKFILL is unquoted on purpose: empty, or the one flag.
+        run: node metrics/dist/main.js collect --data metrics-data $BACKFILL
+
+      # One new orphan commit with the whole history, force-pushed: the branch
+      # never grows by its own past (docs/metrics.md, "Storage").
+      - name: Commit and push metrics-data (main only)
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          export GIT_INDEX_FILE="$RUNNER_TEMP/metrics-index"
+          git --work-tree=metrics-data add --all
+          tree=$(git write-tree)
+          if git rev-parse --verify --quiet 'refs/remotes/origin/metrics-data^{tree}' > /dev/null \
+            && [ "$(git rev-parse 'refs/remotes/origin/metrics-data^{tree}')" = "$tree" ]; then
+            echo "History unchanged: nothing to push."
+            exit 0
+          fi
+          commit=$(git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit-tree "$tree" -m "metrics: history as of $(date -u +%Y-%m-%dT%H:%MZ) (run $GITHUB_RUN_ID)")
+          git push --force origin "$commit:refs/heads/metrics-data"
+
+      - name: Hand the history to the next jobs
+        uses: actions/upload-artifact@v7
+        with:
+          name: metrics-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: metrics-data/
+          if-no-files-found: error
+          retention-days: 1
+
+  alerts:
+    name: Evaluate the alert rules (one issue per alert)
+    needs: collect
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Open, update, comment on and close quality-alert issues; create the label.
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and build the metrics workspace
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci && npm run build --workspace @matchday/metrics
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: metrics-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: metrics-data
+
+      - name: Evaluate and sync the issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          node metrics/dist/main.js alerts --data metrics-data \
+            --dashboard-url "https://$owner.github.io/${GITHUB_REPOSITORY#*/}/" --json reports/metrics/alerts.json
+
+  site:
+    name: Build the dashboard and check its accessibility
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install and build the metrics workspace
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci && npm run build --workspace @matchday/metrics
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: metrics-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: metrics-data
+
+      - name: Generate the page
+        run: node metrics/dist/main.js site --data metrics-data --out reports/metrics-site
+
+      - name: Install Chrome for Puppeteer
+        run: npx puppeteer browsers install chrome
+
+      # axe-core in Chrome (light and dark, contrast included) and a keyboard
+      # walk, on the page that is about to be deployed. A violation stops the deploy.
+      - name: Accessibility check of the generated page
+        env:
+          CI: 'true'
+          METRICS_SITE_HTML: ${{ github.workspace }}/reports/metrics-site/index.html
+        run: npm run test:a11y --workspace @matchday/metrics
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: reports/metrics-site
+
+  deploy:
+    name: Deploy the dashboard to GitHub Pages
+    needs: site
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Deploy to Pages, and the OIDC token deploy-pages verifies the deployment with.
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

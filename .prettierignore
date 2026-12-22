@@ -18,5 +18,7 @@ contracts/pacts/
 # Vendored as published (contracts/vendor/README.md).
 contracts/vendor/
 ios/
-metrics/
+metrics/*.md
+# Kept byte for byte as CI or the API produced them.
+metrics/test/fixtures/
 .idea/

@@ -1,0 +1,38 @@
+{
+  "name": "@matchday/metrics",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quality metrics from CI: per-run records, a history on the metrics-data branch, flake and failure classification, alert rules and a static dashboard (phase 8A).",
+  "license": "MIT",
+  "main": "dist/index.js",
+  "bin": {
+    "matchday-metrics": "dist/main.js"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "jest",
+    "test:ci": "jest --ci --coverage",
+    "test:a11y": "node --experimental-vm-modules test/browser/jest.cjs -c jest.browser.config.js"
+  },
+  "dependencies": {
+    "fast-xml-parser": "5.12.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/puppeteer": "4.14.1",
+    "@swc/core": "1.16.30",
+    "@swc/jest": "0.2.39",
+    "@types/jest": "30.0.0",
+    "axe-core": "4.14.1",
+    "jest": "30.5.2",
+    "jest-axe": "11.0.0",
+    "jest-environment-jsdom": "30.5.2",
+    "jest-junit": "17.0.0",
+    "puppeteer": "26.1.0"
+  }
+}

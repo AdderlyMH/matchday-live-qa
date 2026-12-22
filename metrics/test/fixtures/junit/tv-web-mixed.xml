@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests">
+  <testsuite name="e2e" tests="4">
+    <testcase classname="e2e" name="VOTE-001: a member votes once and the vote is counted once" time="3.2"/>
+    <testcase classname="e2e" name="VOTE-003: poll opens exactly as the ad break ends [a] [overlay.v2]" time="4.5">
+      <failure message="expected the poll within one frame">Error: expected the poll within one frame
+    at Object.&lt;anonymous&gt; (e2e/vote.test.ts:41:7)</failure>
+    </testcase>
+    <testcase classname="e2e" name="SYNC-003: a duplicate shows once" time="">
+      <skipped/>
+    </testcase>
+    <testcase classname="e2e" name="R-11: axe on the poll" time="1.0"><error message="boom"/></testcase>
+    <testcase classname="e2e" name="" time="1.0"/>
+  </testsuite>
+</testsuites>
