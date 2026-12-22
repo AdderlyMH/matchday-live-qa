@@ -3,10 +3,10 @@
  * and the collector's pass over recent runs (their record artifacts, or a
  * record rebuilt from the API when there is none: backfill).
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildChaosRecord } from './chaos-record';
-import type { ApiArtifact, ApiRun } from './github';
+import type { ApiArtifact, ApiPull, ApiRun } from './github';
 import { GitHubError } from './github';
 import { hasRecord, writeRecord } from './history';
 import type { ApiJob, JunitFile, RunMeta } from './record';
@@ -26,6 +26,8 @@ export interface ActionsApi {
   downloadArtifact(id: number): Promise<Uint8Array>;
   jobLog(jobId: number): Promise<string>;
   annotations(checkRunId: number): Promise<string[]>;
+  /** The pull requests a commit is part of (pull-requests: read). */
+  pullRequestsForCommit(sha: string): Promise<ApiPull[]>;
 }
 
 export const WORKFLOWS = { ci: 'ci.yml', chaos: 'chaos.yml' } as const;
@@ -217,6 +219,8 @@ export interface CollectReport {
   backfilled: number;
   /** Attempts already in the history. */
   skipped: number;
+  /** Pull-request records (new or already stored) whose pr was found from their commit. */
+  prs_resolved: number;
   /** The request budget ran out: run again to continue (newest runs come first). */
   partial: boolean;
   problems: string[];
@@ -372,6 +376,64 @@ async function collectRun(
   }
 }
 
+/** Events whose run belongs to a pull request. */
+const PR_EVENTS = new Set(['pull_request', 'pull_request_target']);
+
+function ciRecordFiles(dir: string): string[] {
+  const base = join(dir, 'records', 'ci');
+  if (!existsSync(base)) return [];
+  return readdirSync(base, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => join(base, f));
+}
+
+/**
+ * The pr of every pull-request record that has none, new or stored long
+ * ago. A backfill reads the run from the API, and GitHub lists no pull
+ * request on a run once its pull request is merged or closed (and never for
+ * a fork's): the record then has pr null, and a `pr:` label never matches
+ * it. The pull request is the one whose head is the run's commit (the
+ * commit can be in others too, which merged it). One request per commit;
+ * only `pr` of the stored record changes.
+ */
+async function resolvePullRequests(
+  api: ActionsApi,
+  dir: string,
+  report: CollectReport,
+): Promise<void> {
+  const found = new Map<string, number | null>();
+  for (const file of ciRecordFiles(dir)) {
+    let raw: { pr?: unknown; event?: unknown; sha?: unknown; branch?: unknown; run_id?: unknown };
+    try {
+      raw = JSON.parse(readFileSync(file, 'utf8')) as typeof raw;
+    } catch {
+      continue; // loadHistory reports unreadable files
+    }
+    if (raw.pr !== null || typeof raw.event !== 'string' || !PR_EVENTS.has(raw.event)) continue;
+    const sha = typeof raw.sha === 'string' ? raw.sha : 'unknown';
+    if (sha === 'unknown') continue;
+    const branch = typeof raw.branch === 'string' ? raw.branch : null;
+    if (!found.has(sha)) {
+      const heads = (await call(api.pullRequestsForCommit(sha))).filter((p) => p.head.sha === sha);
+      const onBranch = branch === null ? heads : heads.filter((p) => p.head.ref === branch);
+      const numbers = [...new Set((onBranch.length > 0 ? onBranch : heads).map((p) => p.number))];
+      found.set(sha, numbers.length === 1 ? numbers[0]! : null);
+      if (numbers.length !== 1) {
+        report.problems.push(
+          numbers.length === 0
+            ? `run ${String(raw.run_id)}: no pull request has ${sha} as its head (${branch ?? 'no branch'})`
+            : `run ${String(raw.run_id)}: pull requests ${numbers.join(', ')} all have ${sha} as their head; pr left empty`,
+        );
+      }
+    }
+    const pr = found.get(sha) ?? null;
+    if (pr === null) continue;
+    writeFileSync(file, `${JSON.stringify({ ...raw, pr })}\n`);
+    report.prs_resolved += 1;
+  }
+}
+
 /**
  * Every completed CI and chaos run of the last `days` days, newest first:
  * each attempt's record artifact if it has one, else a record rebuilt from
@@ -387,6 +449,7 @@ export async function collect(
     live: 0,
     backfilled: 0,
     skipped: 0,
+    prs_resolved: 0,
     partial: false,
     problems: [],
     requests: 0,
@@ -409,6 +472,7 @@ export async function collect(
         report.problems.push(`${kind} run ${run.id}: ${message(error)}`);
       }
     }
+    await resolvePullRequests(api, dir, report);
   } catch (error) {
     if (!(error instanceof BudgetExhausted)) throw error;
     report.partial = true;

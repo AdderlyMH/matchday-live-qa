@@ -58,7 +58,15 @@
     "xcresult-to-junit": "npm run build --workspace @matchday/xcresult-to-junit --silent && node tools/xcresult-to-junit/dist/main.js",
     "metrics:site": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js site",
     "metrics:alerts": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js alerts",
-    "metrics": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js"
+    "metrics": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js",
+    "metrics:grafana:up": "docker compose -p matchday-metrics -f docker-compose.metrics.yml up --wait",
+    "metrics:grafana:down": "docker compose -p matchday-metrics -f docker-compose.metrics.yml down -v",
+    "metrics:grafana:generate": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-generate",
+    "metrics:grafana:check": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-check",
+    "metrics:grafana:load": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-load",
+    "metrics:grafana:parity": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-parity",
+    "metrics:grafana:test": "npm run test:grafana --workspace @matchday/metrics",
+    "metrics:grafana:mutations": "npm run build --workspace @matchday/metrics --silent && node metrics/dist/main.js grafana-mutations"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import type { ActionsApi } from '../../src/collect';
-import type { ApiArtifact, ApiRun } from '../../src/github';
+import type { ApiArtifact, ApiPull, ApiRun } from '../../src/github';
 import { GitHubError } from '../../src/github';
 import type { ApiJob } from '../../src/record';
 
@@ -45,6 +45,9 @@ export class FakeActions implements ActionsApi {
   artifacts = new Map<number, (ApiArtifact & { files: Record<string, string> })[]>();
   logs = new Map<number, string>();
   notes = new Map<number, string[]>();
+  /** Pull requests per commit sha (commits/{sha}/pulls). */
+  pulls = new Map<string, ApiPull[]>();
+  pullCalls: string[] = [];
   failOn: string | null = null;
   private count(what: string): void {
     this.requests += 1;
@@ -87,5 +90,10 @@ export class FakeActions implements ActionsApi {
   async annotations(jobId: number): Promise<string[]> {
     this.count(`annotations ${jobId}`);
     return Promise.resolve(this.notes.get(jobId) ?? []);
+  }
+  async pullRequestsForCommit(sha: string): Promise<ApiPull[]> {
+    this.count(`pulls ${sha}`);
+    this.pullCalls.push(sha);
+    return Promise.resolve(this.pulls.get(sha) ?? []);
   }
 }

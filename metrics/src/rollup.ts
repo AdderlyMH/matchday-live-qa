@@ -31,7 +31,10 @@ export interface Rollup {
   /** (test or job, run) results, and how many of them were flaky. */
   results: number;
   flaky: number;
+  /** Failures by label (human, else suspected); knock-ons are not among them. */
   failures: Record<Label | 'unlabelled', number>;
+  /** plan-check and parity failures that are knock-ons of a job that did not succeed (absent in rollups written before 8B). */
+  knock_on?: number;
   debt: number;
   jobs: Record<string, Spread>;
   suites: Partial<Record<Platform, Spread>>;
@@ -66,7 +69,7 @@ export function rollupDay(
     infra: 0,
     unlabelled: 0,
   };
-  for (const f of items) counts[f.label ?? 'unlabelled'] += 1;
+  for (const f of items) if (f.knock_on === null) counts[f.label ?? 'unlabelled'] += 1;
   const main = mainPassRate(day, Number.MAX_SAFE_INTEGER);
   const suites: Partial<Record<Platform, Spread>> = {};
   for (const p of PLATFORMS) {
@@ -84,6 +87,7 @@ export function rollupDay(
     results: dayOutcomes.length,
     flaky: dayOutcomes.filter((o) => o.outcome === 'flaky').length,
     failures: counts,
+    knock_on: items.filter((f) => f.knock_on !== null).length,
     debt: items.filter((f) => f.debt).length,
     jobs: Object.fromEntries(
       [...jobSamples(day)]

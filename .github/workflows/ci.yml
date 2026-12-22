@@ -1062,6 +1062,83 @@ jobs:
           overwrite: true
           retention-days: 14
 
+  # Phase 8B (docs/adr/0017-grafana-as-code.md, docs/metrics.md, "Grafana"):
+  # the alert rules and the dashboard Grafana provisions are generated from
+  # metrics/alerts.yaml. This job checks that the committed files are what it
+  # generates, then runs Grafana OSS and PostgreSQL (docker-compose.metrics.yml)
+  # and checks that Grafana's alert states equal the TypeScript evaluator's on
+  # the parity fixtures and on the real history, and that each planted rule
+  # mutation fails both checks. Passwords are random per run, masked, and
+  # never written to the repository.
+  grafana:
+    name: Grafana as code (provisioning drift, alert parity, mutation proof)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
+
+      - name: Drift (the provisioned alert rules and dashboard are what alerts.yaml generates)
+        run: npm run metrics:grafana:check
+
+      - name: Passwords for this run (random, masked)
+        run: |
+          for name in METRICS_PG_PASSWORD METRICS_PG_READER_PASSWORD GRAFANA_ADMIN_PASSWORD; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+
+      - name: Start PostgreSQL and Grafana (wait until healthy)
+        run: npm run metrics:grafana:up
+
+      - name: Alert parity and dashboard queries (JUnit to reports/junit/metrics-grafana/)
+        run: npm run metrics:grafana:test
+
+      - name: Mutation proof (each mutated rule fails the drift check and the parity)
+        run: npm run metrics:grafana:mutations
+
+      # The same parity on the real history, when the metrics-data branch exists.
+      - name: Alert parity on the history (metrics-data)
+        run: |
+          if git ls-remote --exit-code --heads origin metrics-data > /dev/null; then
+            git fetch --depth=1 origin metrics-data:refs/remotes/origin/metrics-data
+            git worktree add --detach "$RUNNER_TEMP/metrics-data" origin/metrics-data
+            npm run metrics:grafana:parity -- --data "$RUNNER_TEMP/metrics-data"
+          else
+            echo "No metrics-data branch yet: nothing to compare."
+          fi
+
+      - name: Grafana and PostgreSQL logs
+        if: ${{ failure() }}
+        run: |
+          mkdir -p reports/grafana
+          docker compose -p matchday-metrics -f docker-compose.metrics.yml logs --no-color --timestamps > reports/grafana/compose.log 2>&1 || true
+
+      - name: Upload the reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: grafana-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            reports/grafana/
+            reports/junit/metrics-grafana/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop the stack
+        if: ${{ always() }}
+        run: npm run metrics:grafana:down
+
   # Phase 8A (docs/adr/0016-quality-metrics.md, docs/metrics.md): one small
   # JSON record of THIS run attempt for the metrics history: every job of the
   # attempt (conclusion, duration, failed step, its failure annotations and
@@ -1087,6 +1164,7 @@ jobs:
         ios-e2e,
         plan-check,
         parity,
+        grafana,
       ]
     if: ${{ always() }}
     timeout-minutes: 20

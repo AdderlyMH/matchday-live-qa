@@ -46,6 +46,9 @@ jobs:
       actions: read
       # A failed job's annotations (backfill).
       checks: read
+      # The pull request of a pull-request run whose API answer lists none
+      # (merged or closed, or from a fork): commits/{sha}/pulls.
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
 

@@ -71,7 +71,10 @@ export interface Dashboard {
   };
   flakes: FlakeStat[];
   failures: FailureItem[];
+  /** Failures of the last 30 days by label; knock-ons are not among them. */
   failureCounts: Record<Label | 'unlabelled', number>;
+  /** Knock-on failures of the last 30 days (plan-check or parity on a missing artifact). */
+  knockOn: number;
   passRates: PassRate[];
   durations: Durations;
   trend: Rollup[];
@@ -98,7 +101,7 @@ export function buildDashboard(input: DashboardInput): Dashboard {
     infra: 0,
     unlabelled: 0,
   };
-  for (const f of recentItems) failureCounts[f.label ?? 'unlabelled'] += 1;
+  for (const f of recentItems) if (f.knock_on === null) failureCounts[f.label ?? 'unlabelled'] += 1;
 
   // Days with raw records are recomputed; older days come from the stored rollups.
   const rawDays = new Set([...ci, ...history.chaos].map((r) => r.created_at.slice(0, 10)));
@@ -152,6 +155,7 @@ export function buildDashboard(input: DashboardInput): Dashboard {
     flakes: stats.filter((s) => s.flaky > 0).slice(0, 20),
     failures: [...items].reverse(),
     failureCounts,
+    knockOn: recentItems.filter((f) => f.knock_on !== null).length,
     passRates: passRates(observe(ci), PASS_WINDOW),
     durations: durationView,
     trend,

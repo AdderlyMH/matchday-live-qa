@@ -1,0 +1,28 @@
+# The one data source: Grafana's built-in PostgreSQL data source, reading the
+# tables `npm run metrics:grafana:load` writes (metrics/src/grafana/store.ts)
+# as grafana_reader (SELECT only). The password comes from the container's
+# environment (docker-compose.metrics.yml), never from this file.
+apiVersion: 1
+
+deleteDatasources:
+  - name: Matchday metrics
+    orgId: 1
+
+datasources:
+  - name: Matchday metrics
+    uid: matchday-metrics-pg
+    type: grafana-postgresql-datasource
+    access: proxy
+    orgId: 1
+    url: postgres:5432
+    user: grafana_reader
+    isDefault: true
+    editable: false
+    jsonData:
+      database: matchday_metrics
+      sslmode: disable
+      postgresVersion: 1500
+      timescaledb: false
+      maxOpenConns: 4
+    secureJsonData:
+      password: $METRICS_PG_READER_PASSWORD

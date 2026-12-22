@@ -4,7 +4,7 @@
  */
 import type { HumanLabel, QuarantineEntry, Rule } from './config';
 import type { FailureFacts, Suspected } from './classify';
-import { classify, humanLabel } from './classify';
+import { classify, humanLabel, testsInLines } from './classify';
 import { ABSOLUTE_PATH, PLATFORM_JOBS } from './record';
 import type { Spread } from './stats';
 import { DAY_MS, daysBetween, ratio, spread } from './stats';
@@ -63,7 +63,7 @@ export interface Observation {
  * Every measured result: tests that passed or failed (skipped ones are not
  * results), and jobs that succeeded or failed IN this attempt (a job carried
  * over by "re-run failed jobs" belongs to its own attempt; cancelled and
- * skipped jobs are not results).
+ * skipped jobs are not results, nor is a knock-on failure: see knockOn).
  */
 export function observe(records: readonly CiRecord[]): Observation[] {
   const out: Observation[] = [];
@@ -80,6 +80,9 @@ export function observe(records: readonly CiRecord[]): Observation[] {
     for (const j of r.jobs) {
       const result = jobResult(j.conclusion);
       if (result === null || !ranHere(j, r)) continue;
+      // A knock-on (plan-check or parity on the missing artifact of a job that did not
+      // succeed) is not a result of its own: it never makes that job flaky.
+      if (result === 'failed' && knockOn(r, j) !== null) continue;
       out.push({
         ...base,
         key: `job|${j.name}`,
@@ -376,9 +379,21 @@ export interface FailureItem extends FailureFacts {
   /** The human label, else the suspected one, else null (unlabelled). */
   label: Label | null;
   flaky: boolean;
-  /** Reliability debt: unlabelled, and on main or flaky. */
+  /**
+   * Set when this failure is a knock-on (see knockOn): the jobs whose
+   * missing artifact made it fail. Never a failure of its own, never debt.
+   */
+  knock_on: KnockOn[] | null;
+  /** Reliability debt: unlabelled, not a knock-on, and on main or flaky. */
   debt: boolean;
   age_days: number;
+}
+
+export interface KnockOn {
+  artifact: string;
+  /** The job that uploads the artifact. */
+  job: string;
+  conclusion: string;
 }
 
 /** Jobs that fail BECAUSE an earlier job failed (they read its reports). */
@@ -387,10 +402,48 @@ const DOWNSTREAM = [
   /^Migration parity \(tv-web, android and ios/,
 ];
 
+/** The platform whose test job uploads each artifact plan-check and parity download (ci.yml). */
+export const ARTIFACT_PLATFORM: Readonly<Record<string, Platform>> = {
+  'junit-tv-web': 'tv-web',
+  'parity-traces': 'tv-web',
+  'junit-android': 'android',
+  'parity-android': 'android',
+  'junit-ios': 'ios',
+  'parity-ios': 'ios',
+};
+const MISSING_ARTIFACT = /Artifact not found for name: ([\w.-]+)/g;
+/** Conclusions of a job that uploaded nothing (or not all): "skipped" never ran. */
+const NO_UPLOAD = new Set(['failure', 'timed_out', 'startup_failure', 'cancelled', 'skipped']);
+
+/**
+ * plan-check or parity failing on "Artifact not found for name: junit-ios"
+ * (or parity-*) is a knock-on when the job that uploads that artifact failed
+ * or was cancelled in the same attempt: it says nothing the other job's
+ * result does not already say. When that job succeeded, the artifact should
+ * be there, and its absence is a failure of its own (null here).
+ */
+export function knockOn(r: CiRecord, j: JobRecord): KnockOn[] | null {
+  if (!DOWNSTREAM.some((d) => d.test(j.name))) return null;
+  const names = [
+    ...new Set(j.messages.flatMap((m) => [...m.matchAll(MISSING_ARTIFACT)].map((x) => x[1]!))),
+  ];
+  if (names.length === 0) return null;
+  const causes: KnockOn[] = [];
+  for (const artifact of names) {
+    const platform = ARTIFACT_PLATFORM[artifact];
+    const producer = platform === undefined ? undefined : jobOfPlatform(r, platform);
+    if (!producer || !NO_UPLOAD.has(producer.conclusion ?? '')) return null;
+    causes.push({ artifact, job: producer.name, conclusion: producer.conclusion! });
+  }
+  return causes;
+}
+
 /**
  * Every failure to label: each failed test, and each failed job that no
  * failed test of the same attempt explains. plan-check and parity failing
- * when another job of the attempt failed are consequences, not failures.
+ * on the missing artifact of a job that did not succeed are knock-ons
+ * (shown, never counted); failing when another job of the attempt failed,
+ * they are consequences, not failures.
  */
 export function failures(
   records: readonly CiRecord[],
@@ -403,7 +456,13 @@ export function failures(
     outcomes.filter((o) => o.outcome === 'flaky').map((o) => `${o.key}\u0000${o.run_id}`),
   );
   const items: FailureItem[] = [];
-  const add = (r: CiRecord, facts: FailureFacts, scenario: string | null, key: string): void => {
+  const add = (
+    r: CiRecord,
+    facts: FailureFacts,
+    scenario: string | null,
+    key: string,
+    knock: KnockOn[] | null = null,
+  ): void => {
     const suspected = classify(facts, rules);
     const human = humanLabel(facts, labels);
     const label = human?.label ?? suspected?.label ?? null;
@@ -418,7 +477,8 @@ export function failures(
       human,
       label,
       flaky: isFlaky,
-      debt: label === null && (isMain(r) || isFlaky),
+      knock_on: knock,
+      debt: knock === null && label === null && (isMain(r) || isFlaky),
       age_days: daysBetween(r.created_at, now),
     });
   };
@@ -439,6 +499,8 @@ export function failures(
           step: j?.failed_step ?? null,
           test: t.name,
           message: t.message ?? '',
+          lines: t.message ? [t.message] : [],
+          tests_in_message: [],
           index: t.index,
         },
         t.scenario,
@@ -449,7 +511,9 @@ export function failures(
     for (const j of failedJobs) {
       const platform = PLATFORMS.find((p) => PLATFORM_JOBS[p].test(j.name)) ?? null;
       if (platform !== null && failedTests.some((t) => t.platform === platform)) continue;
+      const knock = knockOn(r, j);
       if (
+        knock === null &&
         DOWNSTREAM.some((d) => d.test(j.name)) &&
         failedJobs.some((other) => other !== j && !DOWNSTREAM.some((d) => d.test(other.name)))
       )
@@ -464,10 +528,13 @@ export function failures(
           step: j.failed_step,
           test: null,
           message: j.messages.join(' | '),
+          lines: j.messages,
+          tests_in_message: testsInLines(j.messages),
           index: null,
         },
         null,
         `job|${j.name}`,
+        knock,
       );
     }
   }

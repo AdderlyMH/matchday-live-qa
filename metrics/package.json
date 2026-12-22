@@ -2,7 +2,7 @@
   "name": "@matchday/metrics",
   "version": "0.1.0",
   "private": true,
-  "description": "Quality metrics from CI: per-run records, a history on the metrics-data branch, flake and failure classification, alert rules and a static dashboard (phase 8A).",
+  "description": "Quality metrics from CI: per-run records, a history on the metrics-data branch, flake and failure classification, alert rules, a static dashboard (phase 8A) and Grafana as code with alert parity (phase 8B).",
   "license": "MIT",
   "main": "dist/index.js",
   "bin": {
@@ -16,10 +16,12 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "jest",
     "test:ci": "jest --ci --coverage",
-    "test:a11y": "node --experimental-vm-modules test/browser/jest.cjs -c jest.browser.config.js"
+    "test:a11y": "node --experimental-vm-modules test/browser/jest.cjs -c jest.browser.config.js",
+    "test:grafana": "jest -c jest.grafana.config.js"
   },
   "dependencies": {
     "fast-xml-parser": "5.12.1",
+    "pg": "8.23.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
@@ -28,6 +30,7 @@
     "@swc/core": "1.16.31",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
+    "@types/pg": "8.23.1",
     "axe-core": "4.14.1",
     "jest": "30.5.2",
     "jest-axe": "11.0.0",

@@ -252,9 +252,13 @@ export function renderSite(d: Dashboard, options: SiteOptions): string {
   ]);
 
   const counts = d.failureCounts;
-  const countRows = (['product', 'test', 'environment', 'infra', 'unlabelled'] as const).map(
-    (k) => [status(LABEL_TONE[k], k), String(counts[k])],
-  );
+  const countRows = [
+    ...(['product', 'test', 'environment', 'infra', 'unlabelled'] as const).map((k) => [
+      status(LABEL_TONE[k], k),
+      String(counts[k]),
+    ]),
+    [status('info', 'knock-on (not a failure of its own)'), String(d.knockOn)],
+  ];
   const failureRows = d.failures
     .slice(0, 60)
     .map((f) => [
@@ -273,9 +277,16 @@ export function renderSite(d: Dashboard, options: SiteOptions): string {
       f.human
         ? `${esc(f.human.label)} <span class="muted">(${esc(f.human.who)}; ${esc(f.human.ref)})</span>`
         : '—',
-      f.label
-        ? status(LABEL_TONE[f.label], f.label)
-        : status('warn', f.debt ? 'unlabelled (debt)' : 'unlabelled'),
+      f.knock_on
+        ? status(
+            'info',
+            f.knock_on
+              .map((k) => `knock-on of ${k.job.split(' (')[0]}: ${k.conclusion}`)
+              .join(', '),
+          )
+        : f.label
+          ? status(LABEL_TONE[f.label], f.label)
+          : status('warn', f.debt ? 'unlabelled (debt)' : 'unlabelled'),
       f.flaky ? 'yes' : 'no',
     ]);
 
@@ -513,7 +524,7 @@ ${table('table-alerts', 'Alert rules and their current value', ['alert', 'status
 ${table('table-flaky', `Worst offenders over the last ${FLAKE_WINDOW} runs of each, with their failure messages grouped`, ['platform', 'name', 'scenario', 'flaky runs', 'flake rate', 'failure messages'], flakeRows, [3, 4])}
 </section>
 <section aria-labelledby="h-failures"><h2 id="h-failures">Failure classification</h2>
-<p>Suspected labels come from ${docs('metrics/classification.yaml', 'metrics/classification.yaml')} and are never <em>product</em>; human labels from ${docs('metrics/labels.yaml', 'metrics/labels.yaml')} win. Unlabelled failures on main, and flaky ones anywhere, are reliability debt.</p>
+<p>Suspected labels come from ${docs('metrics/classification.yaml', 'metrics/classification.yaml')} and are never <em>product</em>; human labels from ${docs('metrics/labels.yaml', 'metrics/labels.yaml')} win. Unlabelled failures on main, and flaky ones anywhere, are reliability debt. plan-check or parity failing on the missing report of a job that failed or was cancelled is a <em>knock-on</em>: shown, never counted as a failure or debt.</p>
 ${table('table-failure-counts', 'Failures of the last 30 days by label (human, else suspected)', ['label', 'failures'], countRows, [1])}
 ${table('table-failures', 'Newest failures (60 at most)', ['day', 'run', 'branch', 'test or job', 'message', 'suspected', 'human', 'label', 'flaky'], failureRows)}
 </section>
