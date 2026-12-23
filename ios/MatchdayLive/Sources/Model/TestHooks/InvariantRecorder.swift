@@ -133,6 +133,21 @@
     /// The last frame that showed the ad, while no poll has followed it yet.
     private var adSeenAt: Int?
 
+    /// Diagnostics for an audit that times out (issue #31): since the last
+    /// report, how many frames were drawn, how many of them showed another
+    /// screen model, and the longest time without a frame (the main thread was
+    /// busy or the simulator stalled). It sees the screen model, not a layout
+    /// that SwiftUI repeats by itself. Only shown when asked for: a value that
+    /// changes on its own would keep the screen from settling.
+    private var activityReports = 0
+    private var activity: [String]?
+    private var activityFrom: Int?
+    private var activityFrames = 0
+    private var activityChanges = 0
+    private var longestGapMs = 0
+    private var lastFrameMs: Int?
+    private var lastScreen: ScreenModel?
+
     /// What the recorder follows frame by frame (each list keeps its changes, not every frame).
     enum Timeline: String, CaseIterable {
       /// FrameSample.adAndPoll: for "poll-panel within one frame of ad-overlay hidden".
@@ -146,8 +161,16 @@
       case announcement
     }
 
-    func record(screen: ScreenModel, focused: String?) {
+    /// [atMs] is a monotonic clock; without it only the activity's times are missing.
+    func record(screen: ScreenModel, focused: String?, atMs: Int? = nil) {
       frames += 1
+      activityFrames += 1
+      if let last = lastScreen, last != screen { activityChanges += 1 }
+      lastScreen = screen
+      if let atMs {
+        noteGap(until: atMs)
+        lastFrameMs = atMs
+      }
       if screen.isReady { ready = true }
       let frame = FrameSample(screen: screen, focused: focused)
       let found = FrameInvariants.check(frame, ready: ready)
@@ -163,6 +186,25 @@
       if ready { note(.adAndPollReady, frame.adAndPoll) }
       if let poll = screen.poll { note(.voteStatus, poll.voteStatus) }
       note(.announcement, screen.announcement)
+    }
+
+    private func noteGap(until atMs: Int) {
+      guard let last = lastFrameMs else { return }
+      longestGapMs = max(longestGapMs, atMs - max(last, activityFrom ?? last))
+    }
+
+    /// Puts the activity since the last report into `framesValue` and starts counting again.
+    func reportActivity(atMs: Int) {
+      noteGap(until: atMs)
+      activityReports += 1
+      activity = [
+        "report \(activityReports)", "elapsedMs \(atMs - (activityFrom ?? atMs))", "frames \(activityFrames)",
+        "screenChanges \(activityChanges)", "longestGapMs \(longestGapMs)",
+      ]
+      activityFrom = atMs
+      activityFrames = 0
+      activityChanges = 0
+      longestGapMs = 0
     }
 
     private func note(_ which: Timeline, _ value: String) {
@@ -187,6 +229,7 @@
       var document: [String: [String]] = [:]
       for which in Timeline.allCases { document[which.rawValue] = timeline(which) }
       document["pollAfterAdGaps"] = pollAfterAdGaps.map(String.init)
+      if let activity { document["activity"] = activity }
       // Strings only: serialization cannot fail.
       let data = (try? JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])) ?? Data()
       return String(decoding: data, as: UTF8.self)

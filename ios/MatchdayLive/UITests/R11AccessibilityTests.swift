@@ -1,3 +1,4 @@
+import MatchdayTestKit
 import XCTest
 
 /// R-11 on iOS: Xcode's accessibility audit (XCUIApplication
@@ -27,11 +28,18 @@ final class R11AccessibilityTests: MatchdayUITestCase {
   /// the SDK marks it @Sendable. Every issue not excluded above fails the
   /// test, all of them in one message, each with the element's id and label.
   private func audit(_ state: String) throws {
-    steps.log("accessibility audit: \(state)")
     let found = AuditIssues()
-    try app.performAccessibilityAudit(for: .all) { issue in
-      found.add(issue)
-      return true
+    steps.log("accessibility audit: \(state), started \(Date().ISO8601Format())")
+    post(Hook.reportActivity)  // counts from here
+    do {
+      // Also when it throws ("Audit failed to complete in time"), which still fails the test.
+      defer { logDiagnostics(found) }
+      try steps.timed("accessibility audit: \(state)") {
+        try app.performAccessibilityAudit(for: .all) { issue in
+          found.add(issue)
+          return true
+        }
+      }
     }
     var failures: [String] = []
     for issue in found.all {
@@ -56,6 +64,22 @@ final class R11AccessibilityTests: MatchdayUITestCase {
     }
     let list = failures.joined(separator: "\n")
     XCTAssertTrue(failures.isEmpty, "accessibility audit (\(state)), \(failures.count) issue(s):\n\(list)")
+  }
+
+  /// Issue #31, for the step log only (steps.txt, xcodebuild-test.log): when
+  /// each issue came in, and what the app's screen did during the audit. It
+  /// never fails a test: without a report it says so.
+  private func logDiagnostics(_ found: AuditIssues) {
+    let arrived = found.arrivedMs.map { "+\($0)" }.joined(separator: " ")
+    steps.log("audit issues reported, ms after the start: \(arrived.isEmpty ? "none" : arrived)")
+    post(Hook.reportActivity)
+    let reported: () -> Bool = { self.hookFrames.activity.first == "report 2" }
+    let outcome = ConditionWait.run(bound: 5, condition: reported) { bound in
+      let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in reported() }, object: nil)
+      return XCTWaiter().wait(for: [expectation], timeout: bound) == .completed
+    }
+    let activity = hookFrames.activity.joined(separator: ", ")
+    steps.log("app during the audit: \(outcome.held ? activity : "no report within 5 s (last: \(activity))")")
   }
 
   /// The audit type's name for the failure message (its raw value if it is none of these).
@@ -110,8 +134,18 @@ final class R11AccessibilityTests: MatchdayUITestCase {
 private final class AuditIssues: @unchecked Sendable {
   private let lock = NSLock()
   private var issues: [XCUIAccessibilityAuditIssue] = []
+  private var arrived: [Int] = []
+  private let startedAt = ProcessInfo.processInfo.systemUptime
 
-  func add(_ issue: XCUIAccessibilityAuditIssue) { lock.withLock { issues.append(issue) } }
+  func add(_ issue: XCUIAccessibilityAuditIssue) {
+    lock.withLock {
+      issues.append(issue)
+      arrived.append(Int((ProcessInfo.processInfo.systemUptime - startedAt) * 1000))
+    }
+  }
+
+  /// When each issue came in, ms after the audit started.
+  var arrivedMs: [Int] { lock.withLock { arrived } }
 
   var all: [XCUIAccessibilityAuditIssue] { lock.withLock { issues } }
 }

@@ -240,6 +240,7 @@
       XCTAssertEqual(TestHookNames.focusNext, "org.matchday.live.testhooks.focus-next")
       XCTAssertEqual(TestHookNames.focusPrevious, "org.matchday.live.testhooks.focus-previous")
       XCTAssertEqual(TestHookNames.escape, "org.matchday.live.testhooks.escape")
+      XCTAssertEqual(TestHookNames.reportActivity, "org.matchday.live.testhooks.report-activity")
     }
 
     func test_hookElementIdsAreStable() {
@@ -248,6 +249,44 @@
       XCTAssertEqual(TestHookIds.focus, "testhook-focus")
       XCTAssertEqual(TestHookIds.votes, "testhook-votes")
       XCTAssertEqual(TestHookIds.frames, "testhook-frames")
+    }
+
+    // MARK: the activity report (issue #31: is the screen still changing, or the app stalled, during an audit?)
+
+    private func activity(_ recorder: InvariantRecorder) throws -> [String]? {
+      let json = try XCTUnwrap(
+        JSONSerialization.jsonObject(with: Data(recorder.framesValue.utf8)) as? [String: [String]])
+      return json["activity"]
+    }
+
+    func test_noActivityIsShownUntilItIsAskedFor() throws {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(ad: true), focused: "feed-list", atMs: 0)
+      XCTAssertNil(try activity(recorder), "a value that changes by itself would keep the screen from settling")
+    }
+
+    func test_theActivityReportCountsFramesScreenChangesAndTheLongestGap() throws {
+      let recorder = InvariantRecorder()
+      let still = screen(ad: true)
+      recorder.record(screen: still, focused: "feed-list", atMs: 0)
+      recorder.reportActivity(atMs: 10)
+      recorder.record(screen: still, focused: "feed-list", atMs: 16)
+      recorder.record(screen: still, focused: "feed-list", atMs: 1016)
+      recorder.record(screen: screen(), focused: "feed-list", atMs: 1032)
+      recorder.reportActivity(atMs: 1040)
+      XCTAssertEqual(
+        try activity(recorder),
+        ["report 2", "elapsedMs 1030", "frames 3", "screenChanges 1", "longestGapMs 1000"])
+    }
+
+    func test_aStallThatLastsUntilTheReportIsCounted() throws {
+      let recorder = InvariantRecorder()
+      recorder.record(screen: screen(ad: true), focused: "feed-list", atMs: 0)
+      recorder.reportActivity(atMs: 0)
+      recorder.reportActivity(atMs: 5000)
+      XCTAssertEqual(
+        try activity(recorder),
+        ["report 2", "elapsedMs 5000", "frames 0", "screenChanges 0", "longestGapMs 5000"])
     }
   }
 #endif

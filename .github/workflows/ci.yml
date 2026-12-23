@@ -806,7 +806,7 @@ jobs:
         working-directory: ios
         run: xcodegen generate
 
-      # The raw log is in reports/ios-e2e (uploaded as ios-failures). On a
+      # The raw log is in reports/ios-e2e (uploaded as ios-failures-attempt-N). On a
       # failure, every distinct compiler error is printed again at the end, so
       # none is lost in the middle of the output.
       - name: Build for testing (Debug, the UI test scheme)
@@ -820,7 +820,7 @@ jobs:
             | tee "$log" | xcbeautify || status=$?
           if [ "$status" -ne 0 ]; then
             echo
-            echo "==== every distinct 'error:' line of the build ($log, also in the ios-failures artifact)"
+            echo "==== every distinct 'error:' line of the build ($log, also in the ios-failures-attempt-N artifact)"
             grep -E "error:" "$log" | sort -u || echo "(no 'error:' line: read the full log)"
           fi
           exit "$status"
@@ -849,10 +849,15 @@ jobs:
 
       # UI tests only (the MatchdayLiveUITests scheme has no other test target;
       # -only-testing says it again). Serial, no retries: one failure is a failure.
+      # runner-load.log (issue #31): load, CPU, memory and the busiest processes every
+      # 5 s with the time, to compare with a test that stalls. It never fails the step.
       - name: UI tests on the simulator (shared scenarios and R-11 audits)
         working-directory: ios
         run: |
           set -o pipefail
+          top -l 0 -s 5 -n 8 -o cpu -stats pid,command,cpu,mem > ../reports/ios-e2e/runner-load.log 2>&1 &
+          load_pid=$!
+          trap 'kill "$load_pid" 2>/dev/null || true' EXIT
           xcodebuild test-without-building -project MatchdayLive.xcodeproj -scheme MatchdayLiveUITests \
             -configuration Debug -destination "$SIMULATOR" -derivedDataPath build/e2e \
             -only-testing:MatchdayLiveUITests -parallel-testing-enabled NO \
@@ -908,11 +913,12 @@ jobs:
           overwrite: true
           retention-days: 14
 
+      # One per attempt: a re-run that passes must not replace the evidence of the failure.
       - name: Upload the result bundle, the raw JSON and the logs
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
         with:
-          name: ios-failures
+          name: ios-failures-attempt-${{ github.run_attempt }}
           path: reports/ios-e2e/
           if-no-files-found: warn
           overwrite: true

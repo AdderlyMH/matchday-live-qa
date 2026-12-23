@@ -22,6 +22,7 @@ Every number on the dashboard is defined below, with the formula, so a reader ca
   - A cancelled or skipped job is not a result.
   - A skipped test is not a result.
   - A job carried over by "re-run failed jobs" (it ran in an earlier attempt) counts once, in the attempt it ran in.
+  - A job that never started (no runner, so no step ran) has no test results in that attempt. The JUnit artifact has a fixed name, so the one found then is an earlier attempt's. Records written before this rule (run 51179462750, attempts 2 and 4 to 9) still repeat those results.
 
 ## Metrics
 

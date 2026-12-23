@@ -43,7 +43,8 @@ function apiJob(id: number, name: string, attempt: number, conclusion = 'success
     started_at: '2026-12-19T10:00:00Z',
     completed_at: '2026-12-19T10:20:00Z',
     run_attempt: attempt,
-    steps: [],
+    // A job that ran has steps; one without any never started.
+    steps: [{ name: 'Set up job', status: 'completed', conclusion: 'success' }],
   };
 }
 

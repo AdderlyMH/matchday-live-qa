@@ -12,7 +12,8 @@
   ///
   /// and the app acts (TestHookNames): hold / release vote requests
   /// (VoteHook), move VoiceOver focus as a swipe would (focus-next,
-  /// focus-previous) and run the escape action (escape). No port, no file,
+  /// focus-previous), run the escape action (escape) and show the activity
+  /// report (report-activity). No port, no file,
   /// no shared container: a notification has no payload, which is all a
   /// switch needs. The UI test sees the result in the hook elements.
   enum TestHooksControl {
@@ -23,7 +24,7 @@
       let observer = UnsafeRawPointer(Unmanaged.passUnretained(VoteHook.shared).toOpaque())
       let names = [
         TestHookNames.holdVotes, TestHookNames.releaseVotes, TestHookNames.focusNext,
-        TestHookNames.focusPrevious, TestHookNames.escape,
+        TestHookNames.focusPrevious, TestHookNames.escape, TestHookNames.reportActivity,
       ]
       for name in names {
         CFNotificationCenterAddObserver(
@@ -48,6 +49,10 @@
       case TestHookNames.focusNext: command(.focusNext)
       case TestHookNames.focusPrevious: command(.focusPrevious)
       case TestHookNames.escape: command(.escape)
+      case TestHookNames.reportActivity:
+        DispatchQueue.main.async {
+          MainActor.assumeIsolated { TestHookSampler.shared?.reportActivity() }
+        }
       default: break
       }
     }
