@@ -55,7 +55,7 @@ export type TestRecord = z.infer<typeof testSchema>;
 export const junitStatusSchema = z.enum([
   /** Read from the JUnit artifact. */
   'read',
-  /** The job that writes it did not run in this attempt ("re-run failed jobs"): its tests belong to the earlier attempt. */
+  /** The job that writes it did not run in this attempt ("re-run failed jobs", or it never got a runner): its tests belong to the earlier attempt. */
   'carried',
   /** No artifact, or it held no XML. */
   'missing',

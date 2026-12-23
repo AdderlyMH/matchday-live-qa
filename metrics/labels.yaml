@@ -147,3 +147,20 @@ labels:
     who: AdderlyMH
     note: FLAG-001, the first test of the run, hit "app ready not within 20 s" on a slow simulator; a later attempt passed with no change.
     ref: docs/adr/0012-ios-ui-tests.md (decision 10)
+
+  # Issue #31. The window entry above ends on 2026-12-21.
+  - run_id: 51179462750
+    attempt: 1
+    platform: ios
+    test: '^test_adBreakHasNoAccessibilityIssues$'
+    message: 'Audit failed to complete in time|Code=-56'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      The audit tool gave up and reported nothing about the app. The same commit passed this audit in attempts
+      3 (13.7 s) and 10 (16.2 s). In attempt 1 the runner stalled: the test just before took 89 s (median of
+      green runs: 12 s). The same error also hit the poll-open, results and reconnecting audits in other runs.
+      The cause is not proven, and this attempt's own logs were overwritten. In run 50954227783 the same audit
+      gave up after 30.5 s while the app answered on time and its screen was still (ADR 0012, decision 10).
+      Relabel if the diagnostics added for issue #31 point to the app.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/issues/31'

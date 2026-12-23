@@ -27,6 +27,8 @@
     static let focusPrevious = "org.matchday.live.testhooks.focus-previous"
     /// FOCUS-001's BACK: run the screen's accessibility escape action (VoiceOver's two-finger Z).
     static let escape = "org.matchday.live.testhooks.escape"
+    /// Show what the screen did since the last report (InvariantRecorder.reportActivity).
+    static let reportActivity = "org.matchday.live.testhooks.report-activity"
   }
 
   struct RecordedVote: Equatable, Sendable {

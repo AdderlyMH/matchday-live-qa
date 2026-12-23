@@ -66,9 +66,14 @@
       commandSerial += 1
     }
 
+    /// Shown with the next frame, in testhook-frames (InvariantRecorder.reportActivity).
+    func reportActivity() { recorder.reportActivity(atMs: Self.nowMs) }
+
+    private static var nowMs: Int { Int(CACurrentMediaTime() * 1000) }
+
     private func tick() {
       let drawn = screen()
-      recorder.record(screen: drawn, focused: focus.isEmpty ? nil : focus)
+      recorder.record(screen: drawn, focused: focus.isEmpty ? nil : focus, atMs: Self.nowMs)
       let version = String(drawn.overlayVersion)
       if overlay != version { overlay = version }
       let time = serverNow().map(String.init) ?? ""

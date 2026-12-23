@@ -212,6 +212,36 @@ describe('buildCiRecord', () => {
     expect(record.jobs[0]?.messages[0]).toMatch(/not acquired/);
   });
 
+  // Run 51179462750: attempts 2 and 4 to 9 waited 15 minutes for a macOS runner and were cancelled.
+  // The artifact has a fixed name, so what the record job downloads is the last attempt's that ran.
+  test.each(['cancelled', 'failure', 'skipped'])(
+    'a job that never started (%s, no steps) does not repeat the results of the attempt before',
+    (conclusion) => {
+      const record = buildCiRecord(
+        input({
+          meta: { ...input().meta, attempt: 2 },
+          jobs: [job({ name: IOS_JOB, run_attempt: 2, conclusion, steps: [] })],
+          junit: { ios: [{ name: 'MatchdayLiveUITests.xml', xml: iosXml }] },
+        }),
+      );
+      expect(record.tests).toEqual([]);
+      expect(record.junit.ios).toBe('carried');
+      expect(record.jobs[0]).toMatchObject({ conclusion, ran_in_attempt: 2 });
+    },
+  );
+
+  test('a job cancelled after it started keeps the results it uploaded', () => {
+    const record = buildCiRecord(
+      input({
+        meta: { ...input().meta, attempt: 2 },
+        jobs: [job({ name: IOS_JOB, run_attempt: 2, conclusion: 'cancelled' })],
+        junit: { ios: [{ name: 'MatchdayLiveUITests.xml', xml: iosXml }] },
+      }),
+    );
+    expect(record.junit.ios).toBe('read');
+    expect(record.tests.length).toBeGreaterThan(0);
+  });
+
   test('backfill: a missing artifact is "expired"', () => {
     const record = buildCiRecord(input({ source: 'backfill', jobs: [job({ name: IOS_JOB })] }));
     expect(record.junit.ios).toBe('expired');

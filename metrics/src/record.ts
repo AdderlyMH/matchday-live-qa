@@ -107,10 +107,18 @@ function jobRecord(job: ApiJob, attempt: number, raw: string[]): JobRecord {
 }
 
 /**
+ * A job that ended without a single step: skipped, or it never got a runner.
+ * It uploaded nothing, so a JUnit artifact found now (fixed name) is an earlier attempt's.
+ */
+const neverStarted = (job: JobRecord): boolean =>
+  job.steps.length === 0 && job.conclusion !== null && job.conclusion !== 'success';
+
+/**
  * One record for one run attempt: its jobs, and the scenario tests of every
  * platform whose test job ran in THIS attempt. A job that "re-run failed
  * jobs" carried over from an earlier attempt keeps its conclusion here, but
  * its JUnit (fixed artifact name, overwritten) belongs to that attempt's record.
+ * The same holds for a job that never started in this attempt.
  */
 export function buildCiRecord(input: RecordInput): CiRecord {
   const { meta } = input;
@@ -123,7 +131,7 @@ export function buildCiRecord(input: RecordInput): CiRecord {
   const junit = {} as Record<Platform, JunitStatus>;
   for (const platform of PLATFORMS) {
     const job = jobs.find((j) => PLATFORM_JOBS[platform].test(j.name));
-    if (job && job.ran_in_attempt < meta.attempt) {
+    if (job && (job.ran_in_attempt < meta.attempt || (meta.attempt > 1 && neverStarted(job)))) {
       junit[platform] = 'carried';
       continue;
     }

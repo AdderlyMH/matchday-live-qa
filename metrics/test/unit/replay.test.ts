@@ -125,7 +125,8 @@ describe('replay: the same incidents as live records (JUnit kept by the record s
           started_at: created,
           completed_at: created,
           run_attempt: attempt,
-          steps: [],
+          // A job that ran has steps; one without any never started.
+          steps: [{ name: 'Set up job', status: 'completed', conclusion: 'success' }],
         },
       ],
       messages: new Map(),

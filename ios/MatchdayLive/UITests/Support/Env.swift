@@ -50,6 +50,7 @@ enum Hook {
   static let focusNext = "org.matchday.live.testhooks.focus-next"
   static let focusPrevious = "org.matchday.live.testhooks.focus-previous"
   static let escape = "org.matchday.live.testhooks.escape"
+  static let reportActivity = "org.matchday.live.testhooks.report-activity"
 }
 
 /// One vote request as the app's vote hook recorded it (testhook-votes).
@@ -96,6 +97,8 @@ struct HookFrames {
   let pollAfterAdGaps: [Int]
   let voteStatus: [String]
   let announcement: [String]
+  /// The last activity report ("report 2", "frames 1800", ...); empty until one is asked for.
+  let activity: [String]
 
   init(json: String) {
     let object = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: [String]] ?? [:]
@@ -104,6 +107,7 @@ struct HookFrames {
     pollAfterAdGaps = (object["pollAfterAdGaps"] ?? []).compactMap { Int($0) }
     voteStatus = object["voteStatus"] ?? []
     announcement = object["announcement"] ?? []
+    activity = object["activity"] ?? []
   }
 
   /// How many times the announcer started to read a text containing [text].
