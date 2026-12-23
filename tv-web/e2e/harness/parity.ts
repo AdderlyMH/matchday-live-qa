@@ -19,9 +19,17 @@
  * vote-service's latest tally version of every poll it knows; then two
  * painted frames. Each is a condition on what the page received (CDP
  * events), bounded by WAIT_MS; there is no timer. While the network is
- * down there is nothing to wait for, and such a step's requests and sockets
- * are kept once each: how many reconnect attempts a backoff makes while
- * cut off depends on wall time, not on the overlay.
+ * down there is nothing to wait for.
+ *
+ * When, and whether, a backoff retries while the network is down depends on
+ * wall time, not on the overlay, so the trace must not depend on it either:
+ * - a socket or a GET (a reconnect attempt) made while down is held until the
+ *   network is back. If the reconnect in the "net up" step makes the same one,
+ *   it is dropped. If not (another path, since or run, or never made again),
+ *   it is recorded, once, in the step where the network went down;
+ * - any other request (a vote) is recorded in the step of its first attempt;
+ *   an identical repeat while still down is a retry, and is dropped;
+ * - a step during which the network was down or came back keeps each entry once.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -54,6 +62,17 @@ interface OpenStep {
   connections: TraceConnection[];
 }
 
+/** A time the member's network was down, until the step that brings it back is closed. */
+interface Outage {
+  /** Index of the step in which the network went down. */
+  step: number;
+  /** Reconnect attempts made while down. */
+  requests: TraceRequest[];
+  connections: TraceConnection[];
+  /** Every other request sent while down, as JSON: a second one is a retry. */
+  sent: Set<string>;
+}
+
 /** The scenario id and arrival variant a test name carries (FORMAT.md). */
 export function parityRunFromTitle(title: string, overlay: 'v1' | 'v2'): ParityRun {
   const id = /^([A-Z]{2,6}-\d{3}):/.exec(title)?.[1];
@@ -68,6 +87,12 @@ function uniqueSorted<T>(items: T[]): T[] {
   return [...seen.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, v]) => v);
 }
 
+/** The entries of `items` that `others` does not have. */
+function without<T>(items: T[], others: T[]): T[] {
+  const known = new Set(others.map((o) => JSON.stringify(o)));
+  return items.filter((item) => !known.has(JSON.stringify(item)));
+}
+
 export class ParityTracer {
   readonly steps: TraceStep[] = [];
   private current: OpenStep;
@@ -76,6 +101,7 @@ export class ParityTracer {
   private readonly waiters = new Set<() => void>();
   private readonly socketUrls = new Map<string, string>();
   private netUp = true;
+  private outage: Outage | null = null;
   private expectedSeq = 0;
   private liveSeqSeen = 0;
   private lastTimeMs: number | null = null;
@@ -99,12 +125,12 @@ export class ParityTracer {
         headers: event.request.headers,
         body: event.request.postData ?? null,
       });
-      if (request) this.current.requests.push(request);
+      if (request) this.onRequest(request);
     });
     cdp.on('Network.webSocketCreated', (event) => {
       this.socketUrls.set(event.requestId, event.url);
       const connection = this.requestTracer.connection(event.url, this.liveRun);
-      if (connection) this.current.connections.push(connection);
+      if (connection) (this.offline()?.connections ?? this.current.connections).push(connection);
     });
     cdp.on('Network.webSocketFrameReceived', (event) => {
       this.onFrame(this.socketUrls.get(event.requestId) ?? '', event.response.payloadData);
@@ -136,6 +162,8 @@ export class ParityTracer {
   /** The member's network went down or came back (the network switch). */
   setNetwork(up: boolean): void {
     this.netUp = up;
+    if (!up)
+      this.outage ??= { step: this.steps.length, requests: [], connections: [], sent: new Set() };
     // Reconnect attempts straddle the switch: the step that brings the network back is degraded too.
     this.current.degraded = true;
   }
@@ -144,6 +172,7 @@ export class ParityTracer {
   async finish(settle = true): Promise<Trace> {
     if (!this.finished) {
       await this.close(settle);
+      this.endOutage(); // a run may end offline
       this.finished = true;
       onBeforeAction(this.page, null);
     }
@@ -181,6 +210,42 @@ export class ParityTracer {
       requests: step.degraded ? uniqueSorted(step.requests) : sortRequests(step.requests),
       connections: step.degraded ? uniqueSorted(step.connections) : step.connections,
     });
+    if (this.netUp) this.endOutage();
+  }
+
+  /** The outage while the network is down, null while it is up. */
+  private offline(): Outage | null {
+    return this.netUp ? null : this.outage;
+  }
+
+  private onRequest(request: TraceRequest): void {
+    const outage = this.offline();
+    if (outage && request.method === 'GET') {
+      outage.requests.push(request);
+      return;
+    }
+    if (outage) {
+      const key = JSON.stringify(request);
+      if (outage.sent.has(key)) return;
+      outage.sent.add(key);
+    }
+    this.current.requests.push(request);
+  }
+
+  /**
+   * Records the offline attempts that the last closed step (the reconnect) did
+   * not make too, in the step where the network went down.
+   */
+  private endOutage(): void {
+    const outage = this.outage;
+    this.outage = null;
+    const down = outage && this.steps[outage.step];
+    const back = this.steps.at(-1);
+    if (!down || !back) return;
+    const requests = without(outage.requests, back.requests);
+    const connections = without(outage.connections, back.connections);
+    down.requests = uniqueSorted([...down.requests, ...requests]);
+    down.connections = uniqueSorted([...down.connections, ...connections]);
   }
 
   private async settle(): Promise<void> {
