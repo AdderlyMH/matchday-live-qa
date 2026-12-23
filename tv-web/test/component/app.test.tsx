@@ -61,6 +61,30 @@ describe('tv-web: ad break and poll (R-01)', () => {
     expect(app.frames.length - before).toBe(1);
   });
 
+  test.each([
+    ['v1', false],
+    ['v2', true],
+  ])(
+    'R-01, R-11: the results of a closed poll leave the screen when an ad break starts, and come back after it (overlay %s)',
+    async (_version, v2) => {
+      const app = renderApp();
+      await app.connect(snapshot({ flags: { 'overlay.v2': v2 } }));
+      app.live(msg.event(AD_BREAK_END), msg.event(POLL_OPEN), msg.event(POLL_CLOSE));
+      expect(app.focused()).toBe('poll-dismiss');
+
+      app.live(msg.event(event(4, 'ad_break_start', {}, 31_000)));
+      expect(app.maybe('ad-overlay')).not.toBeNull();
+      expect(app.maybe('poll-panel')).toBeNull();
+      expect(app.focused()).toBe('feed-list');
+
+      app.live(msg.event(event(5, 'ad_break_end', {}, 61_000)));
+      expect(app.maybe('ad-overlay')).toBeNull();
+      expect(app.maybe('poll-results-label')?.textContent).toBe('Results');
+      expect(app.focused()).toBe('poll-dismiss');
+      expect(app.frames.every((f) => !(f.ad && f.poll))).toBe(true);
+    },
+  );
+
   test('R-04: a re-delivered poll_open does not add a second panel', async () => {
     const app = renderApp();
     await app.connect();

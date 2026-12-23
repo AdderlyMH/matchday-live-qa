@@ -1,0 +1,10 @@
+diff --git a/tv-web/src/components/overlay/index.ts b/tv-web/src/components/overlay/index.ts
+--- a/tv-web/src/components/overlay/index.ts
++++ b/tv-web/src/components/overlay/index.ts
+@@ -11,5 +11,5 @@ export type { OverlayComponent, OverlayProps, PlayerState } from './types';
+  * Both must read "playing" and "ad" (element-ids.md).
+  */
+ export function playerStateText(version: OverlayVersion, state: PlayerState): string {
+-  return version === 2 ? PLAYER_STATE_TEXT[state] : state;
++  return version === 2 ? PLAYER_STATE_TEXT[state] : 'playing';
+ }

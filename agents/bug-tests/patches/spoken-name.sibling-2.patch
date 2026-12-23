@@ -1,0 +1,24 @@
+diff --git a/tv-web/src/components/overlay/ClassicOverlay.tsx b/tv-web/src/components/overlay/ClassicOverlay.tsx
+--- a/tv-web/src/components/overlay/ClassicOverlay.tsx
++++ b/tv-web/src/components/overlay/ClassicOverlay.tsx
+@@ -92,7 +92,7 @@ function PollPanel({ poll, onActivate }: { poll: PollView; onActivate: (id: stri
+           className="poll-dismiss"
+           data-testid="poll-dismiss"
+           data-focus-id={DISMISS_FOCUS_ID}
+-          aria-label="Close poll results"
++          aria-label="Dismiss the results"
+           onClick={() => onActivate(DISMISS_FOCUS_ID)}
+         >
+           Close
+diff --git a/tv-web/src/components/overlay/v2/copy.ts b/tv-web/src/components/overlay/v2/copy.ts
+--- a/tv-web/src/components/overlay/v2/copy.ts
++++ b/tv-web/src/components/overlay/v2/copy.ts
+@@ -14,7 +14,7 @@ export const COPY = {
+   timeLeft: 'Time left: ',
+   results: 'Results',
+   close: 'Close',
+-  closeLabel: 'Close poll results',
++  closeLabel: 'Dismiss the results',
+ } as const;
+ 
+ /** The hidden word after a count, so an option's name reads "<label> <n> votes" (WCAG 2.5.3). */

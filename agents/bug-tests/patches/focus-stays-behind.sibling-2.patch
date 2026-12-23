@@ -1,0 +1,12 @@
+diff --git a/tv-web/src/components/App.tsx b/tv-web/src/components/App.tsx
+--- a/tv-web/src/components/App.tsx
++++ b/tv-web/src/components/App.tsx
+@@ -31,7 +31,7 @@ export function App({ store }: { store: AppStore }) {
+       (el) => el.dataset.focusId === view.focus,
+     );
+     if (target && document.activeElement !== target) target.focus();
+-  });
++  }, [view.focus]);
+ 
+   return (
+     <div className="app" data-testid="app-root" data-overlay-version={view.overlayVersion}>

@@ -1,0 +1,12 @@
+diff --git a/tv-web/src/logic/game-state.ts b/tv-web/src/logic/game-state.ts
+--- a/tv-web/src/logic/game-state.ts
++++ b/tv-web/src/logic/game-state.ts
+@@ -147,7 +147,7 @@ function applySnapshot(state: GameState, s: Snapshot, reset: boolean): GameState
+     pollConfigs,
+     polls,
+     currentPollId: poll.id,
+-    flags: { ...s.flags },
++    flags: { ...state.flags, ...s.flags },
+     feed: sameRun ? state.feed : [],
+   };
+ }

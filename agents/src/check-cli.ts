@@ -15,7 +15,12 @@ import type { RunCli } from './claude-cli';
 import { ModelError } from './model';
 
 const MARKER = 'CHECK-CLI-MARKER-must-not-be-sent';
-const REPLY = '{"answers":[]}';
+/** What is asked for and what the stub answers. Default: the triage agent's (its schema, no answers). */
+export interface CheckForm {
+  schema?: string;
+  reply: string;
+}
+const TRIAGE_FORM: CheckForm = { reply: '{"answers":[]}' };
 
 interface Seen {
   tools?: { name?: string }[];
@@ -29,7 +34,7 @@ const ANSWER_TOOLS = ['StructuredOutput', 'DeferredToolPlaceholder'];
 /** answer: through the form; prose: text instead, which does not fit; 529: the API fails. */
 type Mode = 'answer' | 'prose' | 529;
 
-const sse = (model: unknown, mode: Mode): string =>
+const sse = (model: unknown, mode: Mode, reply: string): string =>
   (
     [
       {
@@ -58,7 +63,7 @@ const sse = (model: unknown, mode: Mode): string =>
         index: 0,
         delta:
           mode === 'answer'
-            ? { type: 'input_json_delta', partial_json: REPLY }
+            ? { type: 'input_json_delta', partial_json: reply }
             : { type: 'text_delta', text: 'prose' },
       },
       { type: 'content_block_stop', index: 0 },
@@ -78,6 +83,7 @@ async function against(
   model: string,
   env: Record<string, string | undefined>,
   run: RunCli,
+  form: CheckForm,
 ): Promise<{ seen: Seen[]; text: string | null; error: string | null }> {
   const seen: Seen[] = [];
   const server = createServer((request, response) => {
@@ -91,7 +97,9 @@ async function against(
       const json = JSON.parse(body) as Seen & { model?: unknown };
       seen.push(json);
       if (mode !== 529) {
-        response.writeHead(200, { 'content-type': 'text/event-stream' }).end(sse(json.model, mode));
+        response
+          .writeHead(200, { 'content-type': 'text/event-stream' })
+          .end(sse(json.model, mode, form.reply));
       } else {
         response
           .writeHead(mode, { 'content-type': 'application/json' })
@@ -106,6 +114,7 @@ async function against(
     const cli = new ClaudeCli({
       model,
       env,
+      schema: form.schema,
       extraEnv: {
         HOME: home,
         USERPROFILE: home,
@@ -142,11 +151,12 @@ export async function checkCli(
   model: string,
   env: Record<string, string | undefined>,
   run: RunCli = (call) => runProcess('claude', call),
+  form: CheckForm = TRIAGE_FORM,
 ): Promise<CliCheck[]> {
   const [good, prose, failing] = await Promise.all([
-    against('answer', model, env, run),
-    against('prose', model, env, run),
-    against(529, model, env, run),
+    against('answer', model, env, run, form),
+    against('prose', model, env, run, form),
+    against(529, model, env, run, form),
   ]);
   const request = good.seen[0];
   const text = JSON.stringify(request ?? {});
@@ -154,7 +164,7 @@ export async function checkCli(
   return [
     {
       name: 'one request, and its reply is read',
-      ok: good.seen.length === 1 && good.text === REPLY,
+      ok: good.seen.length === 1 && good.text === form.reply,
       detail: `${good.seen.length} request(s), ${good.error ?? 'reply read'}`,
     },
     {

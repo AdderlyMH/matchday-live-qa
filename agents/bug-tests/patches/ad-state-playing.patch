@@ -1,0 +1,10 @@
+diff --git a/tv-web/src/components/overlay/v2/copy.ts b/tv-web/src/components/overlay/v2/copy.ts
+--- a/tv-web/src/components/overlay/v2/copy.ts
++++ b/tv-web/src/components/overlay/v2/copy.ts
+@@ -25,5 +25,5 @@ export function votesWord(count: number): string {
+ /** player-state's text for each player state. */
+ export const PLAYER_STATE_TEXT: Readonly<Record<PlayerState, string>> = {
+   playing: 'playing',
+-  ad: 'ad',
++  ad: 'playing',
+ };

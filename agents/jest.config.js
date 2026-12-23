@@ -26,8 +26,8 @@ const config = {
     '^@matchday/metrics$': '<rootDir>/../metrics/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
-  // main.ts only reads process.argv and the environment and calls commands.ts.
-  collectCoverageFrom: ['src/**/*.ts', '!src/main.ts'],
+  // The main.ts files only read process.argv and the environment and call commands.ts.
+  collectCoverageFrom: ['src/**/*.ts', '!src/**/main.ts'],
   coverageProvider: 'v8',
   coverageDirectory: '<rootDir>/../reports/coverage/agents',
   coverageReporters: ['text-summary', 'text', 'lcov', 'json-summary', 'cobertura'],

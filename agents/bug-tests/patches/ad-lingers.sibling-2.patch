@@ -1,0 +1,25 @@
+diff --git a/tv-web/src/components/overlay/v2/layer.ts b/tv-web/src/components/overlay/v2/layer.ts
+--- a/tv-web/src/components/overlay/v2/layer.ts
++++ b/tv-web/src/components/overlay/v2/layer.ts
+@@ -13,8 +13,8 @@ const NONE: Layer = { kind: 'none' };
+ const AD: Layer = { kind: 'ad' };
+ 
+ export function topLayer(adVisible: boolean, poll: PollView | null): Layer {
+-  if (adVisible) return AD;
+   if (poll) return { kind: 'poll', poll };
++  if (adVisible) return AD;
+   return NONE;
+ }
+ 
+diff --git a/tv-web/src/app/view-model.ts b/tv-web/src/app/view-model.ts
+--- a/tv-web/src/app/view-model.ts
++++ b/tv-web/src/app/view-model.ts
+@@ -80,7 +80,7 @@ export function isPollPanelVisible(game: GameState, dismissed: ReadonlySet<strin
+   if (id === null) return false;
+   const runtime = game.polls[id];
+   if (!runtime || !game.pollConfigs[id]) return false;
+-  if (game.adBreak.active || !pollsEnabled(game)) return false;
++  if (!pollsEnabled(game)) return false;
+   if (runtime.phase === 'open') return true;
+   return runtime.phase === 'closed' && !dismissed.has(id);
+ }

@@ -1,0 +1,11 @@
+diff --git a/tv-web/src/components/overlay/v2/PollCard.tsx b/tv-web/src/components/overlay/v2/PollCard.tsx
+--- a/tv-web/src/components/overlay/v2/PollCard.tsx
++++ b/tv-web/src/components/overlay/v2/PollCard.tsx
+@@ -57,7 +57,6 @@ export function PollCard({ poll, onActivate }: PollCardProps) {
+           type="button"
+           className="poll-dismiss"
+           data-testid="poll-dismiss"
+-          data-focus-id={DISMISS_FOCUS_ID}
+           aria-label={COPY.closeLabel}
+           onClick={() => onActivate(DISMISS_FOCUS_ID)}
+         >

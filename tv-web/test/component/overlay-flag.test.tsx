@@ -141,6 +141,22 @@ describe('flipping overlay.v2 during a show (R-07, R-06)', () => {
     expect(announcer.textContent).toBe('Poll open: Who will score next?');
   });
 
+  test('while a poll is on screen, open or with its results, a flip changes the overlay that is drawn at once', async () => {
+    // The drawn overlay, not data-overlay-version: the attribute follows the flag even when the overlay does not.
+    const app = renderApp();
+    await app.connect(snapshot({ flags: { 'overlay.v2': true } }));
+    app.live(msg.event(AD_BREAK_END), msg.event(POLL_OPEN));
+    expect(app.byId('poll-panel').closest('.overlay-layer')).not.toBeNull();
+
+    app.live(flip(3, false));
+    expect(app.byId('poll-panel').closest('.overlay-layer')).toBeNull();
+
+    app.live(msg.event(event(4, 'poll_close', { poll_id: 'poll-1' }, 30_000)));
+    expect(app.byId('poll-results-label').textContent).toBe('Results');
+    app.live(flip(5, true));
+    expect(app.byId('poll-panel').closest('.overlay-layer')).not.toBeNull();
+  });
+
   test('D-pad keys keep working after a swap (the new elements are the focus targets)', async () => {
     const app = renderApp();
     await app.connect(snapshot({ flags: { 'overlay.v2': true } }));

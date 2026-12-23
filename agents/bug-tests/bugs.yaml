@@ -1,0 +1,178 @@
+# The eval set of the bug-to-tests agent (docs/adr/0019-bug-to-tests-agent.md):
+# eight tv-web bugs, each as patches/<id>.patch, which puts the bug back into
+# today's (fixed) source. A test in agents/test/bug-tests fails CI when a patch
+# stops applying: then repair the patch, never drop the bug.
+#
+# The model gets `report` and the fixed text of `files`, plus tv-web's test
+# helpers. It never gets anything else of this file, a patch, or an existing test.
+#
+#   from          where the bug comes from: this repo's history or a mutation table
+#   split         holdout: never looked at for tuning. Chosen before the first call:
+#                 one from the history, one from the overlay table, one from the mobile tables
+#   hand_written  the tests a person wrote for this bug (file, start of the full name)
+#   siblings      patches/<id>.sibling-<n>.patch: the same kind of fault in another
+#                 place. They measure whether a generated test catches something the
+#                 hand-written ones miss. Written, and their hand-written result known,
+#                 before the first call; the model's tests are never judged valid by them.
+bugs:
+  - id: spoken-name
+    from: 'history: fixed in 1a4fb88 (phase 2C), found by AXE-001'
+    split: tune
+    risks: [R-11]
+    report: >-
+      I use voice control on my TV because of my hands. When a poll is on, I say what is written on
+      the button, the team's name and the number next to it, and nothing happens. My screen reader reads
+      those buttons in different words from the ones on the screen, so I have to guess what to say.
+    files:
+      - tv-web/src/components/overlay/ClassicOverlay.tsx
+      - tv-web/src/components/overlay/types.ts
+      - tv-web/src/app/view-model.ts
+    hand_written:
+      - file: test/component/app.test.tsx
+        title: "tv-web: poll focus and voting (R-03, R-11) R-11: an option button's accessible name"
+    siblings:
+      - the same spoken name on the option buttons of overlay v2
+      - 'the Close button of the results is announced as "Dismiss the results", in both overlays'
+
+  - id: early-connected
+    from: 'history: fixed in 1a4fb88 (phase 2C), found by the browser tests'
+    split: holdout
+    risks: [R-02, R-03]
+    report: >-
+      When I open the app in the middle of a match, the "Reconnecting..." message goes away and for a
+      moment the screen still says it is waiting for the match, with no score. It looks as if there is no
+      match on. Then the score appears. I expect the message to stay until there is something to see.
+    files:
+      - tv-web/src/logic/live-client.ts
+      - tv-web/src/app/app-store.ts
+      - tv-web/src/components/ScoreBar.tsx
+    hand_written:
+      - file: test/component/app.test.tsx
+        title: 'tv-web: score, feed, banner, announcer R-02: the connection banner goes in the same commit'
+      - file: test/unit/live-client.test.ts
+        title: 'live-client: first connection R-02: "connected" is reported with the snapshot batch'
+    siblings:
+      - the same, but only when the client comes back after a lost connection
+      - a connection that drops before the first screen is painted still counts as connected
+
+  - id: ad-lingers
+    from: 'ADR 0015, tv-web mutation table, row a'
+    split: tune
+    risks: [R-01, R-07]
+    report: >-
+      My TV got the new look of the match screen. When the ad break finishes and a poll comes up, the ad
+      card is still there on top of the poll for an instant. It should be one or the other, never both.
+    files:
+      - tv-web/src/components/overlay/v2/LayeredOverlay.tsx
+      - tv-web/src/components/overlay/v2/layer.ts
+      - tv-web/src/components/overlay/v2/AdCover.tsx
+      - tv-web/src/components/overlay/PlayerOverlay.tsx
+      - tv-web/src/app/flags.ts
+    hand_written:
+      - file: test/component/overlay-parity.test.tsx
+        title: 'overlay v1 and v2 draw the same contract, step by step (R-07)'
+    siblings:
+      - the results of a closed poll stay on screen when an ad break starts
+      - an open poll covers the ad break instead of waiting behind it
+
+  - id: focus-stays-behind
+    from: 'ADR 0015, tv-web mutation table, row b2'
+    split: tune
+    risks: [R-11, R-07]
+    report: >-
+      Since the new look of the match screen, when a poll opens after the ads my remote does not land on
+      the first answer. The highlight stays on the list of match events, so I cannot see which answer I am
+      about to choose.
+    files:
+      - tv-web/src/components/overlay/v2/PollChoice.tsx
+      - tv-web/src/components/overlay/v2/PollCard.tsx
+      - tv-web/src/components/overlay/v2/use-poll-rows.ts
+      - tv-web/src/components/App.tsx
+      - tv-web/src/logic/focus-model.ts
+      - tv-web/src/app/flags.ts
+    hand_written:
+      - file: test/component/overlay-parity.test.tsx
+        title: 'overlay v1 and v2 draw the same contract, step by step (R-07)'
+    siblings:
+      - the Close button of the results is not reached when the poll closes (overlay v2)
+      - focus is lost when the overlay version changes while a poll is open
+
+  - id: vote-on-focus
+    from: 'ADR 0015, tv-web mutation table, row c'
+    split: holdout
+    risks: [R-03, R-07]
+    report: >-
+      A poll came up and the app voted for the first team by itself. I had not pressed OK, I was still
+      reading the question. Then I could not vote for the team I wanted. My TV has the new look of the match
+      screen; my sister's still has the old one and hers is fine.
+    files:
+      - tv-web/src/components/overlay/v2/PollChoice.tsx
+      - tv-web/src/components/overlay/v2/PollCard.tsx
+      - tv-web/src/components/overlay/v2/use-stable-callback.ts
+      - tv-web/src/components/App.tsx
+      - tv-web/src/app/flags.ts
+    hand_written:
+      - file: test/component/overlay-parity.test.tsx
+        title: 'overlay v1 and v2 draw the same contract, step by step (R-07)'
+    siblings:
+      - an answer is voted for when the remote moves away from it
+      - an answer is voted for when a pointer passes over it
+
+  - id: ad-state-playing
+    from: 'ADR 0015, tv-web mutation table, row d'
+    split: tune
+    risks: [R-07]
+    report: >-
+      During the ad break the line under the video says "Player: playing". It used to say that an ad was on.
+      This started with the new look of the match screen.
+    files:
+      - tv-web/src/components/overlay/v2/copy.ts
+      - tv-web/src/components/overlay/index.ts
+      - tv-web/src/components/Player.tsx
+      - tv-web/src/app/flags.ts
+    hand_written:
+      - file: test/component/overlay-parity.test.tsx
+        title: 'overlay v1 and v2 draw the same contract, step by step (R-07)'
+    siblings:
+      - the same with the old overlay
+      - after the ad break the line still says that an ad is on (overlay v2)
+
+  - id: flag-latched
+    from: 'ADR 0015, tv-web mutation table, row e'
+    split: tune
+    risks: [R-06, R-07]
+    report: >-
+      The new look of the match screen was acting up during the show, and support told me they had
+      switched it off for everybody. Mine stayed on the new look until I closed the app and opened it again.
+    files:
+      - tv-web/src/components/overlay/PlayerOverlay.tsx
+      - tv-web/src/components/overlay/v2/LayeredOverlay.tsx
+      - tv-web/src/components/App.tsx
+      - tv-web/src/app/flags.ts
+    hand_written:
+      - file: test/component/overlay-flag.test.tsx
+        title: 'flipping overlay.v2 during a show (R-07, R-06) during an ad break, with a poll waiting to open'
+    siblings:
+      - the switch is ignored only while a poll is on screen
+      - a new match without the flag keeps the value of the match before
+
+  - id: new-key-on-retry
+    from: 'mobile mutation tables (ios/mutations/c, ADR 0010 and 0012), the same fault written for tv-web'
+    split: holdout
+    risks: [R-03]
+    report: >-
+      My connection was bad while I voted. The app said "Vote sent" for a while and then told me I had
+      already voted, but I pressed OK only once. It should just say that my vote was counted.
+    files:
+      - tv-web/src/logic/vote-flow.ts
+      - tv-web/src/logic/scheduler.ts
+      - tv-web/src/app/app-store.ts
+      - tv-web/src/app/api.ts
+    hand_written:
+      - file: test/unit/app-store.test.ts
+        title: 'app-store R-03: a lost answer is retried with the same Idempotency-Key'
+      - file: test/unit/vote-flow.test.ts
+        title: 'vote-flow R-03: a network error retries with the SAME key'
+    siblings:
+      - a new key when the member presses OK again after "Could not send vote"
+      - a new key only after a server error (5xx), not after a lost answer

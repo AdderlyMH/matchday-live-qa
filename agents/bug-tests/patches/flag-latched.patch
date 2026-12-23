@@ -1,0 +1,19 @@
+diff --git a/tv-web/src/components/overlay/PlayerOverlay.tsx b/tv-web/src/components/overlay/PlayerOverlay.tsx
+--- a/tv-web/src/components/overlay/PlayerOverlay.tsx
++++ b/tv-web/src/components/overlay/PlayerOverlay.tsx
+@@ -6,11 +6,14 @@
+  * is lost, and App puts DOM focus back on the element with the same focus id
+  * in the same commit (R-11).
+  */
++import { useRef } from 'react';
+ import type { OverlayVersion } from '../../app/flags';
+ import { ClassicOverlay } from './ClassicOverlay';
+ import type { OverlayProps } from './types';
+ import { LayeredOverlay } from './v2';
+ 
+ export function PlayerOverlay({ version, ...props }: OverlayProps & { version: OverlayVersion }) {
+-  return version === 2 ? <LayeredOverlay {...props} /> : <ClassicOverlay {...props} />;
++  const latched = useRef(false);
++  if (version === 2) latched.current = true;
++  return latched.current ? <LayeredOverlay {...props} /> : <ClassicOverlay {...props} />;
+ }

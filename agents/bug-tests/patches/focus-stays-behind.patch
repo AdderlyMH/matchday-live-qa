@@ -1,0 +1,12 @@
+diff --git a/tv-web/src/components/overlay/v2/PollChoice.tsx b/tv-web/src/components/overlay/v2/PollChoice.tsx
+--- a/tv-web/src/components/overlay/v2/PollChoice.tsx
++++ b/tv-web/src/components/overlay/v2/PollChoice.tsx
+@@ -44,7 +44,7 @@ function Choice({ row, selectable, onActivate }: ChoiceProps) {
+       type="button"
+       className={row.chosen ? 'poll-option poll-option-chosen' : 'poll-option'}
+       data-testid={`poll-option--${row.optionId}`}
+-      data-focus-id={row.focusId}
++      data-focus-id={row.optionId === 'option-a' ? undefined : row.focusId}
+       aria-pressed={row.chosen}
+       onClick={() => onActivate(row.focusId)}
+     >

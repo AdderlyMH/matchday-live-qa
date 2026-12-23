@@ -1,0 +1,24 @@
+# Allow-list: tv-web and what its tests read. No .git, .env files, reports, .claude or agents/ (which
+# holds the bug patches), so no generated test can find a secret or an answer.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!eslint.config.mjs
+!tv-web/package.json
+!tv-web/tsconfig.json
+!tv-web/tsconfig.e2e.json
+!tv-web/jest.config.cjs
+!tv-web/index.html
+!tv-web/src/
+!tv-web/test/
+!tv-web/e2e/
+!test-plan/element-ids.md
+!test-plan/parity/
+!tools/net-switch/package.json
+!tools/net-switch/src/
+!agents/sandbox/runner.mjs
+!agents/sandbox/tsconfig.generated.json
+**/node_modules
+**/dist
+**/.env*
