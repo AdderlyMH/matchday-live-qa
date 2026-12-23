@@ -164,3 +164,17 @@ labels:
       gave up after 30.5 s while the app answered on time and its screen was still (ADR 0012, decision 10).
       Relabel if the diagnostics added for issue #31 point to the app.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/issues/31'
+
+  # FOCUS-001 overlay v2 on a slow simulator, run 51179462750 attempt 3.
+  - run_id: 51179462750
+    attempt: 3
+    platform: ios
+    test: '^test_FOCUS_001_.*__overlay_v2$'
+    message: 'poll-panel gone: not within 20 s'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      Likely, not proven. The test took 141 s; it took 16 s in attempt 10, where it passed on the same commit.
+      The attempt's result bundle was overwritten, so whether the poll was closed cannot be checked. The
+      triage agent suggested product. Relabel if it fails again with a normal test duration.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/3'
