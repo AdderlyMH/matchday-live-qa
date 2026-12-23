@@ -93,7 +93,61 @@ The history must hold the pull request numbers that `pr:` labels need. The commi
 
 The GitHub token and the Claude token are each in one step only. The checkout keeps no credentials, and Claude Code's version is pinned.
 
+## The bug-to-tests agent (phase 9B)
+
+Reads a member's bug report, the fixed source of the files involved and tv-web's test helpers, and **proposes** up to 3 Jest tests that would catch the bug, plus places where the same risk may be untested. A person reviews them in `reports/bug-tests/`; nothing is added to a test suite. Design, eval set and pass bar: [ADR 0019](../docs/adr/0019-bug-to-tests-agent.md).
+
+**Is it trusted? Only to propose.** The second full eval passed the bar of [ADR 0019](../docs/adr/0019-bug-to-tests-agent.md#prompts-and-runs); the first failed it. A person still reviews every test. Both runs: 2026-12-23, `claude-sonnet-5-6`, 8 calls each, same eval set, judge and bar.
+
+| check | bar | run 1 | run 2 |
+|---|---|---|---|
+| prompt | | `4aeaecb07199` | `be54955bd4a4` |
+| bugs caught | at least 6 of 8 | 6 | 8 |
+| held-out bugs caught | at least 2 of 3 | 2 | 3 |
+| valid tests, of those generated | at least 0.60 | **0.50** (9 of 18) | 1.00 (18 of 18) |
+| tests that fail on the fixed code | at most 0.20 | 0.00 | 0.00 |
+| flaky tests | at most 0 | 0 | 0 |
+| **verdict** | | **failed** | **passed** |
+
+**Read the pass with these limits:**
+
+- **The set is easy:** small, mostly planted bugs, with the right files given.
+- **The holdout is not independent.** The second prompt states the import rule as the judge applies it, and that was the only problem of all 5 held-out tests that did not count in run 1.
+- **It rarely sees further than the bug:** it caught 3 of the 10 sibling faults that a bug's own tests miss.
+- **It is one run,** and there will be no third: the command refuses it.
+
+Two of its tests were adopted after review: `tv-web/test/component/agent-made.test.tsx`.
+
+```powershell
+npm test --workspace @matchday/agents   # fake model and fake sandbox: no token, no Docker
+npm run bugtests:check                  # Docker, about a minute: the sandbox holds, every bug is there, the hand-written tests catch it
+npm run bugtests:check-cli              # what the installed Claude Code sends, against a local stub: no quota
+npm run bugtests:eval                   # dry run: prints the number of calls and stops
+npm run bugtests:eval -- --run          # the real eval: 8 calls on your plan. Both allowed evals are made: it refuses
+npm run bugtests -- judge --answers reports/bug-tests/eval-<time>/answers.json   # judges kept answers again: no call
+```
+
+For a new bug: write what the member said to a file, and name the fixed source files. With a patch that brings the bug back, the tests are also run on the bug; without one, the report says that nothing proves they catch it.
+
+```powershell
+npm run bugtests -- generate --report report.md --files tv-web/src/logic/vote-flow.ts --patch bug.patch        # dry run
+npm run bugtests -- generate --report report.md --files tv-web/src/logic/vote-flow.ts --patch bug.patch --run  # one call
+```
+
+| file | what |
+|---|---|
+| `bug-tests/bugs.yaml`, `bug-tests/patches/` | the eval set: eight bugs, two sibling faults each |
+| `sandbox/` | the image, the runner in it, and the test that tries to get out |
+| `src/bug-tests/prompt.ts`, `answer.ts` | what the model sees, and the form of its answer |
+| `src/bug-tests/rules.ts`, `judge.ts` | when a test counts |
+| `src/bug-tests/hand-written.ts` | what the hand-written tests catch, for comparison |
+| `src/bug-tests/evaluate.ts`, `bar.ts`, `report.ts` | the scoring, the bar, the report |
+
+**A patch no longer applies** (CI, `bugs.test.ts`): the source it changes has moved. Rewrite the patch so that it brings the same bug back, then run `npm run bugtests:check`. Never drop the bug.
+
 ## What is not verified here
+
+The bug-to-tests agent: how good its tests are for real, larger bugs or when nobody knows which files are involved, and whether a place it calls untested really is (nothing checks that). The triage agent:
 
 - How much the result varies: one full eval per prompt and format is one sample.
 - How it does on failures nobody tuned on: the next human labels are the first independent test.

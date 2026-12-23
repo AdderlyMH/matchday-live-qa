@@ -1,0 +1,11 @@
+diff --git a/tv-web/src/logic/live-client.ts b/tv-web/src/logic/live-client.ts
+--- a/tv-web/src/logic/live-client.ts
++++ b/tv-web/src/logic/live-client.ts
+@@ -239,7 +239,6 @@ export class LiveClient {
+ 
+   private closed(code: number): void {
+     this.socket = null;
+-    this.connectOnFlush = false;
+     this.clearGap();
+     this.buffer.clear();
+     if (this.stopped) return;

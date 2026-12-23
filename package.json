@@ -71,7 +71,11 @@
     "triage": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js triage",
     "triage:eval": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js eval",
     "triage:golden": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js golden",
-    "triage:check-cli": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js check-cli"
+    "triage:check-cli": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/main.js check-cli",
+    "bugtests": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/bug-tests/main.js",
+    "bugtests:check": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/bug-tests/main.js check",
+    "bugtests:eval": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/bug-tests/main.js eval",
+    "bugtests:check-cli": "npm run build --workspace @matchday/metrics --workspace @matchday/agents --silent && node agents/dist/bug-tests/main.js check-cli"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

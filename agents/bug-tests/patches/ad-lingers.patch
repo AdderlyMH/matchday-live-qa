@@ -1,0 +1,28 @@
+diff --git a/tv-web/src/components/overlay/v2/LayeredOverlay.tsx b/tv-web/src/components/overlay/v2/LayeredOverlay.tsx
+--- a/tv-web/src/components/overlay/v2/LayeredOverlay.tsx
++++ b/tv-web/src/components/overlay/v2/LayeredOverlay.tsx
+@@ -10,6 +10,7 @@
+  * is the one structural difference from v1 that parity allows (AD-002 in
+  * test-plan/parity/allowed-differences.yaml).
+  */
++import { useEffect, useRef } from 'react';
+ import type { OverlayProps } from '../types';
+ import { AdCover } from './AdCover';
+ import { ConnectionNotice } from './ConnectionNotice';
+@@ -20,10 +21,15 @@ import { useStableCallback } from './use-stable-callback';
+ export function LayeredOverlay({ adVisible, poll, connectionDown, onActivate }: OverlayProps) {
+   const layer = useTopLayer(adVisible, poll);
+   const activate = useStableCallback(onActivate);
++  const wasAd = useRef(false);
++  const holdAd = wasAd.current && layer.kind === 'poll';
++  useEffect(() => {
++    wasAd.current = layer.kind === 'ad';
++  });
+   return (
+     <div className="overlay-layer">
+       {connectionDown && <ConnectionNotice />}
+-      {layer.kind === 'ad' && <AdCover />}
++      {(layer.kind === 'ad' || holdAd) && <AdCover />}
+       {layer.kind === 'poll' && <PollCard poll={layer.poll} onActivate={activate} />}
+     </div>
+   );

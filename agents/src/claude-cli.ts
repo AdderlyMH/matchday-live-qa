@@ -17,7 +17,11 @@ import { ModelError } from './model';
 
 const CALL_TIMEOUT_MS = 180_000;
 
-export function claudeArgs(model: string, system: string): string[] {
+export function claudeArgs(
+  model: string,
+  system: string,
+  schema: string = ANSWER_JSON_SCHEMA,
+): string[] {
   return [
     '-p',
     // One JSON event per line: keeps what the model said also when it does not fit the schema.
@@ -25,7 +29,7 @@ export function claudeArgs(model: string, system: string): string[] {
     'stream-json',
     '--verbose',
     '--json-schema',
-    ANSWER_JSON_SCHEMA,
+    schema,
     '--model',
     model,
     '--effort',
@@ -116,7 +120,7 @@ export function runProcess(program: string, run: CliRun): Promise<CliResult> {
         new ModelError(
           'cli',
           error.code === 'ENOENT'
-            ? `${program} was not found: install Claude Code and sign in (agents/README.md)`
+            ? `${program} was not found: ${program === 'docker' ? 'install Docker' : 'install Claude Code and sign in'} (agents/README.md)`
             : `${program}: ${error.message}`,
         ),
       );
@@ -203,6 +207,9 @@ export interface ClaudeCliOptions {
   run?: RunCli;
   /** Added to the allowed variables (check-cli points the call at a local stub). */
   extraEnv?: Record<string, string>;
+  /** The JSON schema of the answer (default: the triage agent's). */
+  schema?: string;
+  timeoutMs?: number;
 }
 
 export class ClaudeCli implements TriageModel {
@@ -218,11 +225,11 @@ export class ClaudeCli implements TriageModel {
     const cwd = mkdtempSync(join(tmpdir(), 'triage-'));
     try {
       const result = await this.run({
-        args: claudeArgs(this.options.model, prompt.system),
+        args: claudeArgs(this.options.model, prompt.system, this.options.schema),
         cwd,
         env: { ...childEnv(this.options.env), ...this.options.extraEnv },
         stdin: prompt.user,
-        timeoutMs: CALL_TIMEOUT_MS,
+        timeoutMs: this.options.timeoutMs ?? CALL_TIMEOUT_MS,
       });
       return readResult(result);
     } finally {

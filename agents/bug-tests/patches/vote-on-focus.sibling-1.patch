@@ -1,0 +1,11 @@
+diff --git a/tv-web/src/components/overlay/v2/PollChoice.tsx b/tv-web/src/components/overlay/v2/PollChoice.tsx
+--- a/tv-web/src/components/overlay/v2/PollChoice.tsx
++++ b/tv-web/src/components/overlay/v2/PollChoice.tsx
+@@ -47,6 +47,7 @@ function Choice({ row, selectable, onActivate }: ChoiceProps) {
+       data-focus-id={row.focusId}
+       aria-pressed={row.chosen}
+       onClick={() => onActivate(row.focusId)}
++      onBlur={() => onActivate(row.focusId)}
+     >
+       {/* Name from content: the visible "<label> <count>" plus a hidden "votes" (WCAG 2.5.3). */}
+       <span className="poll-label">{row.label}</span> <Count row={row} />

@@ -77,6 +77,21 @@ describe('overlay version in the store view (no value cached at startup, R-06)',
     expect(h.store.getView().overlayVersion).toBe(1);
   });
 
+  test('a new match whose snapshot does not mention the flag starts from the default (v1), not from the match before', async () => {
+    const h = createHarness();
+    await h.connect(snapshot({ flags: { 'overlay.v2': true, 'polls.enabled': false } }));
+    expect(h.store.getView().overlayVersion).toBe(2);
+    const next = snapshot({ run: 2, ad_break: { active: false } });
+    next.flags = {};
+    h.sendLive(msg.snapshot(next, true));
+    h.paint();
+    expect(h.store.getView().overlayVersion).toBe(1);
+    // The same for the polls kill switch: off in the match before, not mentioned now, so polls show.
+    h.sendLive(msg.event(event(1, 'poll_open', { poll_id: 'poll-1' })));
+    h.paint();
+    expect(h.store.getView().poll?.phase).toBe('open');
+  });
+
   test('the version does not change anything else in the view', async () => {
     const off = createHarness();
     const on = createHarness();

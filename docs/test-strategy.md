@@ -74,7 +74,7 @@ Live behaviour is described **once**, in a platform-neutral YAML scenario under 
 Agents (phase 9) do things like triage failures, draft tests for bugs and fill in missing platform tests. They are treated as untrusted contributors:
 
 - **Labelled evaluation sets.** Each agent is scored against a fixed set of past cases with known answers (for example, past CI failures already labelled product/test/environment/infra). Its pass bar is fixed in an ADR before the first run, and a changed prompt or model needs a new eval. The triage agent (phase 9A): [ADR 0018](adr/0018-triage-agent.md), [agents/README.md](../agents/README.md).
-- **Generated tests must prove themselves.** A test written for a bug must **fail on the buggy commit and pass on the fix**. CI checks both. A test that passes on both commits is rejected.
+- **Generated tests must prove themselves.** A test written for a bug must **fail on the buggy code and pass on the fix**. A test that passes on both is rejected. The bug-to-tests agent (phase 9B, [ADR 0019](adr/0019-bug-to-tests-agent.md)) checks both in a Docker sandbox without a network, and asks for three passes on the fix and a failed assertion on the bug.
 - **Human review through PRs.** Agents never push to `main`. Agent output that changes files arrives as a PR, labelled as agent-made, and is reviewed like any other change. The triage agent changes no file: it writes suggestions to a job summary, and a person writes the label.
 - **Limited triggers.** Agents run only when triggered by hand or by a PR label, on a subscription token, because of plan limits.
 

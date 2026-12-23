@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["test/generated", "test/types", "src/vite-env.d.ts"]
+}

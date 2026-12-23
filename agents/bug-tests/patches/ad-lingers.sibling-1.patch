@@ -1,0 +1,14 @@
+diff --git a/tv-web/src/app/view-model.ts b/tv-web/src/app/view-model.ts
+--- a/tv-web/src/app/view-model.ts
++++ b/tv-web/src/app/view-model.ts
+@@ -80,8 +80,8 @@ export function isPollPanelVisible(game: GameState, dismissed: ReadonlySet<strin
+   if (id === null) return false;
+   const runtime = game.polls[id];
+   if (!runtime || !game.pollConfigs[id]) return false;
+-  if (game.adBreak.active || !pollsEnabled(game)) return false;
+-  if (runtime.phase === 'open') return true;
++  if (!pollsEnabled(game)) return false;
++  if (runtime.phase === 'open') return !game.adBreak.active;
+   return runtime.phase === 'closed' && !dismissed.has(id);
+ }
+ 

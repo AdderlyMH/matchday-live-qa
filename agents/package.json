@@ -2,7 +2,7 @@
   "name": "@matchday/agents",
   "version": "0.1.0",
   "private": true,
-  "description": "AI agents that help with testing, and the evals that measure them before they are trusted (phase 9A: CI failure triage).",
+  "description": "AI agents that help with testing, and the evals that measure them before they are trusted (phase 9A: CI failure triage; phase 9B: bug report to tests).",
   "license": "MIT",
   "bin": {
     "matchday-triage": "dist/main.js"

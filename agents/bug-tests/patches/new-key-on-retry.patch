@@ -1,0 +1,17 @@
+diff --git a/tv-web/src/logic/vote-flow.ts b/tv-web/src/logic/vote-flow.ts
+--- a/tv-web/src/logic/vote-flow.ts
++++ b/tv-web/src/logic/vote-flow.ts
+@@ -115,9 +115,10 @@ export class VoteFlow {
+     if (attempt >= MAX_VOTE_ATTEMPTS || !this.enabled) {
+       return this.set({ kind: 'failed', optionId });
+     }
+-    this.cancelRetry = this.options.scheduler.schedule(backoffDelay(attempt - 1), () =>
+-      this.attempt(optionId, attempt + 1),
+-    );
++    this.cancelRetry = this.options.scheduler.schedule(backoffDelay(attempt - 1), () => {
++      this.key = this.options.newKey();
++      this.attempt(optionId, attempt + 1);
++    });
+   }
+ }
+ 

@@ -1,0 +1,11 @@
+diff --git a/tv-web/src/logic/live-client.ts b/tv-web/src/logic/live-client.ts
+--- a/tv-web/src/logic/live-client.ts
++++ b/tv-web/src/logic/live-client.ts
+@@ -160,6 +160,7 @@ export class LiveClient {
+         this.buffer.clear();
+         this.clearGap();
+         this.firstMessage();
++        if (this.status === 'reconnecting') this.setStatus('connected');
+         this.connectOnFlush = true;
+         this.requestFrame();
+         return;

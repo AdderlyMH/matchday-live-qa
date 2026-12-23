@@ -1,6 +1,6 @@
 # docs
 
-**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 9A (the CI failure-triage agent and its eval).
+**Phase 0 (foundation), kept up to date in every phase.** Last update: phase 9B (the bug-to-tests agent and its eval set).
 
 - [test-strategy.md](test-strategy.md): goals, quality bar, test layers, CI cadence, flake policy, shared test plan, agent checks.
 - [risk-register.md](risk-register.md): risks for live features and how each one is tested.
@@ -24,6 +24,7 @@
   - [0016](adr/0016-quality-metrics.md): quality metrics (a record per run attempt that never fails the run, a collector and the metrics-data history branch, the backfill and what it lacks, the flake rule, suspected and human labels, the static page and its accessibility checks, alerts as one issue each, the thin API adapter, privacy, what it cannot tell).
   - [0014](adr/0014-chaos-toxiproxy.md): chaos with Toxiproxy (why next to net-switch, the chaos Compose project, 6B: the real tv-web through the e2e harness entry point and the device clock skew, protocol-level test clients instead of the product clients, providers' strict schemas on the wire, the toxic guard, the experiments and their measured numbers, the CH-003 bound, the CH-007 finding, the nightly workflow, what chaos does not cover).
   - [0018](adr/0018-triage-agent.md): the CI failure-triage agent (suggests only, evidence checked by code, the locked-down headless call, the golden set, the pass bar set before the first run).
+  - [0019](adr/0019-bug-to-tests-agent.md): the bug-to-tests agent (proposes only, generated code runs in a sandbox without a network, when a test counts, eight bugs as patches, the pass bar set before the first run).
 
 Per-part docs live next to the code:
 
@@ -35,7 +36,7 @@ Per-part docs live next to the code:
 - [contracts/README.md](../contracts/README.md): the contracts: generated schemas, AsyncAPI documents, pacts, commands, what checks what; [VERSIONING.md](../contracts/VERSIONING.md): the compatibility rules and the version rule.
 - [chaos/README.md](../chaos/README.md): the chaos experiments: running them, reading a result and labelling a failure, clearing leftover toxics, the experiment table, the protocol-level test clients.
 - [metrics/README.md](../metrics/README.md): the metrics workspace: commands (the dashboard and the alerts on demo or real data), the rule files, the CI jobs, what is verified only against fakes.
-- [agents/README.md](../agents/README.md): the AI agents: the CI failure-triage agent, its golden set and eval, the commands, the workflow, what is not verified.
+- [agents/README.md](../agents/README.md): the AI agents: the CI failure-triage agent, its golden set and eval, the commands, the workflow; the bug-to-tests agent, its eval set and sandbox; what is not verified.
 - [tools/net-switch/README.md](../tools/net-switch/README.md): the network switch: switchable proxies in front of live-sim and vote-service, its CLI and control API.
 - [tools/xcresult-to-junit/README.md](../tools/xcresult-to-junit/README.md): the iOS UI test results (xcresulttool JSON) as JUnit for plan-check: commands, what it accepts, why it is strict.
 - [tv-web/e2e/README.md](../tv-web/e2e/README.md): the end-to-end suite: running it (headless or visible), the harness, recorder invariants, the network switch, adding a scenario test, reading failure artifacts.

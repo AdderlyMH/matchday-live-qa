@@ -1,0 +1,11 @@
+diff --git a/tv-web/src/logic/vote-flow.ts b/tv-web/src/logic/vote-flow.ts
+--- a/tv-web/src/logic/vote-flow.ts
++++ b/tv-web/src/logic/vote-flow.ts
+@@ -71,6 +71,7 @@ export class VoteFlow {
+     const status = this.current;
+     if (status.kind === 'failed' && status.optionId !== optionId) return false;
+     if (status.kind !== 'idle' && status.kind !== 'failed') return false;
++    if (status.kind === 'failed') this.key = null;
+     this.key ??= this.options.newKey();
+     this.attempt(optionId, 1);
+     return true;

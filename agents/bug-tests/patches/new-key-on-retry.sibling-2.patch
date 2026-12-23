@@ -1,0 +1,15 @@
+diff --git a/tv-web/src/logic/vote-flow.ts b/tv-web/src/logic/vote-flow.ts
+--- a/tv-web/src/logic/vote-flow.ts
++++ b/tv-web/src/logic/vote-flow.ts
+@@ -104,7 +104,10 @@ export class VoteFlow {
+     const { pollId, memberId, send } = this.options;
+     const request = { pollId, memberId, optionId, idempotencyKey: this.key! };
+     send(request).then(
+-      (response) => this.settle(optionId, attempt, interpret(response, optionId)),
++      (response) => {
++        if (response.status >= 500) this.key = this.options.newKey();
++        this.settle(optionId, attempt, interpret(response, optionId));
++      },
+       () => this.settle(optionId, attempt, { retry: true }),
+     );
+   }
