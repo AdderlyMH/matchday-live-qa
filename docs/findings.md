@@ -15,6 +15,7 @@ Case studies from this project's own history. Each one names its evidence (a dec
 | [9](#9-a-workaround-that-hid-a-bug) | A workaround that hid a bug | test | First macOS run | Yes |
 | [10](#10-a-failed-test-that-broke-the-next-one) | A failed test that broke the next one | test | A mutation run | Yes |
 | [11](#11-a-comparison-that-depended-on-timing) | A comparison that depended on timing | test | CI, 3 runs | Yes, 6 logs unread |
+| [17](#17-the-same-strict-check-on-android) | The same strict check on Android | test | CI, 1 run | Yes, one detail open |
 | [12](#12-the-emulator-that-waited-ten-seconds) | The emulator that waited ten seconds | environment | Repeated local runs | Mostly |
 | [13](#13-the-accessibility-audit-that-gives-up) | The accessibility audit that gives up | environment | Metrics, 7 of 52 attempts | **No** |
 | [14](#14-gaps-that-planted-bugs-revealed) | Gaps that planted bugs revealed | test gaps | Mutation runs | Yes |
@@ -77,7 +78,7 @@ Case studies from this project's own history. Each one names its evidence (a dec
 - **What happened:** VOTE-003 failed in 2 of 4 runs on macOS. The shared rule says the poll appears **within one frame** of the ad ending. The iOS test demanded the very same frame. Two messages of one tick can arrive a frame apart, and then the app is right and the test is wrong.
 - **Fix:** the test checks the rule as written, and the recorder counts the frames in between. A Linux test replays the timing that CI had.
 - **Evidence:** [PR #22](https://github.com/AdderlyMH/matchday-live-qa/pull/22), commit `9d11b74`, the VOTE-003 entry in [labels.yaml](../metrics/labels.yaml).
-- **Still open:** the pull request says that Android's check is still the strict version. It has never failed.
+- **Left open then:** the pull request said that Android's check was still the strict version. Three days later it failed: [case 17](#17-the-same-strict-check-on-android).
 
 ### 8. A test tapped the wrong element
 
@@ -108,6 +109,14 @@ Case studies from this project's own history. Each one names its evidence (a dec
 - **Fix:** offline attempts no longer count as a difference. A real difference still fails. It was reproduced without a browser first.
 - **Evidence:** [PR #35](https://github.com/AdderlyMH/matchday-live-qa/pull/35), commit `9c4d638`, [parity-offline.test.ts](../tv-web/test/e2e-harness/parity-offline.test.ts), labels for runs 51403292547, 51257546666 and 51166694602.
 - **Unexplained:** run 51403292547 failed seven times in the same step, and only the seventh log was read. That the first six had the same cause is likely, not proven.
+
+### 17. The same strict check on Android
+
+- **What happened:** PARITY-001 failed on Android in CI. Frame 139 showed neither the ad nor the poll. The shared rule allows one such frame, but Android's check demanded the poll in the very frame the ad ended. It is the mistake of [case 7](#7-an-ios-check-stricter-than-the-rule), which was known to be left in Android.
+- **Fix:** the check moved to a module that needs no device, where a unit test with that frame failed first. It now counts the frames with neither: one passes, two fail, and so do the ad and the poll together. PARITY-001 had a second strict check, on the whole show, which would have failed next. It follows the rule too.
+- **Lesson:** when a check is wrong on one platform, fix it on all of them at once.
+- **Evidence:** the entry for run 51620649464 in [labels.yaml](../metrics/labels.yaml), [AdToPollTest.kt](../android/testkit/src/test/kotlin/org/matchday/live/testkit/AdToPollTest.kt).
+- **Unexplained:** the run's record names frame 139 but not the frame in which the poll came. That it was the next one is likely, not proven.
 
 ## Trouble in the environment
 
@@ -144,7 +153,7 @@ Breaking the code on purpose showed what no test would have caught:
 - **What happened:** the metrics passed all their tests with made-up data. The first real history showed three defects. 48 of 50 pull request records had no pull request number. Labels by test name missed failures that had no test report. And one failure was counted several times, because later jobs fail when an earlier one does.
 - **Fix:** each was reproduced with records copied from the real history, then fixed.
 - **Evidence:** [ADR 0017](adr/0017-grafana-as-code.md) decision 7, commit `6abedd4`, [backfill-fixes.test.ts](../metrics/test/unit/backfill-fixes.test.ts).
-- **Still open:** in run 51179462750, attempts 4 to 9 of the iOS job were cancelled after 15 minutes, yet the history repeats attempt 3's failure for each of them. [PR #32](https://github.com/AdderlyMH/matchday-live-qa/pull/32) stopped this for new runs. The old records are still there and count as unlabelled.
+- **Still open:** in run 51179462750, attempts 4 to 9 of the iOS job were cancelled after 15 minutes, yet the history repeats attempt 3's failure for each of them. [PR #32](https://github.com/AdderlyMH/matchday-live-qa/pull/32) stopped this for new runs. The old records are still there. Since 24 December 2026 they carry labels.
 
 ### 16. The checker was wrong, not the agent
 

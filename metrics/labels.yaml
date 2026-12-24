@@ -165,9 +165,9 @@ labels:
       Relabel if the diagnostics added for issue #31 point to the app.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/issues/31'
 
-  # FOCUS-001 overlay v2 on a slow simulator, run 51179462750 attempt 3.
+  # FOCUS-001 overlay v2 on a slow simulator, run 51179462750 attempt 3. No attempt number: attempts 4-9 ran
+  # no iOS test, and their records repeat attempt 3's failure (docs/metrics.md). Attempts 1, 2 and 10 do not have it.
   - run_id: 51179462750
-    attempt: 3
     platform: ios
     test: '^test_FOCUS_001_.*__overlay_v2$'
     message: 'poll-panel gone: not within 20 s'
@@ -178,6 +178,58 @@ labels:
       The attempt's result bundle was overwritten, so whether the poll was closed cannot be checked. The
       triage agent suggested product. Relabel if it fails again with a normal test duration.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/3'
+
+  # The parity job of attempts 4-9: a comparison with attempt 3's iOS traces.
+  - run_id: 51179462750
+    attempt: 4
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: &parity_4_to_9 >-
+      The iOS UI job was cancelled after 15 minutes without running a step, so it uploaded no traces. The job
+      compared the iOS traces left from attempt 3, whose FOCUS-001 v2 run had failed (labelled above).
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/4'
+  - run_id: 51179462750
+    attempt: 5
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: *parity_4_to_9
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/5'
+  - run_id: 51179462750
+    attempt: 6
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: *parity_4_to_9
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/6'
+  - run_id: 51179462750
+    attempt: 7
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: *parity_4_to_9
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/7'
+  - run_id: 51179462750
+    attempt: 8
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: *parity_4_to_9
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/8'
+  - run_id: 51179462750
+    attempt: 9
+    job: '^Migration parity'
+    message: 'parity FAILED'
+    label: environment
+    who: AdderlyMH
+    note: *parity_4_to_9
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/9'
 
   # tv-web migration parity, AXE-001 (ADR 0015, decision 4). Every failed attempt of the run.
   - run_id: 51403292547
@@ -233,3 +285,17 @@ labels:
     note: >-
       The log showed the AXE-001 offline reconnect difference between overlay v1 and v2, fixed in PR #35.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51166694602/attempts/1'
+
+  # PARITY-001 on Android: the check wanted "the same frame" where the shared rule says "within one frame"
+  # (the iOS check had the same bug, PR #22).
+  - run_id: 51620649464
+    attempt: 1
+    platform: android
+    test: '^PARITY_001_'
+    message: 'the first frame without ad-overlay has poll-panel'
+    label: test
+    who: AdderlyMH
+    note: >-
+      Frame 139 had neither the ad nor the poll. The rule allows one such frame; the check allowed none.
+      Reproduced and fixed in :testkit (AdToPollTest). The record does not say which frame had the poll.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51620649464/attempts/1'

@@ -203,7 +203,7 @@ class VoteTests {
         s.advanceTo(5000)
         m.waitForGone("ad-overlay")
         m.waitForTag("poll-panel")
-        Checks.pollAppearsInTheFrameTheAdEnds(m)
+        Checks.pollAppearsWithinOneFrameOfTheAdEnding(m)
         Checks.firstOptionHasFocusAndIsReadFirst(m)
     }
 }

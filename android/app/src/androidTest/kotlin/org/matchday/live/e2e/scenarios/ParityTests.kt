@@ -86,7 +86,7 @@ class ParityTests {
         m.waitForGone("ad-overlay")
         m.waitForText("player-state", "playing")
         m.waitForTag("poll-panel")
-        Checks.pollAppearsInTheFrameTheAdEnds(m)
+        Checks.pollAppearsWithinOneFrameOfTheAdEnding(m)
         Checks.firstOptionHasFocusAndIsReadFirst(m)
         assertEquals("0:30", m.text("poll-countdown"))
         val open = tracer.seen()
@@ -115,8 +115,10 @@ class ParityTests {
         val drawn = collapseRepeats(frames.mapNotNull { it.overlay })
         val expectedDrawn = if (start == Overlay.V1) listOf(1, 2, 1, 2) else listOf(2, 1, 2)
         assertEquals(expectedDrawn, drawn, "the overlay drawn, frame by frame")
-        val beforePoll = frames.takeWhile { !it.has("poll-panel") }
-        assertTrue(beforePoll.all { it.has("ad-overlay") }, "ad-overlay is on every frame until the poll replaces it")
+        // Between the ad and the poll one frame may show neither (R-01, "within one frame"): bounded at t+6000 above.
+        val untilTheAdEnds = frames.take(frames.indexOfLast { it.has("ad-overlay") } + 1)
+        assertTrue(untilTheAdEnds.isNotEmpty(), "the show starts with ad-overlay")
+        assertTrue(untilTheAdEnds.all { it.has("ad-overlay") }, "ad-overlay is on every frame until it ends")
         assertEquals(
             listOf("feed-list", "poll-option--option-a"),
             collapseRepeats(frames.mapNotNull { it.focused }),
