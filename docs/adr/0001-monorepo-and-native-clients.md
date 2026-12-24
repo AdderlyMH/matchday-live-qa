@@ -29,6 +29,10 @@ Matchday Live is a portfolio project that shows senior SDET work on a live, cros
 - Negative: three client codebases to maintain; iOS feedback is slower (remote runner only) and cannot be debugged locally; macOS minutes are limited.
 - Follow-ups: CI filters by path so each team's checks only run when needed; the iOS job uploads `.xcresult` bundles and screenshots so failures can be studied without a Mac.
 
+## Update (phase 10, 2026-12-24)
+
+Three things above were decided and **not built**: no path filter (every CI job, iOS included, runs on every pull request), no PR label that starts the iOS suite or an agent (agents start by hand), and therefore no "CI filters by path" follow-up. The separate teams are a way to lay out the code; one person built all of it.
+
 ## Alternatives considered
 
 - **React Native / Flutter for mobile.** One codebase, but tests would go through Detox/Appium or the framework's own tools instead of Espresso and XCUITest, and it would not reflect separate native member apps.

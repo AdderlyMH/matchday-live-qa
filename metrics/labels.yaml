@@ -212,3 +212,24 @@ labels:
       A Gradle dependency download was rate-limited (HTTP 429, org.bouncycastle:bcutil-jdk18on), so the build
       failed before the tests could finish. The job did not fail in any later attempt.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51403292547/attempts/1'
+
+  # The same parity difference on two pull requests, before the fix.
+  - run_id: 51257546666
+    attempt: 1
+    job: '^tv-web end to end'
+    message: 'parity FAILED'
+    label: test
+    who: AdderlyMH
+    note: >-
+      The log showed the AXE-001 offline reconnect difference between overlay v1 and v2, fixed in PR #35.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51257546666/attempts/1'
+
+  - run_id: 51166694602
+    attempt: 1
+    job: '^tv-web end to end'
+    message: 'parity FAILED'
+    label: test
+    who: AdderlyMH
+    note: >-
+      The log showed the AXE-001 offline reconnect difference between overlay v1 and v2, fixed in PR #35.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51166694602/attempts/1'

@@ -2,7 +2,7 @@
 
 **Phase 1A: done.** Phase 2A added `GET /polls`. The simulated live match server. It plays a scripted match on a **virtual clock**, serves the match state over HTTP and WebSocket, and has a **test control API** so a test can recreate any live moment on demand: an ad break ending in the same tick a poll opens, a client joining mid-event, a duplicate or out-of-order message, a dropped connection, a kill switch flipped mid-show.
 
-Owned by the live-sim team. Node 24 + TypeScript (strict), Fastify with `@fastify/websocket`, YAML scenarios validated with zod, tested with Jest. Stack choices: [ADR 0002](../docs/adr/0002-live-sim-stack.md).
+Owned by the live-sim team (a role: one person built every part). Node 24 + TypeScript (strict), Fastify with `@fastify/websocket`, YAML scenarios validated with zod, tested with Jest. Stack choices: [ADR 0002](../docs/adr/0002-live-sim-stack.md).
 
 ## How it works
 

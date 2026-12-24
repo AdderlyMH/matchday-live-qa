@@ -5,7 +5,7 @@
 
 ## Context
 
-Phase 8A (ADR 0016) computes the quality metrics in TypeScript, keeps them on the `metrics-data` branch, raises alerts as GitHub issues and builds a static page. Teams often read such numbers in Grafana, and the job description asks for dashboards. A Grafana built by hand would bring two problems:
+Phase 8A (ADR 0016) computes the quality metrics in TypeScript, keeps them on the `metrics-data` branch, raises alerts as GitHub issues and builds a static page. Teams often read such numbers in Grafana. A Grafana built by hand would bring two problems:
 
 - **A second definition of each metric.** SQL in a panel or an alert rule that recomputes a pass rate or a flake rate would drift from `metrics/src/analyse.ts`, and the two would disagree without anyone noticing.
 - **Rules nobody can review.** Alert rules clicked together in a UI have no diff, no review and no test. A wrong operator (`<` for `<=`) on a threshold is invisible until the alert fires, or fails to.

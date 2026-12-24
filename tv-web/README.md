@@ -2,7 +2,7 @@
 
 **Phase 2A: done.** The TV client of Matchday Live: a 1920x1080 "10-foot" React app driven by a remote (D-pad). It follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, a match feed, the ad break and live polls, and sends votes safely across reconnects. End-to-end Puppeteer tests: [e2e/README.md](e2e/README.md) (phase 2C).
 
-Owned by the TV web team. React 19, Vite 8, strict TypeScript, plain CSS, Jest + React Testing Library + jest-axe. Design decisions: [ADR 0004](../docs/adr/0004-tv-web-design.md). No external fonts, CDNs or analytics: it works offline.
+Owned by the TV web team (a role: one person built every part). React 19, Vite 8, strict TypeScript, plain CSS, Jest + React Testing Library + jest-axe. Design decisions: [ADR 0004](../docs/adr/0004-tv-web-design.md). No external fonts, CDNs or analytics: it works offline.
 
 ![tv-web with a poll open](../docs/img/tv-web-poll.png)
 
@@ -84,4 +84,4 @@ Focus rules: a new poll focuses its first option; a closed poll focuses `poll-di
 
 `test/unit/flags.test.ts` covers the flag reader. `test/component/agent-made.test.tsx` holds tests proposed by the bug-to-tests agent and adopted after review (ADR 0019). Mutation runs of the rewrite: `npm run mutations:overlay` (`mutations/overlay-v2.mjs`, the table in ADR 0015).
 
-Reports: `reports/junit/tv-web/unit.xml`, `reports/coverage/tv-web/`. Test names carry risk ids; scenario ids (`VOTE-003: …`) are for the phase 2B end-to-end tests. Tests never sleep: they step a fake scheduler and wait on conditions.
+Reports: `reports/junit/tv-web/unit.xml`, `reports/coverage/tv-web/`. Test names carry risk ids; scenario ids (`VOTE-003: …`) are for the end-to-end tests. Tests never sleep: they step a fake scheduler and wait on conditions.

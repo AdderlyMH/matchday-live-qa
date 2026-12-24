@@ -69,7 +69,7 @@ The member's network is cut with two TCP proxies, one in front of live-sim and o
 
 ## Read the failure artifacts
 
-`reports/e2e/<test title>/` (in CI: the `e2e-reports-…` artifact):
+`reports/e2e/<test title>/` (in CI: the `e2e-failures` artifact):
 
 | file                          | what it holds                                                                                                                       |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |

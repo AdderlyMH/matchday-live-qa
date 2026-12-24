@@ -1,7 +1,7 @@
 # Quarantined scenario tests (docs/test-strategy.md, "Flake policy").
 #
 # A quarantined test keeps running and reporting, but its result does not
-# block a merge. Each entry quarantines ONE scenario on ONE platform:
+# fail plan-check (the platform's own test job still fails). Each entry quarantines ONE scenario on ONE platform:
 #
 #   - scenario: VOTE-002          # an id from test-plan/scenarios
 #     platform: tv-web            # tv-web, android or ios

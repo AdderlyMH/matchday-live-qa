@@ -16,7 +16,7 @@ Risk R-12: emulator, simulator and CI infrastructure failures are read as produc
 
 Each was diagnosed by reading logs by hand. Nothing counted how often it happens, nothing kept the diagnosis, and a re-run that passed erased the evidence that the first attempt failed.
 
-The test strategy promised visible retries, labelled failures and a flake report; the job description asks for metrics and dashboards. Constraints: free services only, no secrets, Windows as the dev machine, no change to product code or existing tests, and a CI that this work must never make red.
+The test strategy promised visible retries, labelled failures and a flake report; nothing yet measured or showed any of it. Constraints: free services only, no secrets, Windows as the dev machine, no change to product code or existing tests, and a CI that this work must never make red.
 
 ## Decision
 
@@ -58,7 +58,7 @@ The test strategy promised visible retries, labelled failures and a flake report
    - charts are hand-written SVG with a summary label and a data table each; every table region is keyboard-focusable;
    - status is an icon, a word and a colour; the colour tokens are checked for AA contrast in light and dark.
 
-   **Checked twice:** axe-core in jsdom in the unit tests, and axe-core in real Chrome (contrast included, light and dark) plus a keyboard walk on the exact page before each deploy (`npm run test:a11y`).
+   **Checked twice:** axe-core in jsdom in the unit tests, and axe-core in real Chrome (contrast included, light and dark) plus a keyboard walk on the exact page before each deploy (`npm run test:a11y --workspace @matchday/metrics`).
 
    It is deployed with `upload-pages-artifact@v5` and `deploy-pages@v5` to the `github-pages` environment.
 

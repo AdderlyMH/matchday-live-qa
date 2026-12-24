@@ -85,7 +85,7 @@ git worktree add --detach ../metrics-data origin/metrics-data
 npm run triage:golden -- --data ../metrics-data
 ```
 
-The history must hold the pull request numbers that `pr:` labels need. The committed set was built from the history of 2026-12-22 after this phase's fix of that lookup. `metrics-data` itself gets them with the first collection on `main` after the fix is merged. Before that, a rebuild loses 23 of the 25 labels that come from the PR #14 entries.
+The history must hold the pull request numbers that `pr:` labels need. The committed set was built from the history of 2026-12-22 after this phase's fix of that lookup. `metrics-data` has had them since the fix was merged (2026-12-22).
 
 ## The workflow
 
@@ -151,5 +151,5 @@ The bug-to-tests agent: how good its tests are for real, larger bugs or when nob
 
 - How much the result varies: one full eval per prompt and format is one sample.
 - How it does on failures nobody tuned on: the next human labels are the first independent test.
-- The workflow on GitHub, and `CLAUDE_CODE_OAUTH_TOKEN` there (locally the subscription sign-in works).
+- The workflow on GitHub beyond "it runs": it ran by hand 4 times on 2026-12-23, all green. Its suggestions there were not scored. For FOCUS-001 in run 51179462750 it suggested product, and the human label is environment (likely, not proven).
 - That the model resists other injections than the one in the set. The checks limit the harm: a wrong suggestion, in a summary a person reads.

@@ -57,7 +57,7 @@ From the repository root (PowerShell or bash):
 
 ## Verified only against fakes
 
-The GitHub API was not called while this was built (no token on the dev machine). Proven only by tests against fakes and fixtures:
+**While phase 8A was built** the GitHub API was not called (no token on the dev machine), so everything in this list was proven only by tests against fakes and fixtures. **Since 2026-12-21 the real thing runs:** `record-metrics`, the collector, the backfill, the alert issues ([#27](https://github.com/AdderlyMH/matchday-live-qa/issues/27), [#31](https://github.com/AdderlyMH/matchday-live-qa/issues/31)) and the Pages deployment work on GitHub, and the first real history led to three fixes ([ADR 0017](../docs/adr/0017-grafana-as-code.md), decision 7). The automated tests still use fakes. The list as it stood:
 
 - **The GitHub client** (`src/github.ts`), against a fake `fetch`:
   - endpoint paths and query strings;
@@ -69,7 +69,7 @@ The GitHub API was not called while this was built (no token on the dev machine)
 
   The real API's answers (the jobs-per-attempt endpoint and its `run_attempt` field, annotations for a job that never got a runner, the zip GitHub serves for an artifact) are taken from GitHub's documentation, not observed.
 - **The collector and the backfill** (`src/collect.ts`), against a fake of the client: which artifact belongs to which attempt, what a backfilled record lacks, the budget stop.
-- **The workflows**: `record-metrics`, the chaos record steps and `metrics.yml` (the orphan commit and force push, the hand-over artifact, Pages) have not run on GitHub. Their YAML parses and is formatted; their behaviour is only what the scripts above do locally.
+- **The workflows**: `record-metrics`, the chaos record steps and `metrics.yml` (the orphan commit and force push, the hand-over artifact, Pages) had not run on GitHub. Their YAML parses and is formatted; their behaviour is only what the scripts above do locally.
 - **Message rules against real logs**: the iOS audit-timeout text and the xcodebuild error-line format in the replay fixtures are reconstructions (the real runs' ids and logs were not kept). The FLAG-001 text is the real `MatchdayUITestCase.swift` message, and the JUnit shape is the real Xcode 26.6 output from tools/xcresult-to-junit's fixtures.
 
 Verified for real on this machine: every metric, rule, alert and the issue logic (unit tests); the replay of the known incidents; the page in jsdom and in Chrome (axe, light and dark, keyboard); `metrics:site` and `metrics:alerts -- --dry-run` on demo data; lint and typecheck from a tree without `dist/`.

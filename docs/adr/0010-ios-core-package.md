@@ -27,7 +27,7 @@ Phase 4 builds the iOS client of Matchday Live. It must behave exactly like tv-w
 
 9. **Gates:** line coverage of `Sources/MatchdayCore` at least **90 %** (`ios/scripts/coverage-check.sh` reads SwiftPM's profile with the toolchain's `llvm-cov`, no other dependency; tests and fakes do not count); `swift format lint --strict` with the toolchain's swift-format and a committed `ios/Core/.swift-format` (defaults, line length 120); `ElementIdsTests` reads `test-plan/element-ids.md` from the checkout (no network) and fails if `ElementIds` and the ids the table lists for ios drift.
 
-10. **Mutation proof (phase 4A).** Five faults put into the core one at a time were each caught: a retry with a new Idempotency-Key, a reconnect without `since`, the poll panel shown during an ad break, the backoff cap at 50 s, and focus not moving to the first option when a poll opens (table in [ios/README.md](../../ios/README.md#mutation-proof)).
+10. **Mutation proof (phase 4A).** Five faults put into the core one at a time were each caught: a retry with a new Idempotency-Key, a reconnect without `since`, the poll panel shown during an ad break, the backoff cap at 50 s, and focus not moving to the first option when a poll opens (listed in [ios/README.md](../../ios/README.md#matchdaycore-phase-4a)).
 
 ## What is not a literal port
 
