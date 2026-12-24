@@ -178,3 +178,37 @@ labels:
       The attempt's result bundle was overwritten, so whether the poll was closed cannot be checked. The
       triage agent suggested product. Relabel if it fails again with a normal test duration.
     ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51179462750/attempts/3'
+
+  # tv-web migration parity, AXE-001 (ADR 0015, decision 4). Every failed attempt of the run.
+  - run_id: 51403292547
+    job: '^tv-web end to end'
+    message: 'parity FAILED'
+    label: test
+    who: AdderlyMH
+    note: >-
+      Attempt 7's log showed AXE-001's offline reconnect attempts in different steps for overlay v1 and v2: the
+      parity trace put each attempt in the step that was open when it came. Attempts 1-6 failed the same step;
+      their logs were not read.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51403292547/attempts/7'
+
+  - run_id: 51437164763
+    attempt: 1
+    job: '^iOS UI tests'
+    message: 'Unable to find a device'
+    label: environment
+    who: AdderlyMH
+    note: >-
+      xcodebuild did not find the simulator ("Unable to find a device matching the provided destination
+      specifier"), so no UI test ran. plan-check and parity failed as knock-ons: no iOS artifacts.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51437164763/attempts/1'
+
+  - run_id: 51403292547
+    attempt: 1
+    job: '^Android unit tests'
+    message: '\b429\b|Too Many Requests'
+    label: infra
+    who: AdderlyMH
+    note: >-
+      A Gradle dependency download was rate-limited (HTTP 429, org.bouncycastle:bcutil-jdk18on), so the build
+      failed before the tests could finish. The job did not fail in any later attempt.
+    ref: 'https://github.com/AdderlyMH/matchday-live-qa/actions/runs/51403292547/attempts/1'
