@@ -34,7 +34,7 @@ data class FrameState(
  * [FrameInvariants] (I1 both overlays, I2 focus lost after ready, I3 duplicate
  * feed item); uncaught exceptions on the main thread are recorded too (I4).
  * Every test ends with [assertClean]. The state log lets tests check transient
- * states ("the first frame without the ad overlay already has the poll").
+ * states ("the poll within one frame of the ad ending", AdToPoll).
  */
 class FrameRecorder {
     private val lock = Any()

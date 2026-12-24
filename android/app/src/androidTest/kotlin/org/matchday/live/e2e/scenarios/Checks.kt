@@ -4,28 +4,37 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasClickAction
+import org.matchday.live.e2e.harness.Env
 import org.matchday.live.e2e.harness.MatchdayRule
 import org.matchday.live.e2e.harness.Ui
 import org.matchday.live.e2e.harness.waitForFocus
 import org.matchday.live.e2e.harness.waitForText
+import org.matchday.live.testkit.AdPollFrame
+import org.matchday.live.testkit.AdToPoll
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import kotlin.test.assertNull
 
 /** Expectations several scenarios share, written once. */
 object Checks {
     /**
      * "poll-panel is visible within one frame of ad-overlay being hidden, and
-     * never while ad-overlay is visible": in the recorder's frame log, the first
-     * frame without the ad overlay already has the poll panel (no frame shows
-     * neither), and I1 (never both) is checked on every frame anyway.
+     * never while ad-overlay is visible", read from the recorder's frame log by
+     * [AdToPoll] (unit-tested in :testkit). Call it once poll-panel is on
+     * screen. The recorder samples on its own frame callback, so this waits for
+     * two more samples: the first has the poll, the second proves it is logged.
      */
-    fun pollAppearsInTheFrameTheAdEnds(m: MatchdayRule) {
-        val states = m.recorder.states()
-        val withAd = states.indexOfLast { it.has("ad-overlay") }
-        assertTrue(withAd >= 0, "the recorder saw the ad overlay")
-        val firstWithout = states.drop(withAd + 1).firstOrNull()
-        assertTrue(firstWithout != null, "the recorder saw the frame after the ad")
-        assertTrue(firstWithout.has("poll-panel"), "the first frame without ad-overlay has poll-panel: $firstWithout")
+    fun pollAppearsWithinOneFrameOfTheAdEnding(m: MatchdayRule) {
+        val sampled = m.recorder.framesSampled()
+        m.compose.waitUntil(Env.WAIT_MS) { m.recorder.framesSampled() >= sampled + 2 }
+        val log =
+            m.recorder.states().map {
+                AdPollFrame(
+                    it.frame,
+                    ad = it.has("ad-overlay"),
+                    poll = it.has("poll-panel"),
+                )
+            }
+        assertNull(AdToPoll.problem(log), "poll-panel within one frame of ad-overlay being hidden, never with it")
     }
 
     /**

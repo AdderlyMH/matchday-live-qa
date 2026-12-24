@@ -69,7 +69,7 @@ class Vote003Test {
         m.waitForGone("ad-overlay")
         m.waitForText("player-state", "playing")
         m.waitForTag("poll-panel")
-        Checks.pollAppearsInTheFrameTheAdEnds(m)
+        Checks.pollAppearsWithinOneFrameOfTheAdEnding(m)
         listOf("a", "b", "c").forEach { assertTrue(m.exists("poll-option--option-$it"), "option $it is shown") }
         Checks.firstOptionHasFocusAndIsReadFirst(m)
         assertEquals("0:30", m.text("poll-countdown"), "the countdown by the server clock (manual mode: frozen at t+0)")
