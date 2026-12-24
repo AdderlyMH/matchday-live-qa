@@ -19,7 +19,7 @@ Phase 2C implements the shared scenarios on tv-web as end-to-end tests: Puppetee
 
 5. **Failure artifacts.** A wrapper around each test writes, on failure, a full-page screenshot, the HTML, the recorder log, the browser console, the last 50 control-API calls and the last minute of compose logs to `reports/e2e/<test title>/`, then rethrows. CI uploads them with the JUnit and plan-check reports.
 
-6. **No retries yet.** A failure fails the run. Flaky tests are investigated, labelled and fixed (two were found and fixed before the suite landed, both test bugs). Visible retries, as the flake policy allows, can come with the flake report in phase 8.
+6. **No retries yet.** A failure fails the run. Flaky tests are investigated, labelled and fixed (two were found and fixed before the suite landed, both test bugs). Visible retries, as the flake policy allows, can come with the flake report in phase 8. *(Phase 10: they did not. There are still no retries; the metrics count flakes across a person's re-runs, ADR 0016.)*
 
 7. **Puppeteer is ESM-only.** Jest runs the suite with `node --experimental-vm-modules` through a small launcher (`e2e/jest.cjs`), which keeps the npm scripts identical in PowerShell and bash.
 

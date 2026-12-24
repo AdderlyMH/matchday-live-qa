@@ -2,7 +2,7 @@
 
 **Phase 2B: done; since phase 3C the full check runs in CI in its own job, `plan-check`**, on the tv-web and Android end-to-end reports ([ADR 0009](../../docs/adr/0009-android-ci-and-combined-plan-check.md)), and since phase 4C on the iOS UI test reports too (`reports/junit/ios/`, written from the `.xcresult` by [tools/xcresult-to-junit](../../tools/xcresult-to-junit/README.md); [ADR 0012](../../docs/adr/0012-ios-ui-tests.md)). Checks the shared test plan. It validates every scenario file in `test-plan/scenarios/` against [FORMAT.md](../FORMAT.md), reads the JUnit XML reports of the active platforms, builds a **scenario × platform matrix**, and fails CI when the plan is broken: an invalid scenario, a typo in a test's scenario id, a P0 scenario with no test on an active platform it lists, a platform that produced no reports, or a bad quarantine entry.
 
-Owned by the QA lead. Node 24, strict TypeScript, zod, `yaml`, `fast-xml-parser`, Jest. Design: [ADR 0005](../../docs/adr/0005-plan-check.md).
+Owned by the QA lead (a role: one person built every part). Node 24, strict TypeScript, zod, `yaml`, `fast-xml-parser`, Jest. Design: [ADR 0005](../../docs/adr/0005-plan-check.md).
 
 ## Run it
 
@@ -34,7 +34,7 @@ npm run plan-check                      # full check against reports/junit/<plat
 | file                               | what plan-check takes from it                                                                            |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `test-plan/scenarios/*.yaml`       | The scenarios.                                                                                           |
-| `test-plan/plan-check.config.yaml` | `active_platforms` (now `[tv-web, android]`) and `reports_dir`.                                          |
+| `test-plan/plan-check.config.yaml` | `active_platforms` (`[tv-web, android, ios]`) and `reports_dir`.                                         |
 | `test-plan/quarantine.yaml`        | Quarantined scenario tests.                                                                              |
 | `docs/risk-register.md`            | The risk ids `R-nn` a scenario may name (the table rows).                                                |
 | `test-plan/element-ids.md`         | The shared element ids, for the typo warning.                                                            |
@@ -84,7 +84,7 @@ Printed as a table, and written to `reports/plan-check/matrix.md` (also appended
 
 ## Quarantine a test
 
-Add an entry to `test-plan/quarantine.yaml` in a PR, with a reviewer's approval:
+Add an entry to `test-plan/quarantine.yaml` in a PR:
 
 ```yaml
 - scenario: VOTE-002
@@ -94,7 +94,7 @@ Add an entry to `test-plan/quarantine.yaml` in a PR, with a reviewer's approval:
   issue: https://github.com/<org>/<repo>/issues/123
 ```
 
-The test keeps running and reporting; its cell shows 🧊 quarantined and does not block. When the date passes, plan-check fails until the entry is removed (the test is fixed) or renewed (with a reason in the issue). A P0 scenario cannot be quarantined on every platform it lists.
+The test keeps running and reporting; its cell shows 🧊 quarantined and does not fail plan-check. **It can still block the merge:** the platform's own test job does not read this file, so a quarantined test that fails still turns that required job red (not built). When the date passes, plan-check fails until the entry is removed (the test is fixed) or renewed (with a reason in the issue). A P0 scenario cannot be quarantined on every platform it lists.
 
 ## Tests
 

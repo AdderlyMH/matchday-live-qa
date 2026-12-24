@@ -2,7 +2,7 @@
 
 **Phases 3A, 3B and 3C: done.** The Android client of Matchday Live: a Kotlin and Jetpack Compose phone app (portrait) that follows [live-sim](../live-sim/README.md)'s match feed and [vote-service](../vote-service/README.md)'s live tallies, shows the score, the player with its ad break, live polls and the match feed, and sends votes safely across reconnects. It is a **port of [tv-web](../tv-web/README.md)**: the same rules, the same test cases. Design decisions: [ADR 0007](../docs/adr/0007-android-client.md); instrumented test harness: [ADR 0008](../docs/adr/0008-android-instrumented-harness.md). In CI since phase 3C: [ADR 0009](../docs/adr/0009-android-ci-and-combined-plan-check.md).
 
-Owned by the Android team. A standalone Gradle project (not an npm workspace).
+Owned by the Android team (a role: one person built every part). A standalone Gradle project (not an npm workspace).
 
 ![Android with a poll open](../docs/img/android-poll.png)
 
@@ -26,7 +26,7 @@ From `android/` in PowerShell (JDK 17 or newer as `JAVA_HOME`; tested with JDK 2
 
 From the repo root: `npm run android:test` and `npm run android:build` (they pick `gradlew.bat` or `./gradlew`).
 
-Reports: `core/build/reports/jacoco/test/html/` (coverage, gate 85 % lines and branches), `*/build/reports/lint-results*.html`, `*/build/test-results/`. CI copies the JUnit XML to `reports/junit/android-unit/` (plan-check does not read it: scenario tests arrive with 3B in `reports/junit/android/`).
+Reports: `core/build/reports/jacoco/test/html/` (coverage, gate 85 % lines and branches), `*/build/reports/lint-results*.html`, `*/build/test-results/`. CI copies the JUnit XML to `reports/junit/android-unit/` (plan-check does not read it: the scenario tests write to `reports/junit/android/`).
 
 ## Run on the emulator
 
@@ -81,7 +81,7 @@ The layout rule (the feed keeps 96 dp, the poll scrolls inside itself when short
 Two jobs in `.github/workflows/ci.yml` ([ADR 0009](../docs/adr/0009-android-ci-and-combined-plan-check.md)):
 
 - **`android-unit`** (no emulator): `gradlew spotlessCheck lint test jacocoTestCoverageVerification verifyScenarioNames verifyNoFixedSleeps assembleDebug assembleDebugAndroidTest`; uploads the unit JUnit and the lint and JaCoCo reports.
-- **`android-e2e`** (every pull request, about 45 min at most; the real duration is known after the first runs): enables KVM, starts the Compose stack, starts `npm run net-switch` in the background (log: `reports/android/net-switch.log`) and waits until `GET http://127.0.0.1:5900/state` answers, then boots an API 37.2 `google_apis_ps16k` x86_64 emulator with `reactivecircus/android-emulator-runner@v2` and runs `node android/run-instrumented.mjs`, the same command as locally. No retries, no AVD cache yet. Artifacts: `junit-android` (`reports/junit/android`, read by the `plan-check` job) and `android-failures` (`reports/android/failures/<method>/`, `app/build/reports`, the net-switch log). On failure the job also prints the stack logs.
+- **`android-e2e`** (every pull request, 45 min at most; median 6 min over the runs up to 2026-12-24): enables KVM, starts the Compose stack, starts `npm run net-switch` in the background (log: `reports/android/net-switch.log`) and waits until `GET http://127.0.0.1:5900/state` answers, then boots an API 37.2 `google_apis_ps16k` x86_64 emulator with `reactivecircus/android-emulator-runner@v2` and runs `node android/run-instrumented.mjs`, the same command as locally. No retries, no AVD cache yet. Artifacts: `junit-android` (`reports/junit/android`, read by the `plan-check` job) and `android-failures` (`reports/android/failures/<method>/`, `app/build/reports`, the net-switch log). On failure the job also prints the stack logs.
 
 To debug a failed run: open `android-failures` (`error.txt`, `screenshot.png`, `hierarchy.xml`, `frames.txt`, `control-calls.txt`, `logcat.txt`); in `logcat.txt`, `MatchdayE2E` lines are the harness step log (each clock advance, network switch, wait and how long it took, each WebSocket handshake and its outcome).
 
@@ -105,7 +105,7 @@ Every id in [test-plan/element-ids.md](../test-plan/element-ids.md) is a `Modifi
 
 ## Versions
 
-AGP 9.5.3 (built-in Kotlin), Gradle 9.9.4, Kotlin 2.5.0 with the Compose compiler plugin, Compose BOM 2026.12.00 (Material 3), activity-compose 1.13.0, lifecycle 2.11.1, core-ktx 1.19.1, kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0, OkHttp 5.5.1, JUnit 4.13.2 + kotlin.test, Spotless 8.12.0 with ktlint 1.8.0, JaCoCo 0.8.16. compileSdk 37.2, targetSdk 37, minSdk 26. All pinned in [gradle/libs.versions.toml](gradle/libs.versions.toml).
+AGP 9.5.3 (built-in Kotlin), Gradle 9.9.4, Kotlin 2.5.0 with the Compose compiler plugin, Compose BOM 2026.12.00 (Material 3), activity-compose 1.13.0, lifecycle 2.11.1, core-ktx 1.20.0, kotlinx-coroutines 1.11.0, kotlinx-serialization-json 1.13.0, OkHttp 5.5.1, JUnit 4.13.2 + kotlin.test, Spotless 8.12.0 with ktlint 1.8.0, JaCoCo 0.8.16. compileSdk 37.2, targetSdk 37, minSdk 26. All pinned in [gradle/libs.versions.toml](gradle/libs.versions.toml).
 
 ## Tests
 
@@ -118,7 +118,7 @@ JVM only in 3A. Test names carry risk ids (`R-04 duplicates at or below the appl
 | `:core` overlay v2 (phase 7B) | `OverlayFlagTest` (2 only for exactly true, malformed values, read from the snapshot and every flag_change), `OverlayParityTest` (the same UiState for 3,600 states, never both layers, percentages, the layer decision), `MatchStoreTest` (flips mid ad break and mid poll keep the ad, the poll behind it, focus, the announcer and a vote in flight). |
 | `:testkit` | Also `ParityTraceTest` (the trace model: request and WebSocket normalisation, `<key-N>`, `<run>`, invariant counts, file names) and `StackClient` load with flags, `setFlag`'s seq, `tallyVersion`. |
 
-Counts (phase 7B): `:core` 194, `:app` 18, `:testkit` 35 JVM tests; 26 instrumented tests (19 scenario tests, the frame recorder self-test and the R-11 checks).
+Counts (2026-12-24): `:core` 194, `:app` 18, `:testkit` 35 JVM tests; 26 instrumented tests (19 scenario tests, the frame recorder self-test and the R-11 checks).
 
 ## Overlay v2 and migration parity (phase 7B)
 

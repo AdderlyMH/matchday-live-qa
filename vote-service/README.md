@@ -2,7 +2,7 @@
 
 **Phase 1B: done.** Accepts and counts votes for live polls. It follows [live-sim](../live-sim/README.md)'s event feed to know when each poll opens and closes, takes one vote per member per poll, makes every retry safe with an `Idempotency-Key`, keeps votes across restarts (file store), and pushes live tallies to clients over WebSocket. A test control API lets tests wait on conditions and inject the classic lost-acknowledgement failure.
 
-Owned by the vote-service team. Same stack as live-sim (Node 24, strict TypeScript, Fastify 5, zod, Jest); design decisions in [ADR 0003](../docs/adr/0003-vote-service-design.md).
+Owned by the vote-service team (a role: one person built every part). Same stack as live-sim (Node 24, strict TypeScript, Fastify 5, zod, Jest); design decisions in [ADR 0003](../docs/adr/0003-vote-service-design.md).
 
 ## How it follows live-sim
 

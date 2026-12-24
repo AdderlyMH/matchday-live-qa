@@ -1,6 +1,6 @@
 # Test strategy: Matchday Live
 
-Matchday Live is an invented live-sports companion app. A match is played by **live-sim**, votes are counted by **vote-service**, and members follow along on three clients: **tv-web** (10-foot UI with D-pad), **android** and **ios**. Each part is owned by a separate team.
+Matchday Live is an invented live-sports companion app. A match is played by **live-sim**, votes are counted by **vote-service**, and members follow along on three clients: **tv-web** (10-foot UI with D-pad), **android** and **ios**. The parts are laid out as if separate teams owned them; in reality one person built all of it, and "team" anywhere in this repository is a role, not a group of people.
 
 ## Goals
 
@@ -18,15 +18,17 @@ A goal, a poll or an ad break cannot be repeated for members who missed it, and 
 
 - Every live behaviour must be proven **before** the show, against a simulated show (live-sim with a virtual clock).
 - Anything that can go wrong during a show must have a safe way out that needs no release: a **kill switch** that every client honours, tested like any other feature.
-- A P0 scenario that is not tested on every platform it targets **blocks the merge**.
+- A P0 scenario that is not tested on every platform it targets **blocks the merge**: plan-check fails, and it is one of the required checks of the `main` branch ruleset.
+
+This page says what is **built** and what is only **policy** or **not built**. The gaps are collected in [not-tested.md](not-tested.md#planned-earlier-not-built).
 
 ## Test layers per part
 
 | Layer | live-sim | vote-service | tv-web | android | ios |
 |---|---|---|---|---|---|
-| **Unit** | Jest: scenario parser, virtual clock, flag store | Jest: tally, dedupe, poll state machine | Jest: reducers, focus model, formatters | JUnit: view models, reducers | XCTest: view models, reducers |
-| **Component** | Jest + real HTTP/WebSocket server in-process | Jest + real HTTP server, in-memory store | Jest + React Testing Library | Compose UI tests | XCTest with SwiftUI previews/hosts |
-| **End to end** | — (it is the driver) | via clients | Puppeteer against live-sim + vote-service in Docker | Espresso/Compose on emulator against live-sim | XCUITest on simulator (GitHub macOS runner) |
+| **Unit** | Jest: scenario parser, virtual clock, flag store | Jest: tally, dedupe, poll state machine | Jest: reducers, focus model, clients, view model | JUnit: reducers, clients, view and screen models | XCTest: reducers, clients, view and screen models (on Linux and on the simulator) |
+| **Component** | Jest + real HTTP/WebSocket server in-process | Jest + real HTTP server, in-memory store | Jest + React Testing Library | No separate layer: Compose is tested end to end | No separate layer: SwiftUI is tested end to end |
+| **End to end** | — (it is the driver) | via clients, plus a smoke suite on the Compose stack | Puppeteer against live-sim + vote-service in Docker | Espresso/Compose on emulator against live-sim | XCUITest on simulator (GitHub macOS runner) |
 | **Contract** (phase 5) | Jest: Pact verification of every consumer pact (tv-web, vote-service, android, ios) and every documented example, from the real engine | Jest: the same, from the real stack; and a Pact consumer of live-sim through its real link and poll config source (5B) | Jest: Pact consumer tests through the real decoder, reducer and API (5A) | JUnit: Pact JVM consumer tests through the real decoders, clients and store (5B) | XCTest on Linux: consumer tests through the real decoders, clients and store, written with the MatchdayTestKit pact writer (5B) |
 | **Chaos** (phase 6) | 6A: Toxiproxy between a protocol-level client and live-sim: resets, slices, cuts mid-message, restarts (CH-004, CH-005, CH-007); 6B: clock skew, flags | 6A: lost answers, late requests, a burst over a slow network, a restart (CH-001, CH-002, CH-003, CH-006) | 6B: the real tv-web in Chrome behind Toxiproxy: device clock skew, a slow sliced join, a cut between same-tick events, a lost vote answer, the kill switch while cut off (CH-100 to CH-106) | device skew: the shared offset logic and the no-wall-clock source rule only (not-tested.md) | device skew: the shared offset logic and the no-wall-clock source rule only (not-tested.md) |
 | **Migration parity** (phase 7) | replays the same scenario; `POST /control/load` with `flags` starts a run with a flag on, no extra event | — | 7A: every e2e scenario twice (overlay v1, `[overlay.v2]`), a parity trace per step, `npm run parity` against `allowed-differences.yaml`; PARITY-001 flips the flag mid ad break; the same comparison in jsdom component tests | 7B: VOTE-003 [a]/[b], VOTE-005, FOCUS-001, FLAG-001, PARITY-001 twice (`__overlay_v2`), traces through TestStorage; JVM tests compare v1 and v2 screens | 7B: the same subset, traces as result attachments; Linux tests compare v1 and v2 screens |
@@ -43,22 +45,24 @@ End-to-end tests drive time with live-sim's **virtual clock** and its test contr
 
 ## What runs when
 
-| Trigger | What runs | Target time |
+| Trigger | What runs | Duration |
 |---|---|---|
-| **Every PR** | Lint and type checks for changed parts; unit and component tests for changed parts; contract checks (each platform's consumer pacts in its own job, with a stale-pact check; the `contracts` job: drift, compat against the base branch, pact files, verification of every pact by both providers); tv-web Puppeteer scenarios with both overlay versions and the migration parity comparer (phase 7A); Android P0 scenarios on one emulator; iOS P0 scenarios on the macOS runner when `ios/` or shared contracts change; **plan-check** | under 20 min |
-| **Nightly** (`main`) | All unit, component and end-to-end tests on every platform (P0–P2); chaos experiments (`.github/workflows/chaos.yml`, 03:37 UTC; also on a pull request that changes the chaos suite); burst-of-votes load; extra Android API levels; flake report and metrics | under 2 h |
-| **By hand or by PR label** | AI agent workflows (phase 9); the full iOS suite on a PR | — |
+| **Every pull request and every push to `main`** (`ci.yml`) | Everything, with **no filter by changed path**: lint, type checks, unit and component tests of every workspace; contract checks (each platform's consumer pacts in its own job, with a stale-pact check; the `contracts` job: drift, compat against the base, pact files, verification of every pact by both providers); the Compose smoke suite; every tv-web scenario with both overlay versions; every Android scenario on one emulator (API 37.2); every iOS scenario on one simulator on the macOS runner; **plan-check**; the parity comparer; Grafana as code | The target is under 20 min; nothing enforces it. Measured on 2026-12-24: the 7 runs since 2026-12-19 whose first attempt was all green took 15 min (median) to 27 min (slowest). `ios-e2e` is the longest job: median 14 min |
+| **Nightly** (`chaos.yml`, cron 03:37 UTC) | The chaos experiments only, including the 1,000-vote burst (CH-003). Also on a pull request that changes the chaos suite or what it imports, and by hand. GitHub starts scheduled runs late: the first five began between 09:36 and 11:10 UTC | — |
+| **After every CI and chaos run, and daily** (`metrics.yml`, 05:23 UTC) | Collects run records, updates alerts and the dashboard. It runs no product tests | — |
+| **By hand** (`workflow_dispatch`) | The triage agent on one run (`triage.yml`); iOS mutation runs (`ci.yml`, input `ios_mutation`); a metrics backfill | — |
+| **On a developer's machine only** | The bug-to-tests agent, both agent evals, the overlay, contract and Android mutation tables | — |
 
-The iOS suite runs only on GitHub's macOS runners, which cost more minutes, so it is meant to be limited on PRs to changes that can affect it. Until that path filter exists (it is a decision to revisit), `ios-app` and `ios-e2e` run on every PR and push to `main`, and plan-check requires the iOS P0 scenarios like the others (phase 4C). Mutation runs of the iOS UI tests start by hand (`workflow_dispatch`, ios/README.md).
+**Not built:** a nightly run of the unit and end-to-end suites, extra Android API levels, workflows started by a PR label, and path filters (so the iOS jobs run on every pull request, whatever it changes). No P2 scenario exists.
 
 ## Flake policy
 
-- **Retries are visible.** A test may be retried at most once, in CI only, and every retry is written to the report and counted in metrics. A retry is never hidden inside a helper.
-- **A flaky pass is a failure signal.** A test that failed and then passed on retry marks the job **yellow**: the PR may merge, but a flake issue is opened automatically with both runs attached.
+- **There are no automatic retries.** No suite and no job retries a failed test. The only second chance is a person pressing "Re-run" on GitHub, and every attempt is recorded, so a re-run cannot hide the first failure.
+- **A flaky pass is a failure signal.** A test that failed and passed in attempts of one run, or on the same commit, is counted as **flaky** by the metrics ([metrics.md](metrics.md#flaky-and-the-flake-rate)). When any test is flaky in more than 5 % of the last 30 runs, the alert `test-flake-rate` opens one GitHub issue that lists the tests. **Not built:** a yellow job state, and an issue per flaky test with both runs attached.
 - **Every failure is labelled** `product`, `test`, `environment` or `infra` once it has been triaged: in `metrics/labels.yaml` or in its PR. Rules in `metrics/classification.yaml` suggest a label (never `product`); a human decides. Unlabelled failures on main are counted as reliability debt on the dashboard and raise an alert after 7 days (phase 8A).
-- **Quarantine needs an owner and an expiry date.** A quarantined test keeps running and reporting, but it does not block merges. A quarantine entry without an owner or with a past expiry date fails CI. A P0 scenario cannot be quarantined on every platform at once.
-- **No fixed sleeps.** Tests wait on conditions: the virtual clock, explicit waits, Espresso idling resources, XCUITest expectations.
-- **Never loosen to get green.** Skipping, disabling, widening timeouts without a reason or weakening an assertion needs a linked issue and a reviewer's approval.
+- **Quarantine needs an owner, an issue and an expiry date.** A quarantine entry without them, or past its date, fails CI, and a P0 scenario cannot be quarantined on every platform at once. An entry changes **plan-check's** cell only. **Not built:** the platform's test job does not read `quarantine.yaml`, so a quarantined test that fails still turns that job red, and that job is a required check. Nothing has been quarantined so far.
+- **No fixed sleeps.** Tests wait on conditions: the virtual clock, explicit waits, Compose `waitUntil`, XCUITest expectations. ESLint, a Gradle task and a Swift source scan enforce it.
+- **Never loosen to get green.** Skipping, disabling, widening timeouts without a reason or weakening an assertion needs a linked issue. ESLint rejects `.skip`, `.only` and `.todo` in the TypeScript tests; the rest is a rule that people keep. The `main` ruleset requires a pull request and 12 green checks, but no approval, because the project has one author.
 
 ## The shared test plan
 
@@ -71,15 +75,17 @@ Live behaviour is described **once**, in a platform-neutral YAML scenario under 
 
 ## How AI agents are checked
 
-Agents (phase 9) do things like triage failures, draft tests for bugs and fill in missing platform tests. They are treated as untrusted contributors:
+Two agents exist (phase 9): one suggests a label for a CI failure, one drafts tv-web tests from a bug report. An agent that fills in missing platform tests is **not built**. Agents are treated as untrusted contributors:
 
 - **Labelled evaluation sets.** Each agent is scored against a fixed set of past cases with known answers (for example, past CI failures already labelled product/test/environment/infra). Its pass bar is fixed in an ADR before the first run, and a changed prompt or model needs a new eval. The triage agent (phase 9A): [ADR 0018](adr/0018-triage-agent.md), [agents/README.md](../agents/README.md).
 - **Generated tests must prove themselves.** A test written for a bug must **fail on the buggy code and pass on the fix**. A test that passes on both is rejected. The bug-to-tests agent (phase 9B, [ADR 0019](adr/0019-bug-to-tests-agent.md)) checks both in a Docker sandbox without a network, and asks for three passes on the fix and a failed assertion on the bug.
-- **Human review through PRs.** Agents never push to `main`. Agent output that changes files arrives as a PR, labelled as agent-made, and is reviewed like any other change. The triage agent changes no file: it writes suggestions to a job summary, and a person writes the label.
-- **Limited triggers.** Agents run only when triggered by hand or by a PR label, on a subscription token, because of plan limits.
+- **A person decides.** Neither agent changes a tracked file, pushes or opens a pull request. The triage agent writes suggestions to a job summary, and a person writes the label. The bug-to-tests agent writes proposals to `reports/bug-tests/` (ignored by git); a person reviews them and adds the good ones, marked as agent-made (`tv-web/test/component/agent-made.test.tsx`).
+- **Limited triggers.** Agents run only when a person starts them, on a subscription token, because of plan limits. No PR label starts one.
 
 ## Related documents
 
 - [risk-register.md](risk-register.md)
 - [not-tested.md](not-tested.md)
+- [how-to-test-a-feature.md](how-to-test-a-feature.md)
+- [findings.md](findings.md)
 - [adr/0001-monorepo-and-native-clients.md](adr/0001-monorepo-and-native-clients.md)

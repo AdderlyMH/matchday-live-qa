@@ -53,7 +53,7 @@ None of them can make the faults that real networks make between two healthy pro
 
 ## Measured
 
-On the Windows 11 dev machine (Docker Desktop, WSL 2), 2026-12-17/18: one first run of each experiment while writing it, a five-iteration run (`npm run chaos -- --repeat 5`), then two full runs (`npm run chaos`). Eight tests, about 30 s of experiments per iteration (the stack build and start come on top). Not yet measured on GitHub's runner: the pull request that adds this workflow is its first run.
+On the Windows 11 dev machine (Docker Desktop, WSL 2), 2026-12-17/18: one first run of each experiment while writing it, a five-iteration run (`npm run chaos -- --repeat 5`), then two full runs (`npm run chaos`). Eight tests, about 30 s of experiments per iteration (the stack build and start come on top). Not measured on GitHub's runner when this was written. *(Phase 10: 17 runs up to 2026-12-24, 16 of them green. CH-003's p95 per attempt was 884 to 1,542 ms there. The red run, 50234558508, stopped without a summary.)*
 
 | id | runs | passed | numbers |
 |---|---|---|---|
