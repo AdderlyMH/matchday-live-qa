@@ -1,0 +1,1 @@
+{"schema":"matchday.metrics.rollup/1","date":"2026-12-25","main_runs":0,"main_green_first_attempt":0,"attempts":0,"results":0,"flaky":0,"failures":{"product":0,"test":0,"environment":0,"infra":0,"unlabelled":0},"knock_on":0,"debt":0,"jobs":{},"suites":{},"ci_wall":{"n":0,"p50":null,"p95":null},"chaos":{"runs":1,"failed":0,"ch003_p95_ms":957}}
