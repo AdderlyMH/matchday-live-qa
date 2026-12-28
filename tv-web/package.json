@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@axe-core/puppeteer": "4.14.1",
-    "@pact-foundation/pact": "17.1.5",
-    "@swc/core": "1.16.31",
+    "@pact-foundation/pact": "17.1.6",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -33,12 +33,12 @@
     "@types/jest": "30.0.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-react": "6.4.0",
     "jest": "30.5.2",
     "jest-axe": "11.0.0",
     "jest-environment-jsdom": "30.5.2",
     "jest-junit": "17.0.0",
     "puppeteer": "26.3.0",
-    "vite": "8.4.4"
+    "vite": "8.4.6"
   }
 }
