@@ -19,12 +19,12 @@
     "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
-    "fast-xml-parser": "5.12.1",
+    "fast-xml-parser": "5.12.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "jest": "30.5.2",
